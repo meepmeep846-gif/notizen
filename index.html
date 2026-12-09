@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Notizen</title>
+<meta name="claude:search" content="Handschrift-Notizen-App für das iPad mit Apple Pencil, offline nutzbar. Man schreibt mit druckempfindlichem Stift, Marker und Radierer auf liniertem, kariertem oder Cornell-Papier, sortiert Notizen in Fächer, nimmt Audio auf und exportiert PDFs. Ruhiges, natives Design ähnlich einer Notizbuch-App.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Notizen">
+<meta name="theme-color" content="#f4f5f7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: ruhig, werkzeughaft, nichts lenkt vom Schreiben ab
+   IDEA: ein Schulheft-Stapel – Faecher links, Seiten in der Mitte, Werkzeuge oben
+   PICTURE: die Seite selbst, mit echtem Papier (Linien, Karo, Cornell)
+   COLOUR and TYPE: neutrales Grau, Papierweiss, ein klares Tintenblau als Akzent; Systemschrift (SF auf dem iPad)
+   LAYOUT: Bibliothek mit Fach-Leiste und Heft-Raster; Editor mit schwebender Werkzeugleiste */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#141518);--panel:light-dark(#ffffff,#1d1f23);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#6b7280,#9aa1ad);--line:light-dark(#e3e5ea,#2c2f35);--acc:#1f6feb;--acc2:light-dark(#e8f0fe,#1b2a44);--danger:#d93f3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:10px;min-height:44px;min-width:44px;padding:0 12px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea,select{font:inherit;color:inherit;font-size:16px}
+svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#lib{position:fixed;inset:0;display:grid;grid-template-columns:260px minmax(0,1fr);padding-top:env(safe-area-inset-top)}
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto;padding:14px 10px calc(14px + env(safe-area-inset-bottom))}
+#side h1{font-size:28px;line-height:1.05;margin:6px 10px 14px;font-weight:700}
+.fold{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:17px;padding:0 10px}
+.fold i{width:12px;height:12px;border-radius:4px;flex:none}
+.fold span:last-child{margin-left:auto;color:var(--mute);font-size:14px}
+.fold.on{background:var(--acc2);color:var(--acc);font-weight:600}
+#side .addf{color:var(--acc);margin-top:6px}
+#main{display:flex;flex-direction:column;min-height:0}
+#libbar{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line)}
+#libbar h2{font-size:22px;margin:0;font-weight:700;flex:1}
+#search{width:min(320px,40vw);border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px;min-height:44px}
+.newbtn{background:var(--acc);color:#fff;font-weight:600}
+#grid{flex:1;overflow:auto;padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 18px;align-content:start;-webkit-overflow-scrolling:touch}
+.nb{display:flex;flex-direction:column;gap:6px;text-align:left;padding:0;min-height:0}
+.nb .th{aspect-ratio:1/1.414;border-radius:6px;background:#fff center/cover no-repeat;border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.nb b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb small{color:var(--mute);font-size:13px}
+.empty{grid-column:1/-1;color:var(--mute);padding:40px 0;text-align:center}
+@media (max-width:700px){#lib{grid-template-columns:1fr}#side{display:none}}
+</style>
+<div id="lib">
+  <nav id="side" aria-label="Fächer">
+    <h1>Notizen</h1>
+    <div id="folders"></div>
+    <button class="fold addf" id="addFolder">+ Fach hinzufügen</button>
+    <div style="flex:1"></div>
+    <button class="fold" id="openSettings">Einstellungen</button>
+  </nav>
+  <section id="main">
+    <div id="libbar">
+      <h2 id="libTitle">Alle Notizen</h2>
+      <input id="search" type="search" placeholder="Suchen" aria-label="Notizen durchsuchen">
+      <button class="newbtn" id="newNote">Neue Notiz</button>
+    </div>
+    <div id="grid"></div>
+  </section>
+</div>
+
+<style>
+#ed{position:fixed;inset:0;background:var(--bg)}
+#vp{position:absolute;inset:0;overflow:hidden;touch-action:none}
+#sheet{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.pg{position:absolute;left:0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 6px 24px rgba(0,0,0,.06);overflow:hidden}
+.pg canvas.ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.pg img.pic{position:absolute;pointer-events:none;-webkit-user-drag:none}
+.pg .txt{position:absolute;white-space:pre-wrap;word-break:break-word;outline:none;line-height:1.3;pointer-events:none;-webkit-user-select:text;user-select:text;font-family:-apple-system,system-ui,sans-serif}
+.pg .txt.edit{pointer-events:auto;outline:2px dashed var(--acc);outline-offset:2px;background:rgba(31,111,235,.04)}
+.pg .pno{position:absolute;right:14px;bottom:8px;font-size:11px;color:#9aa1ad;pointer-events:none}
+.pg .cor{position:absolute;pointer-events:none}
+#ov{position:absolute;inset:0;pointer-events:none}
+#tb{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.12);max-width:calc(100vw - 20px);overflow-x:auto}
+#tb .sep{width:1px;height:28px;background:var(--line);margin:0 4px;flex:none}
+#tb button{padding:0 10px;flex:none}
+#tb button.on{background:var(--acc2);color:var(--acc)}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);display:block}
+button.on .sw{box-shadow:0 0 0 2px var(--acc)}
+.dot{border-radius:50%;background:currentColor;display:block}
+#title{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px}
+#titleIn{border:0;background:none;font-weight:600;width:200px;padding:8px}
+#pageInfo{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:14px;color:var(--mute)}
+#rec{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--danger);color:#fff;border-radius:14px;padding:8px 14px;font-weight:600;display:flex;gap:10px;align-items:center}
+#selMenu{position:absolute;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+#selMenu button{font-size:15px;min-height:40px}
+@media (max-width:1000px){#tb{padding:3px;gap:0}#tb button{min-width:38px;padding:0 6px}#tb .sep{margin:0 2px}.sw{width:24px;height:24px}}
+@media (max-width:1500px){#title{top:calc(68px + env(safe-area-inset-top));padding:2px}#titleIn{width:170px;padding:6px}}
+</style>
+<div id="ed" class="hide">
+  <div id="vp"><div id="sheet"></div><canvas id="ov"></canvas></div>
+  <div id="title"><button id="back" aria-label="Zurück zur Bibliothek"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><input id="titleIn" aria-label="Titel"></div>
+  <div id="tb" role="toolbar" aria-label="Werkzeuge"></div>
+  <div id="pageInfo"></div>
+  <div id="rec" class="hide"><span id="recT">0:00</span><button id="recStop" style="background:rgba(255,255,255,.2);color:#fff;min-height:36px">Stopp</button></div>
+  <div id="selMenu" class="hide"></div>
+</div>
+
+<style>
+.sheetx{position:fixed;inset:0;background:rgba(10,14,22,.35);display:flex;align-items:flex-start;justify-content:center;padding:70px 16px;z-index:50}
+.sheetx>div{background:var(--panel);border-radius:16px;width:min(440px,100%);max-height:calc(100vh - 140px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:8px 0}
+.sheetx h3{margin:10px 18px 6px;font-size:13px;color:var(--mute);font-weight:600;text-transform:none}
+.mi{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;padding:0 18px;border-radius:0;font-size:17px}
+.mi.on{color:var(--acc);font-weight:600}
+.mi.red{color:var(--danger)}
+.mi input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 10px}
+.chips button{border:1px solid var(--line);padding:0 12px;min-height:40px}
+.chips button.on{border-color:var(--acc);color:var(--acc);background:var(--acc2)}
+.note{padding:4px 18px 12px;color:var(--mute);font-size:14px}
+.aud{display:flex;align-items:center;gap:8px;padding:6px 18px}
+.aud audio{flex:1;height:36px}
+#toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16181d;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:60;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="fileImg" accept="image/*" class="hide">
+<input type="file" id="fileBak" accept=".json,application/json" class="hide">
+
+<script>
+{
+// ================= Hilfen =================
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const PW = 1000, PH = 1414, GAP = 28;               // Seite in Einheiten (A4-Verhaeltnis)
+const dpr = () => Math.min(window.devicePixelRatio || 1, 3);
+let toastT = 0;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2200); }
+const IC = {
+  pen: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/>',
+  hl: '<path d="M6 15l7-7 4 4-7 7H6v-4z"/><path d="M4 21h9"/>',
+  er: '<path d="M8 20h12"/><path d="M5 15l8-8 6 6-6 6H9l-4-4z"/>',
+  lasso: '<path d="M12 5c4.4 0 8 2 8 4.5S16.4 14 12 14 4 12 4 9.5 7.6 5 12 5z" stroke-dasharray="3 2.5"/><path d="M8 13c-1 2 0 4 2 4s2 2 1 3"/>',
+  text: '<path d="M5 6V5h14v1M12 5v14M9 19h6"/>',
+  shape: '<rect x="4" y="4" width="9" height="9" rx="1"/><circle cx="16" cy="16" r="4.5"/>',
+  img: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4 3 2.5 3-2.5 3 3"/>',
+  undo: '<path d="M9 7H4V2"/><path d="M4 7a9 9 0 1 1-1 6"/>', redo: '<path d="M15 7h5V2"/><path d="M20 7a9 9 0 1 0 1 6"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+};
+const icon = k => `<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
+
+// ================= Speicher (IndexedDB) =================
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      let r;
+      try { r = indexedDB.open('notizen', 2); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = () => { const d = r.result; for (const s of ['folders', 'meta', 'notes', 'pages', 'blobs', 'kv']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      if (!this.db) { rej(new Error('kein Speicher')); return; }
+      const t = this.db.transaction(store, mode), s = t.objectStore(store); let out;
+      const q = fn(s); if (q) q.onsuccess = () => out = q.result;
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  get(s, k) { return this.tx(s, 'readonly', st => st.get(k)); },
+  put(s, v) { return this.tx(s, 'readwrite', st => st.put(v)); },
+  del(s, k) { return this.tx(s, 'readwrite', st => st.delete(k)); },
+  all(s) { return this.tx(s, 'readonly', st => st.getAll()); },
+  keys(s) { return this.tx(s, 'readonly', st => st.getAllKeys()); },
+};
+let MEM = false;                               // falls IndexedDB fehlt: nur im Arbeitsspeicher
+const memStore = { folders: new Map(), meta: new Map(), notes: new Map(), pages: new Map(), blobs: new Map(), kv: new Map() };
+const S = {
+  get: (s, k) => MEM ? Promise.resolve(memStore[s].get(k)) : DB.get(s, k),
+  put: (s, v) => MEM ? (memStore[s].set(v.id, v), Promise.resolve()) : DB.put(s, v),
+  del: (s, k) => MEM ? (memStore[s].delete(k), Promise.resolve()) : DB.del(s, k),
+  all: s => MEM ? Promise.resolve([...memStore[s].values()]) : DB.all(s),
+  keys: s => MEM ? Promise.resolve([...memStore[s].keys()]) : DB.keys(s),
+};
+
+// ================= Einstellungen =================
+let SET = { finger: false, pressure: true, smooth: 0.5, theme: 'auto', paper: 'lined', tool: 'pen', color: '#16181d', size: 1, colors: ['#16181d', '#1f6feb', '#d93f3f', '#1f9d55', '#ff9f1a'], hlColor: '#ffe14d' };
+async function saveSet() { await S.put('kv', { id: 'settings', v: SET }); }
+function applyTheme() { document.documentElement.dataset.theme = SET.theme === 'auto' ? '' : SET.theme; }
+
+// ================= Bibliothek =================
+let folders = [], metas = [], curFolder = 'all';
+const DEFAULT_FOLDERS = [['Mathe', '#1f6feb'], ['Deutsch', '#d93f3f'], ['Latein', '#8b5cf6'], ['Geschichte', '#b7791f'], ['Bio', '#1f9d55'], ['Chemie', '#0ea5a4'], ['Englisch', '#e8590c'], ['Projekte', '#16181d']];
+async function loadLib() {
+  folders = (await S.all('folders')).sort((a, b) => a.order - b.order);
+  if (!folders.length) {
+    folders = DEFAULT_FOLDERS.map(([n, c], i) => ({ id: uid() + i, name: n, color: c, order: i }));
+    for (const f of folders) await S.put('folders', f);
+  }
+  metas = await S.all('meta');
+  renderLib();
+}
+function renderLib() {
+  const cnt = id => metas.filter(m => id === 'all' || m.folderId === id).length;
+  $('#folders').innerHTML = [`<button class="fold ${curFolder === 'all' ? 'on' : ''}" data-f="all"><i style="background:var(--mute)"></i><span>Alle Notizen</span><span>${cnt('all')}</span></button>`]
+    .concat(folders.map(f => `<button class="fold ${curFolder === f.id ? 'on' : ''}" data-f="${f.id}"><i style="background:${esc(f.color)}"></i><span>${esc(f.name)}</span><span>${cnt(f.id)}</span></button>`)).join('');
+  const f = folders.find(x => x.id === curFolder);
+  $('#libTitle').textContent = f ? f.name : 'Alle Notizen';
+  const q = $('#search').value.trim().toLowerCase();
+  const list = metas.filter(m => (curFolder === 'all' || m.folderId === curFolder) && (!q || (m.title + ' ' + (m.text || '')).toLowerCase().includes(q)))
+    .sort((a, b) => b.updated - a.updated);
+  const fmt = t => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+  $('#grid').innerHTML = list.length ? list.map(m => `<button class="nb" data-n="${m.id}"><div class="th" style="background-image:url('${m.thumb || ''}')"></div><b>${esc(m.title)}</b><small>${esc((folders.find(x => x.id === m.folderId) || {}).name || '')} · ${fmt(m.updated)}</small></button>`).join('')
+    : `<div class="empty">${q ? 'Nichts gefunden.' : 'Noch keine Notizen hier. Tippe auf „Neue Notiz“.'}</div>`;
+}
+$('#folders').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { curFolder = b.dataset.f; renderLib(); } };
+$('#search').oninput = renderLib;
+$('#grid').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) openNote(b.dataset.n); });
+let pressT = 0;
+$('#grid').addEventListener('pointerdown', e => { const b = e.target.closest('[data-n]'); if (!b) return; pressT = setTimeout(() => noteMenu(b.dataset.n), 550); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('#grid').addEventListener(ev, () => clearTimeout(pressT)));
+$('#grid').addEventListener('contextmenu', e => { const b = e.target.closest('[data-n]'); if (b) { e.preventDefault(); noteMenu(b.dataset.n); } });
+$('#addFolder').onclick = () => promptSheet('Neues Fach', '', async name => {
+  if (!name) return; const f = { id: uid(), name, color: ['#1f6feb', '#d93f3f', '#1f9d55', '#8b5cf6', '#e8590c', '#0ea5a4'][folders.length % 6], order: folders.length };
+  folders.push(f); await S.put('folders', f); curFolder = f.id; renderLib();
+});
+$('#newNote').onclick = async () => {
+  const fid = curFolder === 'all' ? (folders[0] || {}).id : curFolder;
+  const pg = newPage();
+  const n = { id: uid(), folderId: fid, title: 'Notiz ' + new Date().toLocaleDateString('de-DE'), created: Date.now(), updated: Date.now(), paper: { type: SET.paper, color: 'white' }, pageIds: [pg.id], audio: [] };
+  await S.put('pages', pg); await S.put('notes', n); await saveMeta(n, ''); openNote(n.id);
+};
+function noteMenu(id) {
+  const m = metas.find(x => x.id === id); if (!m) return;
+  sheet(`<h3>${esc(m.title)}</h3><button class="mi" data-a="ren">Umbenennen</button><button class="mi" data-a="dup">Duplizieren</button>
+  <h3>Verschieben nach</h3><div class="chips">${folders.map(f => `<button data-mv="${f.id}" class="${f.id === m.folderId ? 'on' : ''}">${esc(f.name)}</button>`).join('')}</div>
+  <button class="mi red" data-a="del">Löschen</button>`, async (a, el) => {
+    if (a === 'ren') promptSheet('Titel', m.title, async t => { if (!t) return; const n = await S.get('notes', id); n.title = t; await S.put('notes', n); await saveMeta(n); renderLib(); });
+    if (a === 'dup') { await dupNote(id); renderLib(); closeSheet(); }
+    if (a === 'del') confirmSheet(`„${m.title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.`, 'Löschen', async () => { const n = await S.get('notes', id); if (n) for (const pid of (n.pageIds || [])) await S.del('pages', pid); await S.del('notes', id); await S.del('meta', id); metas = metas.filter(x => x.id !== id); renderLib(); gcBlobs(); });
+    if (el && el.dataset.mv) { const n = await S.get('notes', id); n.folderId = el.dataset.mv; await S.put('notes', n); await saveMeta(n); renderLib(); closeSheet(); }
+  });
+}
+
+// ================= Modale Blaetter =================
+let sheetCb = null;
+function sheet(html, cb) { $('#modal').innerHTML = `<div class="sheetx"><div role="dialog">${html}</div></div>`; sheetCb = cb; }
+function closeSheet() { $('#modal').innerHTML = ''; sheetCb = null; }
+$('#modal').addEventListener('click', e => {
+  if (e.target.classList.contains('sheetx')) { closeSheet(); return; }
+  const b = e.target.closest('button'); if (b && sheetCb) sheetCb(b.dataset.a, b);
+});
+function promptSheet(title, val, cb) {
+  sheet(`<h3>${esc(title)}</h3><div style="padding:6px 18px 14px;display:flex;gap:8px"><input id="pIn" value="${esc(val)}" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)"><button class="newbtn" data-a="ok">OK</button></div>`, a => { if (a === 'ok') { const v = $('#pIn').value.trim(); closeSheet(); cb(v); } });
+  setTimeout(() => { const i = $('#pIn'); if (i) { i.focus(); i.select(); } }, 50);
+}
+function confirmSheet(text, btn, cb) { sheet(`<p class="note" style="padding-top:14px;color:var(--ink)">${esc(text)}</p><button class="mi red" data-a="yes">${esc(btn)}</button><button class="mi" data-a="no">Abbrechen</button>`, a => { closeSheet(); if (a === 'yes') cb(); }); }
+
+// ================= Notiz-Daten =================
+let note = null, pageEls = [], W = 800, z = 1, tx = 0, ty = 0;
+function newPage() { return { id: uid(), strokes: [], texts: [], images: [] }; }
+async function saveMeta(n, txt) {
+  const old = metas.find(x => x.id === n.id) || {};
+  const text = txt != null ? txt : n.pages ? n.pages.flatMap(p => p.texts.map(t => t.text)).join(' ').slice(0, 2000) : (old.text || '');
+  const m = { id: n.id, title: n.title, folderId: n.folderId, updated: n.updated, created: n.created, thumb: n.thumb || '', text, pages: n.pages ? n.pages.length : (n.pageIds || []).length };
+  await S.put('meta', m);
+  const i = metas.findIndex(x => x.id === m.id); if (i >= 0) metas[i] = m; else metas.push(m);
+}
+// Jede Seite liegt einzeln im Speicher: gespeichert wird nur, was sich geaendert hat.
+let saveTimer = 0, dirtyNote = false, chain = Promise.resolve();
+const dirtyPages = new Set(), deadPages = new Set();
+function markDirty(i) {
+  if (!note) return; note.updated = Date.now(); dirtyNote = true;
+  if (i != null && note.pages[i]) dirtyPages.add(note.pages[i].id);
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveNote, 400);
+}
+function noteRecord(n) { const { pages, ...r } = n; r.pageIds = pages.map(p => p.id); return r; }
+async function doSave() {
+  const n = note; if (!n || (!dirtyNote && !dirtyPages.size && !deadPages.size)) return;
+  const pids = [...dirtyPages], dead = [...deadPages]; dirtyPages.clear(); deadPages.clear(); dirtyNote = false;
+  try {
+    if (!n.thumb || pids.includes(n.pages[0].id) || dead.length) n.thumb = await makeThumb(n);
+    for (const id of pids) { const p = n.pages.find(x => x.id === id); if (p) await S.put('pages', p); }
+    for (const id of dead) await S.del('pages', id);
+    await S.put('notes', noteRecord(n)); await saveMeta(n);
+  } catch (e) { toast('Speichern fehlgeschlagen: ' + (e.message || e)); pids.forEach(id => dirtyPages.add(id)); dead.forEach(id => deadPages.add(id)); dirtyNote = true; }
+}
+function saveNote() { clearTimeout(saveTimer); chain = chain.then(doSave, doSave); return chain; }
+async function loadNote(id) {
+  const n = await S.get('notes', id); if (!n) return null;
+  n.audio = n.audio || [];
+  if (Array.isArray(n.pages)) {                       // aeltere Form: Seiten direkt in der Notiz
+    for (const p of n.pages) await S.put('pages', p);
+    await S.put('notes', noteRecord(n)); return n;
+  }
+  n.pages = [];
+  for (const pid of n.pageIds || []) n.pages.push((await S.get('pages', pid)) || { ...newPage(), id: pid });
+  if (!n.pages.length) n.pages.push(newPage());
+  return n;
+}
+async function dupNote(id) {
+  const n = await loadNote(id); if (!n) return;
+  const c = { ...n, id: uid(), title: n.title + ' (Kopie)', created: Date.now(), updated: Date.now() };
+  c.pages = n.pages.map(p => ({ ...p, id: uid() }));
+  for (const p of c.pages) await S.put('pages', p);
+  await S.put('notes', noteRecord(c)); await saveMeta(c);
+}
+async function gcBlobs() {                            // Bilder/Aufnahmen loeschen, die nirgends mehr vorkommen
+  try {
+    const used = new Set();
+    for (const n of await S.all('notes')) (n.audio || []).forEach(a => used.add(a.id));
+    for (const p of await S.all('pages')) (p.images || []).forEach(m => used.add(m.blob));
+    for (const k of await S.keys('blobs')) if (!used.has(k)) { await S.del('blobs', k); imgCache.delete(k); }
+  } catch (e) {}
+}
+window.addEventListener('visibilitychange', () => { if (document.hidden) saveNote(); });
+window.addEventListener('pagehide', () => saveNote());
+
+// ================= Bilder (Blobs) =================
+const imgCache = new Map();
+async function imgEl(id) {
+  if (imgCache.has(id)) return imgCache.get(id);
+  const rec = await S.get('blobs', id); if (!rec) return null;
+  const im = new Image(); im.src = URL.createObjectURL(rec.blob);
+  await im.decode().catch(() => {});
+  imgCache.set(id, im); return im;
+}
+
+// ================= Strich-Geometrie (eigene Umsetzung) =================
+// pts: Float32Array [x,y,p, x,y,p, ...] in Seiten-Einheiten
+function radiusAt(st, p) {
+  if (st.tool === 'hl') return st.size / 2;
+  if (!SET.pressure || st.np) return st.size * 0.42;
+  return st.size / 2 * (0.32 + 0.9 * Math.pow(Math.max(0.05, Math.min(1, p)), 0.75));
+}
+function drawStroke(ctx, st) {
+  const P = st.pts, n = P.length / 3;
+  if (!n) return;
+  ctx.fillStyle = st.color; ctx.strokeStyle = st.color;
+  if (st.tool === 'hl') {
+    ctx.save(); ctx.globalAlpha = 0.38; ctx.lineWidth = st.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(P[0], P[1]);
+    for (let i = 1; i < n; i++) ctx.lineTo(P[i * 3], P[i * 3 + 1]);
+    if (n === 1) ctx.lineTo(P[0] + 0.1, P[1]);
+    ctx.stroke(); ctx.restore(); return;
+  }
+  if (n === 1) { ctx.beginPath(); ctx.arc(P[0], P[1], radiusAt(st, P[2]), 0, 7); ctx.fill(); return; }
+  // Umriss aus linker und rechter Kante, dann weich gefuellt
+  const L = [], R = [];
+  let pr = radiusAt(st, P[2]);
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1];
+    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+    let dx = P[b * 3] - P[a * 3], dy = P[b * 3 + 1] - P[a * 3 + 1];
+    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    let r = radiusAt(st, P[i * 3 + 2]); r = pr + (r - pr) * 0.5; pr = r;
+    L.push(x - dy * r, y + dx * r); R.push(x + dy * r, y - dx * r);
+  }
+  ctx.beginPath();
+  ctx.moveTo(L[0], L[1]);
+  for (let i = 2; i < L.length; i += 2) { const mx = (L[i - 2] + L[i]) / 2, my = (L[i - 1] + L[i + 1]) / 2; ctx.quadraticCurveTo(L[i - 2], L[i - 1], mx, my); }
+  ctx.lineTo(L[L.length - 2], L[L.length - 1]);
+  ctx.lineTo(R[R.length - 2], R[R.length - 1]);
+  for (let i = R.length - 4; i >= 0; i -= 2) { const mx = (R[i + 2] + R[i]) / 2, my = (R[i + 3] + R[i + 1]) / 2; ctx.quadraticCurveTo(R[i + 2], R[i + 3], mx, my); }
+  ctx.lineTo(R[0], R[1]); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(P[0], P[1], radiusAt(st, P[2]) * 0.98, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(P[(n - 1) * 3], P[(n - 1) * 3 + 1], pr * 0.98, 0, 7); ctx.fill();
+}
+function bboxOf(st) {
+  if (st.bb) return st.bb;
+  const P = st.pts; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (let i = 0; i < P.length; i += 3) { a = Math.min(a, P[i]); b = Math.min(b, P[i + 1]); c = Math.max(c, P[i]); d = Math.max(d, P[i + 1]); }
+  const r = st.size; st.bb = [a - r, b - r, c + r, d + r]; return st.bb;
+}
+
+// ================= Seiten anzeigen =================
+const PAPERS = { blank: 'Blanko', lined: 'Liniert', grid: 'Kariert', dots: 'Punkte', cornell: 'Cornell' };
+const PCOL = { white: ['#ffffff', '#c9d3e3', '#e8a0a0'], night: ['#202226', '#3a3f48', '#7a4a4a'] };
+function paperCss(el, type, color, s) {
+  const [bg, ln, red] = PCOL[color] || PCOL.white;
+  const step = 34 * s, g = 23.8 * s;
+  el.style.backgroundColor = bg;
+  el.style.backgroundImage = ''; el.style.backgroundSize = ''; el.style.backgroundPosition = '';
+  el.querySelectorAll('.cor').forEach(c => c.remove());
+  if (type === 'lined' || type === 'cornell') {
+    el.style.backgroundImage = `linear-gradient(to bottom, transparent ${step - 1}px, ${ln} ${step - 1}px, ${ln} ${step}px)`;
+    el.style.backgroundSize = `100% ${step}px`; el.style.backgroundPosition = `0 ${110 * s}px`;
+  } else if (type === 'grid') {
+    el.style.backgroundImage = `linear-gradient(to right, ${ln} 1px, transparent 1px), linear-gradient(to bottom, ${ln} 1px, transparent 1px)`;
+    el.style.backgroundSize = `${g}px ${g}px`;
+  } else if (type === 'dots') {
+    el.style.backgroundImage = `radial-gradient(circle, ${ln} ${Math.max(1, 1.6 * s)}px, transparent ${Math.max(1.4, 2 * s)}px)`;
+    el.style.backgroundSize = `${g}px ${g}px`;
+  }
+  if (type === 'cornell') {
+    const v = document.createElement('div'); v.className = 'cor'; v.style.cssText = `left:${290 * s}px;top:${110 * s}px;width:2px;height:${(PH - 380) * s}px;background:${red}`; el.appendChild(v);
+    const h = document.createElement('div'); h.className = 'cor'; h.style.cssText = `left:0;right:0;top:${(PH - 270) * s}px;height:2px;background:${red}`; el.appendChild(h);
+  }
+  if (type === 'lined') { const v = document.createElement('div'); v.className = 'cor'; v.style.cssText = `left:${120 * s}px;top:0;width:1px;height:100%;background:${red}`; el.appendChild(v); }
+}
+function pageTop(i) { const s = W / PW; return i * (PH * s + GAP) + 80; }
+function layout() {
+  const vw = innerWidth;
+  W = Math.min(vw - 40, 860); if (W < 300) W = 300;
+  const s = W / PW, sheetEl = $('#sheet');
+  sheetEl.style.width = W + 'px';
+  pageEls.forEach((el, i) => {
+    el.style.top = pageTop(i) + 'px'; el.style.width = W + 'px'; el.style.height = PH * s + 'px';
+    paperCss(el, note.paper.type, note.paper.color, s);
+    layoutPageObjects(i);
+  });
+  sheetEl.style.height = pageTop(pageEls.length) + 'px';
+  const ov = $('#ov'), d = dpr(); ov.width = innerWidth * d; ov.height = innerHeight * d; ov.style.width = innerWidth + 'px'; ov.style.height = innerHeight + 'px';
+  clampView(); applyView(); renderVisible(true);
+}
+function buildPages() {
+  const sheetEl = $('#sheet'); sheetEl.innerHTML = ''; pageEls = [];
+  note.pages.forEach((p, i) => addPageEl(i));
+}
+function addPageEl(i) {
+  const el = document.createElement('div'); el.className = 'pg';
+  el.innerHTML = `<canvas class="ink"></canvas><span class="pno">${i + 1}</span>`;
+  $('#sheet').appendChild(el); pageEls.splice(i, 0, el);
+  el._res = 0;
+}
+function layoutPageObjects(i) {
+  const el = pageEls[i], p = note.pages[i], s = W / PW;
+  el.querySelectorAll('img.pic,.txt').forEach(x => x.remove());
+  const cv = el.querySelector('canvas.ink');
+  for (const im of p.images) {
+    const e = document.createElement('img'); e.className = 'pic'; e.dataset.id = im.id;
+    e.style.cssText = `left:${im.x * s}px;top:${im.y * s}px;width:${im.w * s}px;height:${im.h * s}px`;
+    imgEl(im.blob).then(x => { if (x) e.src = x.src; });
+    el.insertBefore(e, cv);
+  }
+  for (const t of p.texts) el.appendChild(textEl(t, s));
+  el.querySelector('.pno').textContent = (i + 1);
+}
+function textEl(t, s) {
+  const e = document.createElement('div'); e.className = 'txt'; e.dataset.id = t.id;
+  e.style.cssText = `left:${t.x * s}px;top:${t.y * s}px;width:${t.w * s}px;font-size:${t.size * s}px;color:${t.color}`;
+  e.textContent = t.text; return e;
+}
+function renderPage(i) {
+  const el = pageEls[i]; if (!el) return;
+  const cv = el.querySelector('canvas.ink'), s = W / PW;
+  const cap = Math.sqrt(8e6 / (W * PH * s));                      // iPad-Speichergrenze pro Canvas
+  const k = Math.min(dpr() * z, cap);
+  const w = Math.round(W * k), h = Math.round(PH * s * k);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  el._res = k;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.setTransform(k * s, 0, 0, k * s, 0, 0);
+  const p = note.pages[i], hide = sel && sel.page === i ? sel.ids : null;
+  for (const st of p.strokes) if (st.tool === 'hl' && !(hide && hide.has(st.id))) drawStroke(ctx, st);
+  for (const st of p.strokes) if (st.tool !== 'hl' && !(hide && hide.has(st.id))) drawStroke(ctx, st);
+}
+function commitStroke(i, st) {      // neuen Strich nur dazuzeichnen statt alles neu
+  const el = pageEls[i], cv = el.querySelector('canvas.ink');
+  if (!el._res) { renderPage(i); return; }
+  const ctx = cv.getContext('2d'), s = W / PW;
+  ctx.setTransform(el._res * s, 0, 0, el._res * s, 0, 0);
+  if (st.tool === 'hl') { ctx.globalCompositeOperation = 'destination-over'; drawStroke(ctx, st); ctx.globalCompositeOperation = 'source-over'; }
+  else drawStroke(ctx, st);
+}
+let visT = 0;
+function renderVisible(force) {
+  const s = W / PW, ph = PH * s * z;
+  pageEls.forEach((el, i) => {
+    const top = ty + pageTop(i) * z, near = top < innerHeight + ph * 0.6 && top + ph > -ph * 0.6;
+    if (near) { if (force || !el._res || Math.abs(el._res - Math.min(dpr() * z, Math.sqrt(8e6 / (W * PH * s)))) > 0.05) renderPage(i); }
+    else if (el._res) { const cv = el.querySelector('canvas.ink'); cv.width = 1; cv.height = 1; el._res = 0; }
+  });
+  updatePageInfo();
+}
+function updatePageInfo() {
+  const s = W / PW, mid = (innerHeight / 2 - ty) / z;
+  let cur = 0; for (let i = 0; i < pageEls.length; i++) if (pageTop(i) <= mid) cur = i;
+  $('#pageInfo').textContent = `Seite ${cur + 1} von ${pageEls.length}`;
+}
+
+// ================= Ansicht: Verschieben + Zoomen =================
+function clampView() {
+  const sh = pageTop(pageEls.length) * z, sw = W * z;
+  if (sw <= innerWidth) tx = (innerWidth - sw) / 2; else tx = Math.min(20, Math.max(innerWidth - sw - 20, tx));
+  ty = Math.min(0, Math.max(Math.min(0, innerHeight - sh - 40), ty));
+}
+function applyView() { $('#sheet').style.transform = `translate(${tx}px,${ty}px) scale(${z})`; }
+function toPage(cx, cy) {                       // Bildschirm -> (Seite, Einheiten)
+  const s = W / PW, sx = (cx - tx) / z, sy = (cy - ty) / z;
+  for (let i = 0; i < pageEls.length; i++) {
+    const top = pageTop(i), h = PH * s;
+    if (sy >= top - GAP / 2 && sy < top + h + GAP / 2) return { i, x: sx / s, y: (sy - top) / s };
+  }
+  return null;
+}
+function pageToScreen(i, x, y) { const s = W / PW; return [tx + x * s * z, ty + (pageTop(i) + y * s) * z]; }
+
+// ================= Werkzeugleiste =================
+const TOOLS = [['pen', 'Stift'], ['hl', 'Marker'], ['er', 'Radierer'], ['lasso', 'Auswahl'], ['text', 'Text'], ['shape', 'Form'], ['img', 'Bild']];
+const SIZES = { pen: [2.2, 4, 7.5], hl: [14, 22, 34], er: [10, 22, 44], shape: [2.2, 4, 7.5] };
+let shapeKind = 'line';
+function renderTb() {
+  const t = SET.tool, cols = t === 'hl' ? ['#ffe14d', '#9ff0a4', '#9fd0ff', '#ffb3d1', '#ffc27a'] : SET.colors;
+  const sz = SIZES[t] || SIZES.pen;
+  $('#tb').innerHTML = TOOLS.map(([k, n]) => `<button data-t="${k}" class="${t === k ? 'on' : ''}" aria-label="${n}" title="${n}">${icon(k === 'er' ? 'er' : k)}</button>`).join('') +
+    '<span class="sep"></span>' +
+    cols.map(c => `<button data-c="${c}" class="${(t === 'hl' ? SET.hlColor : SET.color) === c ? 'on' : ''}" aria-label="Farbe"><span class="sw" style="background:${c}"></span></button>`).join('') +
+    '<span class="sep"></span>' +
+    [0, 1, 2].map(i => `<button data-s="${i}" class="${SET.size === i ? 'on' : ''}" aria-label="Stärke ${i + 1}"><span class="dot" style="width:${6 + i * 5}px;height:${6 + i * 5}px"></span></button>`).join('') +
+    '<span class="sep"></span>' +
+    `<button data-u="undo" aria-label="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen">${icon('redo')}</button><button data-u="mic" aria-label="Aufnahme">${icon('mic')}</button><button data-u="more" aria-label="Mehr">${icon('more')}</button>`;
+}
+$('#tb').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.t) {
+    const k = b.dataset.t;
+    if (k === 'img') { $('#fileImg').click(); return; }
+    if (k === 'shape' && SET.tool === 'shape') { shapeMenu(); return; }
+    clearSel(); endTextEdit(); SET.tool = k; saveSet(); renderTb(); updateTextPointer();
+    if (k === 'shape') toast('Form: ' + SHAPES[shapeKind] + '. Nochmal tippen zum Wechseln.');
+  }
+  if (b.dataset.c) { if (SET.tool === 'hl') SET.hlColor = b.dataset.c; else SET.color = b.dataset.c; saveSet(); renderTb(); if (sel) recolorSel(b.dataset.c); }
+  if (b.dataset.s) { SET.size = +b.dataset.s; saveSet(); renderTb(); }
+  if (b.dataset.u === 'undo') undo(); if (b.dataset.u === 'redo') redo();
+  if (b.dataset.u === 'more') moreMenu(); if (b.dataset.u === 'mic') toggleRec();
+});
+const SHAPES = { line: 'Linie', arrow: 'Pfeil', rect: 'Rechteck', ellipse: 'Ellipse' };
+function shapeMenu() { sheet(`<h3>Form</h3>${Object.entries(SHAPES).map(([k, n]) => `<button class="mi ${shapeKind === k ? 'on' : ''}" data-a="${k}">${n}</button>`).join('')}`, a => { if (SHAPES[a]) { shapeKind = a; closeSheet(); } }); }
+
+// ================= Verlauf (Rueckgaengig) =================
+let hist = [], fut = [];
+function snap(i) { const p = note.pages[i]; return { i, strokes: p.strokes.slice(), texts: p.texts.map(t => ({ ...t })), images: p.images.map(m => ({ ...m })) }; }
+function pushHist(i) { hist.push(snap(i)); if (hist.length > 80) hist.shift(); fut = []; }
+function restore(sn) {
+  const p = note.pages[sn.i]; if (!p) return;
+  p.strokes = sn.strokes; p.texts = sn.texts; p.images = sn.images;
+  layoutPageObjects(sn.i); renderPage(sn.i); markDirty(sn.i);
+}
+function undo() { const sn = hist.pop(); if (!sn) return; clearSel(); fut.push(snap(sn.i)); restore(sn); }
+function redo() { const sn = fut.pop(); if (!sn) return; clearSel(); hist.push(snap(sn.i)); restore(sn); }
+
+// ================= Zeichnen =================
+const vp = $('#vp'), ovc = $('#ov'), octx = ovc.getContext('2d');
+let penSeen = false, penDown = false, penUpT = 0, cur = null, ignored = new Set(), ptrs = new Map(), gesture = null, rafPending = false;
+function curSize() { return (SIZES[SET.tool] || SIZES.pen)[SET.size]; }
+function canDraw(e) { return e.pointerType === 'pen' || e.pointerType === 'mouse' || (e.pointerType === 'touch' && SET.finger && !penSeen); }
+function drawOverlay() {
+  rafPending = false;
+  const d = dpr(); octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ovc.width, ovc.height);
+  const s = W / PW;
+  const pageTf = i => octx.setTransform(z * s * d, 0, 0, z * s * d, tx * d, (ty + pageTop(i) * z) * d);
+  if (cur && (cur.kind === 'stroke' || cur.kind === 'shape')) { pageTf(cur.i); drawStroke(octx, cur.st); }
+  if (cur && cur.kind === 'lasso') {
+    pageTf(cur.i); const P = cur.poly; octx.beginPath(); octx.moveTo(P[0], P[1]);
+    for (let j = 2; j < P.length; j += 2) octx.lineTo(P[j], P[j + 1]);
+    octx.setLineDash([8, 6]); octx.lineWidth = 2.5 / (z * s); octx.strokeStyle = '#1f6feb'; octx.stroke(); octx.setLineDash([]);
+  }
+  if (cur && cur.kind === 'erase') { pageTf(cur.i); octx.beginPath(); octx.arc(cur.x, cur.y, curSize(), 0, 7); octx.lineWidth = 1.5 / (z * s); octx.strokeStyle = 'rgba(100,110,125,.8)'; octx.stroke(); }
+  if (sel) {
+    pageTf(sel.page);
+    const [a, b, c, dd] = sel.box, M = sel.m;
+    octx.save(); octx.transform(M[0], 0, 0, M[0], M[1], M[2]);
+    for (const st of sel.strokes) drawStroke(octx, st);
+    octx.restore();
+    const [x0, y0] = [a * M[0] + M[1], b * M[0] + M[2]], [x1, y1] = [c * M[0] + M[1], dd * M[0] + M[2]];
+    octx.setLineDash([6, 5]); octx.lineWidth = 1.6 / (z * s); octx.strokeStyle = '#1f6feb'; octx.strokeRect(x0, y0, x1 - x0, y1 - y0); octx.setLineDash([]);
+    octx.fillStyle = '#fff'; octx.beginPath(); octx.arc(x1, y1, 11 / (z * s), 0, 7); octx.fill(); octx.lineWidth = 2.5 / (z * s); octx.stroke();
+  }
+}
+function reqDraw() { if (!rafPending) { rafPending = true; requestAnimationFrame(drawOverlay); } }
+
+function addPoint(e, ev) {
+  const r = toPageIn(cur.i, ev.clientX, ev.clientY);
+  let p = ev.pressure; if (ev.pointerType !== 'pen') { p = 0.5; cur.st.np = 1; }
+  const P = cur.pts, n = P.length;
+  if (n) {                                                // Glaettung (Nachziehen)
+    const k = 1 - SET.smooth * 0.6, lx = P[n - 3], ly = P[n - 2];
+    const x = lx + (r.x - lx) * k, y = ly + (r.y - ly) * k;
+    if (Math.hypot(x - lx, y - ly) < 0.35) return;
+    P.push(x, y, p);
+  } else P.push(r.x, r.y, p);
+}
+function toPageIn(i, cx, cy) { const s = W / PW; return { x: (cx - tx) / z / s, y: ((cy - ty) / z - pageTop(i)) / s }; }
+
+vp.addEventListener('pointerdown', e => {
+  if (e.target.closest && e.target.closest('.txt.edit')) return;       // im Textfeld normal tippen
+  e.preventDefault();
+  const now = performance.now();
+  if (e.pointerType === 'pen') {
+    penSeen = true; penDown = true;
+    if (gesture) { gesture = null; mom = null; }
+    for (const [id, p] of [...ptrs]) if (p.t === 'touch') { ignored.add(id); ptrs.delete(id); }   // Handballen lag schon auf
+  } else if (e.pointerType === 'touch' && penSeen && (penDown || now - penUpT < 450)) { ignored.add(e.pointerId); return; }
+  if (editing && SET.tool !== 'text') endTextEdit();
+  try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.pointerType, t0: performance.now(), x0: e.clientX, y0: e.clientY });
+  if (cur && e.pointerType === 'touch' && cur.ptr !== e.pointerId && cur.touch) { cancelCur(); }
+  const touches = [...ptrs.values()].filter(p => p.t === 'touch');
+  if (!canDraw(e) || touches.length > 1) { startGesture(); return; }
+  if (cur) return;
+  const hit = toPage(e.clientX, e.clientY); if (!hit) return;
+  const tool = SET.tool;
+  if (sel) { if (selHit(e)) return; clearSel(); if (tool === 'lasso') { /* neue Auswahl */ } }
+  if (tool === 'text') { textAt(hit, e); return; }
+  if (tool === 'pen' || tool === 'hl') {
+    pushHist(hit.i);
+    const st = { id: uid(), tool, color: tool === 'hl' ? SET.hlColor : SET.color, size: curSize(), pts: null };
+    cur = { kind: 'stroke', i: hit.i, st, pts: [], ptr: e.pointerId, touch: e.pointerType === 'touch', still: performance.now(), sx: e.clientX, sy: e.clientY, straight: false };
+    addPoint(cur, e); st.pts = new Float32Array(cur.pts); reqDraw();
+  } else if (tool === 'er') {
+    pushHist(hit.i); cur = { kind: 'erase', i: hit.i, x: hit.x, y: hit.y, ptr: e.pointerId, touch: e.pointerType === 'touch', removed: 0 }; eraseAt(hit.x, hit.y); reqDraw();
+  } else if (tool === 'lasso') {
+    cur = { kind: 'lasso', i: hit.i, poly: [hit.x, hit.y], ptr: e.pointerId, touch: e.pointerType === 'touch' }; reqDraw();
+  } else if (tool === 'shape') {
+    pushHist(hit.i);
+    cur = { kind: 'shape', i: hit.i, x0: hit.x, y0: hit.y, ptr: e.pointerId, touch: e.pointerType === 'touch', st: { id: uid(), tool: 'pen', color: SET.color, size: curSize(), np: 1, pts: new Float32Array([hit.x, hit.y, .5]) } };
+    reqDraw();
+  }
+});
+vp.addEventListener('pointermove', e => {
+  if (ignored.has(e.pointerId)) return;
+  const pp = ptrs.get(e.pointerId); if (pp) { pp.x = e.clientX; pp.y = e.clientY; }
+  if (gesture) { moveGesture(); return; }
+  if (selDrag && selDrag.ptr === e.pointerId) { moveSel(e); return; }
+  if (!cur || cur.ptr !== e.pointerId) return;
+  let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null; if (!evs || !evs.length) evs = [e];
+  if (cur.kind === 'stroke') {
+    if (cur.straight) { const r = toPageIn(cur.i, e.clientX, e.clientY); const P = cur.pts; cur.pts = [P[0], P[1], P[2], r.x, r.y, P[2]]; }
+    else {
+      for (const ev of (evs.length ? evs : [e])) addPoint(cur, ev);
+      if (Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy) > 6) { cur.sx = e.clientX; cur.sy = e.clientY; cur.still = performance.now(); }
+      else if (performance.now() - cur.still > 600 && cur.pts.length > 12 && !cur.straight) {      // halten = gerade Linie
+        const P = cur.pts, n = P.length; const len = Math.hypot(P[n - 3] - P[0], P[n - 2] - P[1]);
+        if (len > 25) { cur.straight = true; cur.pts = [P[0], P[1], P[2], P[n - 3], P[n - 2], P[2]]; cur.st.np = 1; if (navigator.vibrate) navigator.vibrate(8); }
+      }
+    }
+    cur.st.pts = new Float32Array(cur.pts); reqDraw();
+  } else if (cur.kind === 'erase') {
+    for (const ev of evs) { const r = toPageIn(cur.i, ev.clientX, ev.clientY); cur.x = r.x; cur.y = r.y; eraseAt(r.x, r.y); }
+    reqDraw();
+  } else if (cur.kind === 'lasso') {
+    const r = toPageIn(cur.i, e.clientX, e.clientY); cur.poly.push(r.x, r.y); reqDraw();
+  } else if (cur.kind === 'shape') {
+    const r = toPageIn(cur.i, e.clientX, e.clientY); cur.st.pts = shapePts(shapeKind, cur.x0, cur.y0, r.x, r.y); reqDraw();
+  }
+});
+function endPtr(e) {
+  if (e.pointerType === 'pen') { penDown = false; penUpT = performance.now(); }
+  if (ignored.delete(e.pointerId)) return;
+  const pp = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
+  if (gesture) { if (![...ptrs.values()].some(p => p.t === 'touch')) endGesture(pp); return; }
+  if (selDrag && selDrag.ptr === e.pointerId) { endSelDrag(); return; }
+  if (!cur || cur.ptr !== e.pointerId) return;
+  const c = cur; cur = null;
+  if (c.kind === 'stroke') {
+    c.st.pts = new Float32Array(c.pts); delete c.st.bb;
+    note.pages[c.i].strokes.push(c.st); commitStroke(c.i, c.st); markDirty(c.i); maybeAddPage(c.i);
+  } else if (c.kind === 'erase') { if (c.removed) { renderPage(c.i); markDirty(c.i); } else hist.pop(); }
+  else if (c.kind === 'lasso') makeSel(c.i, c.poly);
+  else if (c.kind === 'shape') { const st = c.st; delete st.bb; note.pages[c.i].strokes.push(st); commitStroke(c.i, st); markDirty(c.i); }
+  reqDraw();
+}
+vp.addEventListener('pointerup', endPtr);
+vp.addEventListener('pointercancel', endPtr);
+function cancelCur() { if (cur && (cur.kind === 'stroke' || cur.kind === 'shape' || cur.kind === 'erase')) { hist.pop(); if (cur.kind === 'erase') renderPage(cur.i); } cur = null; reqDraw(); }
+function maybeAddPage(i) { if (i === note.pages.length - 1) { const st = note.pages[i].strokes; const last = st[st.length - 1]; if (last && bboxOf(last)[3] > PH * 0.82) addPage(); } }
+
+function shapePts(k, x0, y0, x1, y1) {
+  const out = [];
+  const seg = (ax, ay, bx, by) => { const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, by - ay) / 6)); for (let i = 0; i <= n; i++) out.push(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, .5); };
+  if (k === 'line') seg(x0, y0, x1, y1);
+  if (k === 'arrow') { seg(x0, y0, x1, y1); const a = Math.atan2(y1 - y0, x1 - x0), L = Math.min(40, Math.hypot(x1 - x0, y1 - y0) * 0.35); const p1 = [x1 - L * Math.cos(a - 0.5), y1 - L * Math.sin(a - 0.5)], p2 = [x1 - L * Math.cos(a + 0.5), y1 - L * Math.sin(a + 0.5)]; out.push(NaN, NaN, NaN); seg(p1[0], p1[1], x1, y1); seg(x1, y1, p2[0], p2[1]); }
+  if (k === 'rect') { seg(x0, y0, x1, y0); seg(x1, y0, x1, y1); seg(x1, y1, x0, y1); seg(x0, y1, x0, y0); }
+  if (k === 'ellipse') { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2; for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2; out.push(cx + rx * Math.cos(a), cy + ry * Math.sin(a), .5); } }
+  // Pfeil: NaN trennt Teile -> als zwei Striche zeichnen ist hier unnoetig; NaN-Punkte entfernen
+  return new Float32Array(out.filter(v => !Number.isNaN(v)));
+}
+
+// Radierer: ganze Striche entfernen, die beruehrt werden
+function eraseAt(x, y) {
+  const p = note.pages[cur.i], r = curSize();
+  const keep = [];
+  let changed = false;
+  for (const st of p.strokes) {
+    const b = bboxOf(st);
+    if (x < b[0] - r || x > b[2] + r || y < b[1] - r || y > b[3] + r) { keep.push(st); continue; }
+    const P = st.pts, rr = r + st.size / 2; let hit = false;
+    for (let i = 0; i < P.length; i += 3) { const dx = P[i] - x, dy = P[i + 1] - y; if (dx * dx + dy * dy < rr * rr) { hit = true; break; } }
+    if (hit) { changed = true; cur.removed++; } else keep.push(st);
+  }
+  if (changed) { p.strokes = keep; renderPage(cur.i); }
+}
+
+// ================= Gesten (Finger): Verschieben, Zoomen, Tippen =================
+let mom = null;
+function startGesture() {
+  if (cur && cur.touch) cancelCur();
+  const t = [...ptrs.values()].filter(p => p.t === 'touch');
+  if (!t.length) return;
+  mom = null;
+  const c = center(t);
+  gesture = { n: t.length, cx: c.x, cy: c.y, d: dist(t), z0: z, tx0: tx, ty0: ty, moved: false, t0: performance.now(), lastY: c.y, lastX: c.x, vy: 0, vx: 0, lt: performance.now(), maxN: t.length };
+}
+function center(t) { return { x: t.reduce((a, p) => a + p.x, 0) / t.length, y: t.reduce((a, p) => a + p.y, 0) / t.length }; }
+function dist(t) { return t.length > 1 ? Math.hypot(t[0].x - t[1].x, t[0].y - t[1].y) : 0; }
+function moveGesture() {
+  const t = [...ptrs.values()].filter(p => p.t === 'touch'); if (!t.length) return;
+  if (t.length !== gesture.n) { const keep = gesture.maxN; startGesture(); gesture.maxN = Math.max(keep, t.length); return; }
+  const c = center(t);
+  if (Math.hypot(c.x - gesture.cx, c.y - gesture.cy) > 8) gesture.moved = true;
+  if (t.length > 1) {
+    const nz = Math.min(4, Math.max(0.5, gesture.z0 * dist(t) / (gesture.d || 1)));
+    if (Math.abs(nz - gesture.z0) > 0.02) gesture.moved = true;
+    const sx = (gesture.cx - gesture.tx0) / gesture.z0, sy = (gesture.cy - gesture.ty0) / gesture.z0;
+    z = nz; tx = c.x - sx * z; ty = c.y - sy * z;
+  } else { tx = gesture.tx0 + (c.x - gesture.cx); ty = gesture.ty0 + (c.y - gesture.cy); }
+  const now = performance.now(), dt = Math.max(1, now - gesture.lt);
+  gesture.vy = (c.y - gesture.lastY) / dt; gesture.vx = (c.x - gesture.lastX) / dt; gesture.lastY = c.y; gesture.lastX = c.x; gesture.lt = now;
+  clampView(); applyView(); reqDraw(); updatePageInfo();
+}
+function endGesture() {
+  const g = gesture; gesture = null;
+  if (!g) return;
+  if (!g.moved && performance.now() - g.t0 < 350) {
+    if (g.maxN === 1) { fingerTap(g.cx, g.cy); return; }
+    if (g.maxN === 2) { undo(); toast('Rückgängig'); return; }
+    if (g.maxN === 3) { redo(); toast('Wiederholt'); return; }
+  }
+  if (g.n === 1 && Math.abs(g.vy) > 0.15) { mom = { vy: g.vy * 16, vx: g.vx * 16 }; requestAnimationFrame(momentum); }
+  renderVisible(false);
+}
+function fingerTap(x, y) {                           // Finger-Tipp: Auswahl aufheben oder Text setzen
+  if (sel) { clearSel(); return; }
+  if (SET.tool === 'text') { const hit = toPage(x, y); if (hit) textAt(hit); }
+  else if (editing) endTextEdit();
+}
+function momentum() {
+  if (!mom) return;
+  ty += mom.vy; tx += mom.vx; mom.vy *= 0.95; mom.vx *= 0.95;
+  clampView(); applyView(); reqDraw();
+  if (Math.abs(mom.vy) < 0.4) { mom = null; renderVisible(false); return; }
+  requestAnimationFrame(momentum);
+}
+let zoomT = 0;
+vp.addEventListener('wheel', e => {                    // Trackpad / Maus
+  e.preventDefault();
+  if (e.ctrlKey) { const f = Math.exp(-e.deltaY * 0.01), nz = Math.min(4, Math.max(0.5, z * f)); const sx = (e.clientX - tx) / z, sy = (e.clientY - ty) / z; z = nz; tx = e.clientX - sx * z; ty = e.clientY - sy * z; }
+  else { tx -= e.deltaX; ty -= e.deltaY; }
+  clampView(); applyView(); reqDraw(); clearTimeout(zoomT); zoomT = setTimeout(() => renderVisible(false), 120); updatePageInfo();
+}, { passive: false });
+
+// ================= Auswahl (Lasso) =================
+let sel = null, selDrag = null;
+function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { if (((P[i + 1] > y) !== (P[j + 1] > y)) && (x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i])) c = !c; } return c; }
+function makeSel(i, poly) {
+  if (poly.length < 8) return;
+  const p = note.pages[i], ids = new Set(), strokes = [];
+  for (const st of p.strokes) { const P = st.pts; let inside = 0, tot = 0; for (let k = 0; k < P.length; k += 9) { tot++; if (inPoly(P[k], P[k + 1], poly)) inside++; } if (tot && inside / tot > 0.5) { ids.add(st.id); strokes.push(st); } }
+  const texts = p.texts.filter(t => inPoly(t.x + t.w / 2, t.y + t.size, poly)).map(t => t.id);
+  const imgs = p.images.filter(m => inPoly(m.x + m.w / 2, m.y + m.h / 2, poly)).map(m => m.id);
+  if (!strokes.length && !texts.length && !imgs.length) return;
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (const st of strokes) { const bb = bboxOf(st); a = Math.min(a, bb[0]); b = Math.min(b, bb[1]); c = Math.max(c, bb[2]); d = Math.max(d, bb[3]); }
+  for (const t of p.texts.filter(t => texts.includes(t.id))) { a = Math.min(a, t.x); b = Math.min(b, t.y); c = Math.max(c, t.x + t.w); d = Math.max(d, t.y + t.size * 2); }
+  for (const m of p.images.filter(m => imgs.includes(m.id))) { a = Math.min(a, m.x); b = Math.min(b, m.y); c = Math.max(c, m.x + m.w); d = Math.max(d, m.y + m.h); }
+  sel = { page: i, ids, strokes, texts, imgs, box: [a, b, c, d], m: [1, 0, 0] };
+  renderPage(i); showSelMenu(); reqDraw();
+}
+function selHit(e) {
+  const r = toPageIn(sel.page, e.clientX, e.clientY), [a, b, c, d] = sel.box, M = sel.m;
+  const x1 = c * M[0] + M[1], y1 = d * M[0] + M[2], s = W / PW, hr = 22 / (z * s);
+  if (Math.hypot(r.x - x1, r.y - y1) < hr) { selDrag = { mode: 'scale', ptr: e.pointerId, ax: a * M[0] + M[1], ay: b * M[0] + M[2], m0: M.slice(), x: r.x, y: r.y }; hideSelMenu(); return true; }
+  if (r.x > a * M[0] + M[1] && r.x < x1 && r.y > b * M[0] + M[2] && r.y < y1) { selDrag = { mode: 'move', ptr: e.pointerId, x: r.x, y: r.y, m0: M.slice() }; hideSelMenu(); return true; }
+  return false;
+}
+function moveSel(e) {
+  const r = toPageIn(sel.page, e.clientX, e.clientY), d = selDrag;
+  if (d.mode === 'move') { sel.m = [d.m0[0], d.m0[1] + r.x - d.x, d.m0[2] + r.y - d.y]; }
+  else {
+    const [a, b, c, dd] = sel.box, w0 = (c - a) * d.m0[0], h0 = (dd - b) * d.m0[0];
+    const k = Math.max(0.15, Math.max((r.x - d.ax) / (w0 || 1), (r.y - d.ay) / (h0 || 1)));
+    const ns = d.m0[0] * k; sel.m = [ns, d.ax - a * ns, d.ay - b * ns];
+  }
+  previewSelObjects(); reqDraw();
+}
+function previewSelObjects() {
+  const el = pageEls[sel.page], s = W / PW, p = note.pages[sel.page], [k, ox, oy] = sel.m;
+  for (const t of p.texts) if (sel.texts.includes(t.id)) { const e = el.querySelector(`.txt[data-id="${t.id}"]`); if (e) { e.style.left = (t.x * k + ox) * s + 'px'; e.style.top = (t.y * k + oy) * s + 'px'; e.style.fontSize = t.size * k * s + 'px'; e.style.width = t.w * k * s + 'px'; } }
+  for (const m of p.images) if (sel.imgs.includes(m.id)) { const e = el.querySelector(`img.pic[data-id="${m.id}"]`); if (e) { e.style.left = (m.x * k + ox) * s + 'px'; e.style.top = (m.y * k + oy) * s + 'px'; e.style.width = m.w * k * s + 'px'; e.style.height = m.h * k * s + 'px'; } }
+}
+function endSelDrag() { selDrag = null; showSelMenu(); }
+function applySel() {                                   // Verschiebung/Groesse fest uebernehmen
+  if (!sel) return;
+  const [k, ox, oy] = sel.m, p = note.pages[sel.page];
+  if (k === 1 && ox === 0 && oy === 0) return;
+  pushHist(sel.page);
+  p.strokes = p.strokes.map(st => {
+    if (!sel.ids.has(st.id)) return st;
+    const P = new Float32Array(st.pts); for (let i = 0; i < P.length; i += 3) { P[i] = P[i] * k + ox; P[i + 1] = P[i + 1] * k + oy; }
+    return { ...st, pts: P, size: st.size * k, bb: undefined };
+  });
+  p.texts = p.texts.map(t => sel.texts.includes(t.id) ? { ...t, x: t.x * k + ox, y: t.y * k + oy, w: t.w * k, size: t.size * k } : t);
+  p.images = p.images.map(m => sel.imgs.includes(m.id) ? { ...m, x: m.x * k + ox, y: m.y * k + oy, w: m.w * k, h: m.h * k } : m);
+  markDirty(sel.page);
+}
+function clearSel() { if (!sel) return; applySel(); const i = sel.page; sel = null; hideSelMenu(); layoutPageObjects(i); renderPage(i); reqDraw(); }
+function showSelMenu() {
+  if (!sel) return;
+  const [a, b, c, d] = sel.box, M = sel.m, [sx, sy] = pageToScreen(sel.page, ((a + c) / 2) * M[0] + M[1], b * M[0] + M[2]);
+  const m = $('#selMenu'); m.classList.remove('hide');
+  m.innerHTML = `<button data-sm="del">Löschen</button><button data-sm="dup">Duplizieren</button><button data-sm="copy">Kopieren</button>`;
+  m.style.left = Math.max(10, Math.min(innerWidth - 300, sx - 140)) + 'px'; m.style.top = Math.max(70, sy - 60) + 'px';
+}
+function hideSelMenu() { $('#selMenu').classList.add('hide'); }
+let clip = null;
+$('#selMenu').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !sel) return;
+  const p = note.pages[sel.page];
+  if (b.dataset.sm === 'del') { applySel(); pushHist(sel.page); p.strokes = p.strokes.filter(st => !sel.ids.has(st.id)); p.texts = p.texts.filter(t => !sel.texts.includes(t.id)); p.images = p.images.filter(m => !sel.imgs.includes(m.id)); const i = sel.page; sel = null; hideSelMenu(); layoutPageObjects(i); renderPage(i); markDirty(i); reqDraw(); }
+  if (b.dataset.sm === 'dup' || b.dataset.sm === 'copy') {
+    applySel();
+    clip = { strokes: p.strokes.filter(st => sel.ids.has(st.id)), texts: p.texts.filter(t => sel.texts.includes(t.id)), images: p.images.filter(m => sel.imgs.includes(m.id)) };
+    if (b.dataset.sm === 'copy') { toast('Kopiert. Über „Mehr“ einfügen.'); return; }
+    pasteClip(sel.page, 30);
+  }
+});
+function pasteClip(i, off) {
+  if (!clip) return; clearSel(); pushHist(i);
+  const p = note.pages[i], ids = new Set();
+  const ns = clip.strokes.map(st => { const P = new Float32Array(st.pts); for (let k = 0; k < P.length; k += 3) { P[k] += off; P[k + 1] += off; } const n = { ...st, id: uid(), pts: P, bb: undefined }; ids.add(n.id); return n; });
+  p.strokes.push(...ns);
+  const nt = clip.texts.map(t => ({ ...t, id: uid(), x: t.x + off, y: t.y + off })); p.texts.push(...nt);
+  const nm = clip.images.map(m => ({ ...m, id: uid(), x: m.x + off, y: m.y + off })); p.images.push(...nm);
+  layoutPageObjects(i); markDirty(i);
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (const st of ns) { const bb = bboxOf(st); a = Math.min(a, bb[0]); b = Math.min(b, bb[1]); c = Math.max(c, bb[2]); d = Math.max(d, bb[3]); }
+  for (const t of nt) { a = Math.min(a, t.x); b = Math.min(b, t.y); c = Math.max(c, t.x + t.w); d = Math.max(d, t.y + t.size * 2); }
+  for (const m of nm) { a = Math.min(a, m.x); b = Math.min(b, m.y); c = Math.max(c, m.x + m.w); d = Math.max(d, m.y + m.h); }
+  sel = { page: i, ids, strokes: ns, texts: nt.map(t => t.id), imgs: nm.map(m => m.id), box: [a, b, c, d], m: [1, 0, 0] };
+  renderPage(i); showSelMenu(); reqDraw();
+}
+function recolorSel(c) { pushHist(sel.page); const p = note.pages[sel.page]; p.strokes = p.strokes.map(st => sel.ids.has(st.id) && st.tool !== 'hl' ? { ...st, color: c } : st); sel.strokes = p.strokes.filter(st => sel.ids.has(st.id)); markDirty(sel.page); reqDraw(); }
+
+// ================= Text =================
+let editing = null;
+function updateTextPointer() { document.body.classList.toggle('texttool', SET.tool === 'text'); }
+function textAt(hit, e) {
+  const el = pageEls[hit.i], p = note.pages[hit.i];
+  const found = p.texts.find(t => hit.x >= t.x && hit.x <= t.x + t.w && hit.y >= t.y && hit.y <= t.y + t.size * 1.4 * Math.max(1, t.text.split('\n').length));
+  endTextEdit();
+  let t = found;
+  if (!t) { pushHist(hit.i); t = { id: uid(), x: hit.x, y: hit.y - 18, w: Math.min(600, PW - hit.x - 30), size: [26, 34, 46][SET.size], color: SET.color, text: '' }; p.texts.push(t); el.appendChild(textEl(t, W / PW)); }
+  else pushHist(hit.i);
+  const te = el.querySelector(`.txt[data-id="${t.id}"]`);
+  te.contentEditable = 'true'; te.classList.add('edit'); editing = { i: hit.i, t, el: te };
+  const caret = () => { te.focus(); const r = document.createRange(); r.selectNodeContents(te); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  caret(); setTimeout(() => { if (editing && editing.el === te && document.activeElement !== te) caret(); }, 0);
+}
+function endTextEdit() {
+  if (!editing) return;
+  const { i, t, el } = editing; editing = null;
+  t.text = el.innerText.replace(/\n$/, ''); el.contentEditable = 'false'; el.classList.remove('edit');
+  const p = note.pages[i];
+  if (!t.text.trim()) { p.texts = p.texts.filter(x => x.id !== t.id); el.remove(); }
+  try { el.blur(); } catch (e) {}
+  markDirty(i);
+}
+
+// ================= Bilder einfuegen =================
+$('#fileImg').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const bmp = await createImageBitmap(f);
+    const max = 1600, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    const id = uid(); await S.put('blobs', { id, blob });
+    const hit = toPage(innerWidth / 2, innerHeight / 2) || { i: 0 };
+    const w = 600, h = w * c.height / c.width;
+    pushHist(hit.i); note.pages[hit.i].images.push({ id: uid(), blob: id, x: (PW - w) / 2, y: Math.max(60, Math.min(PH - h - 60, (hit.y || 300) - h / 2)), w, h });
+    layoutPageObjects(hit.i); markDirty(hit.i); toast('Bild eingefügt. Mit „Auswahl“ verschieben.');
+  } catch (err) { toast('Bild konnte nicht geladen werden.'); }
+});
+
+// ================= Seiten =================
+function addPage(at) {
+  const i = at == null ? note.pages.length : at;
+  note.pages.splice(i, 0, newPage()); addPageEl(i);
+  const sheetEl = $('#sheet'); sheetEl.insertBefore(pageEls[i], pageEls[i + 1] || null);
+  layout(); markDirty(i);
+}
+function curPageIndex() { const mid = (innerHeight / 2 - ty) / z; let c = 0; for (let i = 0; i < pageEls.length; i++) if (pageTop(i) <= mid) c = i; return c; }
+
+// ================= Mehr-Menue =================
+function moreMenu() {
+  clearSel(); endTextEdit();
+  const pt = note.paper.type, pc = note.paper.color;
+  sheet(`<h3>Papier</h3><div class="chips">${Object.entries(PAPERS).map(([k, n]) => `<button data-a="p:${k}" class="${pt === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <div class="chips"><button data-a="c:white" class="${pc === 'white' ? 'on' : ''}">Weiß</button><button data-a="c:night" class="${pc === 'night' ? 'on' : ''}">Dunkel</button></div>
+  <h3>Seiten</h3><button class="mi" data-a="addp">Seite danach einfügen</button><button class="mi" data-a="dupp">Seite duplizieren</button>${clip ? '<button class="mi" data-a="paste">Kopiertes einfügen</button>' : ''}<button class="mi red" data-a="delp">Diese Seite löschen</button>
+  <h3>Aufnahmen</h3><div id="audList"><p class="note">Lädt…</p></div>
+  <h3>Exportieren</h3><button class="mi" data-a="pdf">Als PDF teilen</button><button class="mi" data-a="png">Seite als Bild teilen</button>`, async a => {
+    if (!a) return;
+    if (a.startsWith('p:')) { note.paper.type = a.slice(2); SET.paper = note.paper.type; saveSet(); layout(); markDirty(); moreMenu(); }
+    if (a.startsWith('c:')) { note.paper.color = a.slice(2); layout(); markDirty(); moreMenu(); }
+    const ci = curPageIndex();
+    if (a === 'addp') { closeSheet(); addPage(ci + 1); }
+    if (a === 'dupp') { closeSheet(); const src = note.pages[ci]; note.pages.splice(ci + 1, 0, { id: uid(), strokes: src.strokes.map(s => ({ ...s, id: uid() })), texts: src.texts.map(t => ({ ...t, id: uid() })), images: src.images.map(m => ({ ...m, id: uid() })) }); buildPages(); layout(); markDirty(ci + 1); }
+    if (a === 'paste') { closeSheet(); pasteClip(ci, 0); }
+    if (a === 'delp') confirmSheet('Seite ' + (ci + 1) + ' löschen?', 'Löschen', () => { deadPages.add(note.pages[ci].id); if (note.pages.length === 1) { note.pages[0] = newPage(); markDirty(0); } else { note.pages.splice(ci, 1); markDirty(); } hist = []; fut = []; buildPages(); layout(); saveNote().then(gcBlobs); });
+    if (a === 'pdf') { closeSheet(); exportPdf(); }
+    if (a === 'png') { closeSheet(); exportPng(ci); }
+    if (a.startsWith('ad:')) { const id = a.slice(3); note.audio = note.audio.filter(x => x.id !== id); markDirty(); saveNote().then(gcBlobs); moreMenu(); }
+  });
+  renderAudioList();
+}
+async function renderAudioList() {
+  const box = $('#audList'); if (!box) return;
+  if (!note.audio.length) { box.innerHTML = '<p class="note">Noch keine. Tippe oben aufs Mikrofon.</p>'; return; }
+  const rows = [];
+  for (const a of note.audio) { const r = await S.get('blobs', a.id); const url = r ? URL.createObjectURL(r.blob) : ''; rows.push(`<div class="aud"><audio controls preload="none" src="${url}"></audio><span class="note" style="padding:0">${esc(a.name)}</span><button data-a="ad:${a.id}" aria-label="Löschen">✕</button></div>`); }
+  box.innerHTML = rows.join('');
+}
+
+// ================= Audio-Aufnahme =================
+let rec = null, recChunks = [], recT0 = 0, recTimer = 0;
+async function toggleRec() {
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+    rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined); recChunks = [];
+    rec.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop()); clearInterval(recTimer); $('#rec').classList.add('hide');
+      const blob = new Blob(recChunks, { type: rec.mimeType || type || 'audio/mp4' }); rec = null;
+      const id = uid(); await S.put('blobs', { id, blob });
+      const sec = Math.round((Date.now() - recT0) / 1000);
+      note.audio.push({ id, name: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') });
+      markDirty(); toast('Aufnahme gespeichert. Zu finden unter „Mehr“.');
+    };
+    rec.start(1000); recT0 = Date.now(); $('#rec').classList.remove('hide');
+    recTimer = setInterval(() => { const s = Math.round((Date.now() - recT0) / 1000); $('#recT').textContent = 'Aufnahme ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 500);
+  } catch (e) { toast('Kein Mikrofon-Zugriff. In der installierten App erlauben.'); rec = null; }
+}
+$('#recStop').onclick = () => { if (rec) rec.stop(); };
+
+// ================= Seite als Bild rendern (Export + Vorschaubild) =================
+async function rasterPage(i, wpx, n = note) {
+  const p = n.pages[i], k = wpx / PW, c = document.createElement('canvas'); c.width = wpx; c.height = Math.round(PH * k);
+  const ctx = c.getContext('2d'), [bg, ln, red] = PCOL[n.paper.color] || PCOL.white;
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.setTransform(k, 0, 0, k, 0, 0); ctx.strokeStyle = ln; ctx.fillStyle = ln; ctx.lineWidth = 1.2;
+  const t = n.paper.type;
+  if (t === 'lined' || t === 'cornell') { for (let y = 110 + 34; y < PH; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); } }
+  if (t === 'grid') { for (let x = 0; x < PW; x += 23.8) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, PH); ctx.stroke(); } for (let y = 0; y < PH; y += 23.8) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); } }
+  if (t === 'dots') for (let x = 11.9; x < PW; x += 23.8) for (let y = 11.9; y < PH; y += 23.8) { ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = red; ctx.lineWidth = 2;
+  if (t === 'cornell') { ctx.beginPath(); ctx.moveTo(290, 110); ctx.lineTo(290, PH - 270); ctx.moveTo(0, PH - 270); ctx.lineTo(PW, PH - 270); ctx.stroke(); }
+  if (t === 'lined') { ctx.beginPath(); ctx.moveTo(120, 0); ctx.lineTo(120, PH); ctx.stroke(); }
+  for (const m of p.images) { const im = await imgEl(m.blob); if (im) ctx.drawImage(im, m.x, m.y, m.w, m.h); }
+  for (const st of p.strokes) if (st.tool === 'hl') drawStroke(ctx, st);
+  for (const st of p.strokes) if (st.tool !== 'hl') drawStroke(ctx, st);
+  for (const tx2 of p.texts) {
+    ctx.fillStyle = tx2.color; ctx.font = `${tx2.size}px -apple-system, system-ui, sans-serif`; ctx.textBaseline = 'top';
+    let y = tx2.y; const lh = tx2.size * 1.3;
+    for (const para of tx2.text.split('\n')) {
+      let line = '';
+      for (const w of para.split(' ')) { const test = line ? line + ' ' + w : w; if (ctx.measureText(test).width > tx2.w && line) { ctx.fillText(line, tx2.x, y); y += lh; line = w; } else line = test; }
+      ctx.fillText(line, tx2.x, y); y += lh;
+    }
+  }
+  return c;
+}
+async function makeThumb(n) { const c = await rasterPage(0, 240, n); return c.toDataURL('image/jpeg', 0.7); }
+async function shareFile(blob, name) {
+  const file = new File([blob], name, { type: blob.type });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  toast('Datei erstellt: ' + name);
+}
+async function exportPng(i) { toast('Bild wird erstellt…'); const c = await rasterPage(i, 1654); c.toBlob(b => shareFile(b, safeName(note.title) + '-S' + (i + 1) + '.png'), 'image/png'); }
+const safeName = s => (s || 'Notiz').replace(/[^\wäöüÄÖÜß\- ]+/g, '').trim() || 'Notiz';
+async function exportPdf() {
+  toast('PDF wird erstellt…');
+  const enc = new TextEncoder(), chunks = [], offs = []; let pos = 0;
+  const add = d => { const b = typeof d === 'string' ? enc.encode(d) : d; chunks.push(b); pos += b.length; };
+  const obj = (n, body) => { offs[n] = pos; add(`${n} 0 obj\n`); if (Array.isArray(body)) body.forEach(add); else add(body); add('\nendobj\n'); };
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const N = note.pages.length, kids = [];
+  for (let i = 0; i < N; i++) kids.push(`${3 + i * 3} 0 R`);
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`);
+  for (let i = 0; i < N; i++) {
+    const c = await rasterPage(i, 1240);
+    const jb = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+    const jpg = new Uint8Array(await jb.arrayBuffer());
+    const pn = 3 + i * 3, cn = pn + 1, im = pn + 2;
+    const content = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(pn, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${cn} 0 R >>`);
+    obj(cn, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    obj(im, [`<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`, jpg, '\nendstream']);
+  }
+  const xref = pos, total = 3 + N * 3;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+  for (let n = 1; n < total; n++) x += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
+  add(x); add(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  shareFile(new Blob(chunks, { type: 'application/pdf' }), safeName(note.title) + '.pdf');
+}
+
+// ================= Einstellungen + Sicherung =================
+$('#openSettings').onclick = settingsSheet;
+async function settingsSheet() {
+  let est = ''; try { const e = await navigator.storage.estimate(); est = `Belegt: ${(e.usage / 1048576).toFixed(1)} MB`; } catch (e) {}
+  let pers = false; try { pers = await navigator.storage.persisted(); } catch (e) {}
+  sheet(`<h3>Schreiben</h3>
+  <label class="mi">Mit dem Finger zeichnen<input type="checkbox" data-k="finger" ${SET.finger ? 'checked' : ''}></label>
+  <label class="mi">Druckempfindlich<input type="checkbox" data-k="pressure" ${SET.pressure ? 'checked' : ''}></label>
+  <h3>Glättung</h3><div class="chips">${[[0.2, 'Wenig'], [0.5, 'Normal'], [0.8, 'Stark']].map(([v, n]) => `<button data-a="sm:${v}" class="${SET.smooth === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h3>Design</h3><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, n]) => `<button data-a="th:${v}" class="${SET.theme === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h3>Speicher</h3><p class="note">${MEM ? 'Achtung: Dieser Browser erlaubt kein dauerhaftes Speichern. Nutze die installierte App.' : 'Alles bleibt auf diesem Gerät.'} ${est}${pers ? ', dauerhaft geschützt.' : ''}</p>
+  <button class="mi" data-a="bak">Sicherung aller Notizen erstellen</button><button class="mi" data-a="imp">Sicherung einspielen</button>
+  <p class="note">Gesten: zwei Finger tippen = rückgängig, drei Finger = wiederholen. Beim Schreiben kurz halten = gerade Linie.</p>`, a => {
+    if (!a) return;
+    if (a.startsWith('sm:')) { SET.smooth = +a.slice(3); saveSet(); settingsSheet(); }
+    if (a.startsWith('th:')) { SET.theme = a.slice(3); saveSet(); applyTheme(); settingsSheet(); }
+    if (a === 'bak') { closeSheet(); backup(); }
+    if (a === 'imp') { closeSheet(); $('#fileBak').click(); }
+  });
+  $('#modal').querySelectorAll('input[data-k]').forEach(i => i.onchange = () => { SET[i.dataset.k] = i.checked; saveSet(); });
+}
+const b64 = async blob => { const buf = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 32768) s += String.fromCharCode.apply(null, buf.subarray(i, i + 32768)); return btoa(s); };
+async function backup() {
+  toast('Sicherung wird erstellt…');
+  await saveNote();
+  const recs = await S.all('notes'), blobs = await S.all('blobs'), notes = [];
+  for (const r of recs) notes.push(await loadNote(r.id));
+  const out = { app: 'notizen', v: 2, date: Date.now(), folders, notes: notes.map(n => ({ ...n, pageIds: undefined, pages: n.pages.map(p => ({ ...p, strokes: p.strokes.map(s => ({ ...s, pts: Array.from(s.pts, v => Math.round(v * 10) / 10), bb: undefined })) })) })), blobs: [] };
+  for (const b of blobs) out.blobs.push({ id: b.id, type: b.blob.type, data: await b64(b.blob) });
+  shareFile(new Blob([JSON.stringify(out)], { type: 'application/json' }), 'Notizen-Sicherung-' + new Date().toISOString().slice(0, 10) + '.json');
+}
+$('#fileBak').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (d.app !== 'notizen') throw new Error('keine Notizen-Sicherung');
+    for (const fo of d.folders) if (!folders.find(x => x.id === fo.id)) { folders.push(fo); await S.put('folders', fo); }
+    for (const b of d.blobs) { const bin = atob(b.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); await S.put('blobs', { id: b.id, blob: new Blob([u], { type: b.type }) }); }
+    for (const n of d.notes) { n.pages.forEach(p => p.strokes.forEach(s => s.pts = new Float32Array(s.pts))); for (const p of n.pages) await S.put('pages', p); await S.put('notes', noteRecord(n)); await saveMeta(n); }
+    renderLib(); toast(d.notes.length + ' Notizen eingespielt.');
+  } catch (err) { toast('Sicherung ungültig: ' + err.message); }
+});
+
+// ================= Oeffnen / Schliessen =================
+async function openNote(id) {
+  const n = await loadNote(id); if (!n) return;
+  note = n; hist = []; fut = []; sel = null; cur = null;
+  $('#lib').classList.add('hide'); $('#ed').classList.remove('hide');
+  $('#titleIn').value = note.title;
+  buildPages(); renderTb(); updateTextPointer();
+  z = 1; ty = 0; layout(); clampView(); applyView(); renderVisible(true);
+}
+$('#titleIn').addEventListener('change', () => { note.title = $('#titleIn').value.trim() || 'Notiz'; markDirty(); });
+$('#back').onclick = async () => { clearSel(); endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
+let rsT = 0;
+window.addEventListener('resize', () => { if (!note) return; clearTimeout(rsT); rsT = setTimeout(layout, 120); });
+document.addEventListener('keydown', e => {
+  if (!note || editing) return;
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+// ================= Start =================
+(async () => {
+  try { await DB.open(); } catch (e) { MEM = true; }
+  try { const s = await S.get('kv', 'settings'); if (s) SET = { ...SET, ...s.v }; } catch (e) {}
+  applyTheme();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  await loadLib();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+})();
+}
+</script>
+</body>
+</html>
