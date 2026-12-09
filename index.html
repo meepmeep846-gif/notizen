@@ -19,11 +19,12 @@
    PICTURE: die Seite selbst, mit echtem Papier (Linien, Karo, Cornell)
    COLOUR and TYPE: neutrales Grau, Papierweiss, ein klares Tintenblau als Akzent; Systemschrift (SF auf dem iPad)
    LAYOUT: Bibliothek mit Fach-Leiste und Heft-Raster; Editor mit schwebender Werkzeugleiste */
-:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#141518);--panel:light-dark(#ffffff,#1d1f23);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#6b7280,#9aa1ad);--line:light-dark(#e3e5ea,#2c2f35);--acc:#1f6feb;--acc2:light-dark(#e8f0fe,#1b2a44);--danger:#d93f3f}
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000000);--panel:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#1c1c1e,#f2f2f7);--mute:light-dark(#86868b,#98989f);--line:light-dark(rgba(60,60,67,.16),rgba(120,120,128,.36));--acc:light-dark(#007aff,#0a84ff);--acc2:light-dark(rgba(0,122,255,.11),rgba(10,132,255,.24));--danger:light-dark(#ff3b30,#ff453a);--spring:cubic-bezier(.3,1.5,.5,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:10px;min-height:44px;min-width:44px;padding:0 12px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;transition:transform .22s var(--spring),background-color .2s,color .2s,box-shadow .25s,opacity .2s,border-color .2s}
+button:active{transform:scale(.92);transition-duration:.08s}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input,textarea,select{font:inherit;color:inherit;font-size:16px}
 svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -58,20 +59,23 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 <div id="lib">
   <nav id="side" aria-label="Fächer">
     <h1>Notizen</h1>
+    <div class="sh">Fächer</div>
     <div id="folders"></div>
     <button class="fold addf" id="addFolder">+ Fach hinzufügen</button>
+    <div class="sh">Lernen</div>
     <button class="fold" id="openCards"><span>Karteikarten</span><span id="cardCount"></span></button>
     <button class="fold" id="openPlan"><span>Planer</span><span id="planCount"></span></button>
     <button class="fold" id="openStats"><span>Lernstatistik</span><span id="streakCount"></span></button>
-    <button class="fold" id="openTrash"><span>Papierkorb</span><span id="trashCount"></span></button>
     <div style="flex:1"></div>
-    <button class="fold" id="openSettings">Einstellungen</button>
+    <button class="fold" id="openTrash"><span>Papierkorb</span><span id="trashCount"></span></button>
+    <button class="fold" id="openSettings"><span>Einstellungen</span></button>
   </nav>
   <section id="main">
     <div id="libbar">
       <h2 id="libTitle">Alle Notizen</h2>
       <input id="search" type="search" placeholder="Suchen" aria-label="Notizen durchsuchen">
-      <button id="importDoc" style="border:1px solid var(--line)">PDF oder Bild</button><button id="scanDoc" style="border:1px solid var(--line)">Scan</button><button class="newbtn" id="newNote">Neue Notiz</button>
+      <button class="newbtn" id="newNote">Neue Notiz</button><button id="libMore" class="rbtn" aria-label="Importieren" title="Importieren"></button>
+      <button id="importDoc" class="hide">PDF oder Bild</button><button id="scanDoc" class="hide">Scan</button>
     </div>
     <div id="bak" class="hide"></div>
     <div id="recent" class="hide"></div>
@@ -100,7 +104,7 @@ button.on .sw{box-shadow:0 0 0 2px var(--acc)}
 .dot{border-radius:50%;background:currentColor;display:block}
 #title{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px}
 #titleIn{border:0;background:none;font-weight:600;width:200px;padding:8px}
-#pageInfo{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:14px;color:var(--mute)}
+#pageInfo{cursor:pointer;position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:14px;color:var(--mute)}
 #rec{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--danger);color:#fff;border-radius:14px;padding:8px 14px;font-weight:600;display:flex;gap:10px;align-items:center}
 #selMenu{position:absolute;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
 #selMenu button{font-size:15px;min-height:40px}
@@ -167,18 +171,21 @@ button.on .sw{box-shadow:0 0 0 2px var(--acc)}
 .duck{display:none}
 .sheetx>div.wide{width:min(780px,100%)}
 @keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-10px) rotate(-6deg)}70%{transform:translateY(0) rotate(4deg)}100%{transform:none}}
-html[data-style=glas]{--bg:light-dark(#eef2fb,#0e1120);--panel:light-dark(rgba(255,255,255,.55),rgba(38,42,60,.52));--line:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.14));--acc:#0a84ff;--acc2:light-dark(rgba(10,132,255,.16),rgba(10,132,255,.3));--mute:light-dark(#566074,#a9b1c4);--g1:light-dark(#b6d3ff,#1b3a78);--g2:light-dark(#ffcde5,#54204e);--g3:light-dark(#c4f5d6,#19504a);--g4:light-dark(#ffe8bb,#4e3a18)}
-html[data-style=glas] body{background:radial-gradient(55% 45% at 10% 8%,var(--g1),transparent 70%),radial-gradient(45% 40% at 92% 12%,var(--g2),transparent 70%),radial-gradient(55% 50% at 75% 96%,var(--g3),transparent 70%),radial-gradient(40% 40% at 4% 92%,var(--g4),transparent 70%),var(--bg);background-attachment:fixed}
+html[data-style=glas]{--bg:light-dark(#d9e4fb,#060818);--panel:light-dark(rgba(255,255,255,.24),rgba(70,78,120,.26));--line:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.2));--acc:#0a84ff;--acc2:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.16));--mute:light-dark(#4a566e,#b4bdd2);--g1:light-dark(#6fa8ff,#2a4fc9);--g2:light-dark(#ff9ccf,#a3338f);--g3:light-dark(#72e6b0,#13846f);--g4:light-dark(#ffd070,#b07a1c);--glow:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.28));--gl:linear-gradient(135deg,light-dark(rgba(255,255,255,.62),rgba(255,255,255,.2)) 0%,light-dark(rgba(255,255,255,.1),rgba(255,255,255,.04)) 40%,rgba(255,255,255,0) 62%,light-dark(rgba(255,255,255,.28),rgba(255,255,255,.08)) 100%)}
+html[data-style=glas] body{background:radial-gradient(48% 42% at 8% 10%,var(--g1),transparent 72%),radial-gradient(42% 38% at 94% 8%,var(--g2),transparent 72%),radial-gradient(50% 46% at 78% 98%,var(--g3),transparent 72%),radial-gradient(38% 38% at 2% 94%,var(--g4),transparent 72%),radial-gradient(30% 30% at 50% 45%,light-dark(rgba(255,255,255,.55),rgba(120,130,255,.14)),transparent 70%),var(--bg);background-attachment:fixed}
 html[data-style=glas] #ed{background:transparent}
-html[data-style=glas] #side,html[data-style=glas] #tb,html[data-style=glas] #title,html[data-style=glas] #ai,html[data-style=glas] #pageInfo,html[data-style=glas] .sheetx>div,html[data-style=glas] #selMenu,html[data-style=glas] #dock,html[data-style=glas] #focus,html[data-style=glas] #bak,html[data-style=glas] #libbar,html[data-style=glas] #rev>div{backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border-color:var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 34px rgba(30,40,90,.16)}
-html[data-style=glas] #libbar{box-shadow:none;border-radius:0}
-html[data-style=glas] #tb{border-radius:28px}html[data-style=glas] #title,html[data-style=glas] #dock,html[data-style=glas] #bak{border-radius:22px}
-html[data-style=glas] .sheetx{background:rgba(16,24,48,.25)}html[data-style=glas] .sheetx>div{border-radius:28px}
-html[data-style=glas] #search,html[data-style=glas] #aiIn{background:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.08))}
-html[data-style=glas] .newbtn{background:linear-gradient(180deg,#42a0ff,#0a84ff);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 14px rgba(10,132,255,.35)}
-html[data-style=glas] .nb .th{border-radius:14px;box-shadow:0 8px 24px rgba(30,40,90,.16)}
-html[data-style=glas] .fold{border-radius:14px}html[data-style=glas] #tb button.on,html[data-style=glas] .fold.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-html[data-style=glas] .pg{box-shadow:0 2px 8px rgba(30,40,90,.12),0 20px 56px rgba(30,40,90,.18)}
+html[data-style=glas] #side,html[data-style=glas] #tb,html[data-style=glas] #title,html[data-style=glas] #ai,html[data-style=glas] #pageInfo,html[data-style=glas] .sheetx>div,html[data-style=glas] #selMenu,html[data-style=glas] #dock,html[data-style=glas] #focus,html[data-style=glas] #bak,html[data-style=glas] #rev>div,html[data-style=glas] .rc,html[data-style=glas] #cpop{background-color:var(--panel);background-image:var(--gl);-webkit-backdrop-filter:blur(44px) saturate(230%) brightness(1.04);backdrop-filter:blur(44px) saturate(230%) brightness(1.04);border:1px solid var(--line);box-shadow:inset 0 1.5px 0 var(--glow),inset 0 -1px 0 rgba(255,255,255,.22),inset 0 0 30px rgba(255,255,255,.14),0 22px 54px rgba(25,35,100,.24),0 2px 6px rgba(25,35,100,.1)}
+html[data-style=glas] #side{border-radius:0;border-width:0 1px 0 0}
+html[data-style=glas] #libbar{background:transparent;border:0;box-shadow:none}
+html[data-style=glas] #tb{border-radius:30px}html[data-style=glas] #title,html[data-style=glas] #dock,html[data-style=glas] #bak,html[data-style=glas] #pageInfo{border-radius:22px}
+html[data-style=glas] .sheetx{background:light-dark(rgba(60,80,140,.18),rgba(0,0,10,.4));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}html[data-style=glas] .sheetx.pop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-style=glas] .sheetx>div{border-radius:30px;background-color:light-dark(rgba(226,236,255,.58),rgba(44,50,88,.6))}
+html[data-style=glas] #search,html[data-style=glas] #aiIn,html[data-style=glas] .grp,html[data-style=glas] .qt,html[data-style=glas] .chips button,html[data-style=glas] .pres button,html[data-style=glas] .rbtn{background:light-dark(rgba(255,255,255,.38),rgba(255,255,255,.09));border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--glow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-style=glas] .newbtn{background:linear-gradient(180deg,#5db0ff,#0a84ff 55%,#0070e8);color:#fff;border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 -6px 12px rgba(0,60,160,.25),0 8px 22px rgba(10,132,255,.42)}
+html[data-style=glas] .nb .th{border:1px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 14px 34px rgba(25,35,100,.26)}
+html[data-style=glas] .fold{border-radius:16px}html[data-style=glas] .fold.on,html[data-style=glas] #tb button.on,html[data-style=glas] .chips button.on,html[data-style=glas] .seg button.on{background:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.22));color:var(--acc);box-shadow:inset 0 1.5px 0 var(--glow),0 4px 14px rgba(25,35,100,.16)}
+html[data-style=glas] .pg{box-shadow:0 2px 8px rgba(30,40,90,.12),0 24px 60px rgba(30,40,90,.22)}
+html[data-style=glas] .mi+.mi{border-color:rgba(255,255,255,.35)}
 html[data-style=ente]{--bg:light-dark(#fff2b3,#2b2511);--panel:light-dark(#fffdf1,#383119);--ink:light-dark(#3b2f10,#fff3c6);--mute:light-dark(#8c7840,#cdbb86);--line:light-dark(#f3d96c,#5d4f22);--acc:#f28a00;--acc2:light-dark(#ffe3ab,#5c441a);--danger:#e0503f}
 html[data-style=ente] body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
 html[data-style=ente] .duck{display:inline-block;width:40px;height:42px;vertical-align:middle;margin-right:8px;cursor:pointer}
@@ -241,6 +248,99 @@ body.focus #title{display:none}
 .rev small{color:var(--mute);display:block;margin:6px 0}
 .stl{display:flex;gap:18px;align-items:flex-end;padding:8px 18px}.stl label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}.stl input[type=color]{width:64px;height:48px;border:1px solid var(--line);border-radius:10px;padding:2px;background:none}.stl input[type=range]{width:100%;min-height:44px}.stp{height:170px;display:flex;align-items:center;justify-content:center}
 .cdl{display:flex;gap:8px;align-items:center;padding:0 18px}.cdl input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+
+/* ===== Design: ruhig, klar, Apple-artig ===== */
+body{letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+#side{background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);padding:20px 12px calc(14px + env(safe-area-inset-bottom))}
+#side h1{font-size:34px;letter-spacing:-.025em;margin:2px 10px 8px}
+.sh{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:18px 12px 4px}
+.fold{min-height:42px;border-radius:10px;font-size:17px;gap:10px}.fold svg.i{width:21px;height:21px;color:var(--acc);flex:none}
+.fold.on{background:var(--acc2);color:var(--acc)}
+#side .addf{color:var(--acc);margin-top:2px;font-weight:500}
+#libbar{border-bottom:0;padding:22px 26px 4px;gap:10px}
+#libbar h2{font-size:34px;letter-spacing:-.025em}
+#search{border:0;background:rgba(118,118,128,.12);border-radius:12px;padding:10px 14px 10px 38px;min-height:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px center;background-size:19px;width:min(300px,34vw)}
+.newbtn{background:var(--acc);color:#fff;font-weight:600;border-radius:12px;padding:0 18px}
+.rbtn{border:0;background:rgba(118,118,128,.12);border-radius:12px;min-width:44px;padding:0}
+#grid{padding:18px 26px calc(24px + env(safe-area-inset-bottom));gap:26px 22px}
+.nb .th{border:0;border-radius:10px;box-shadow:0 0 0 .5px var(--line),0 2px 6px rgba(0,0,0,.08),0 10px 26px rgba(0,0,0,.08);transition:transform .3s var(--spring),box-shadow .3s}
+.nb:active .th{transform:scale(.96)}
+.nb b{font-weight:600;font-size:15px}
+.rc{border:0;border-radius:16px;box-shadow:0 0 0 .5px var(--line),0 8px 24px rgba(0,0,0,.08);transition:transform .3s var(--spring)}.rc:active{transform:scale(.97)}
+.rc .th{height:130px}
+#recent{padding:12px 26px 0;gap:16px}
+#bak{border:0;border-radius:14px}
+/* Editor */
+#tb{background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:0;border-radius:22px;padding:5px 6px;gap:1px;box-shadow:0 0 0 .5px var(--line),0 8px 30px rgba(0,0,0,.14)}
+#tb .sep{height:22px;margin:0 6px;background:var(--line)}
+#tb button{border-radius:14px;min-width:46px}
+#tb button.on{background:var(--acc2);color:var(--acc);animation:tbpop .38s var(--spring)}
+@keyframes tbpop{0%{transform:scale(.82)}55%{transform:scale(1.1)}100%{transform:scale(1)}}
+#tb .sw{width:24px;height:24px;border:2px solid var(--panel);box-shadow:0 0 0 1.5px var(--line),0 2px 6px rgba(0,0,0,.2)}
+#title,#pageInfo,#selMenu,#focus{background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:0;box-shadow:0 0 0 .5px var(--line),0 6px 22px rgba(0,0,0,.12)}
+#title{border-radius:16px}#pageInfo{border-radius:14px;transition:transform .22s var(--spring)}#pageInfo:active{transform:scale(.94)}
+#dock{display:none}
+.pg{box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.06),0 18px 44px rgba(0,0,0,.1)}
+/* Blaetter und Popover */
+.sheetx{background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fadein .22s ease}
+.sheetx>div{border-radius:24px;background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 0 0 .5px var(--line),0 24px 70px rgba(0,0,0,.32);padding:10px 0 12px;animation:sheetin .36s var(--spring)}
+.sheetx.nofx,.sheetx.nofx>div{animation:none}
+@keyframes fadein{from{opacity:0}}@keyframes sheetin{from{opacity:0;transform:translateY(18px) scale(.96)}}
+.sheetx.pop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;padding-top:calc(72px + env(safe-area-inset-top))}
+.sheetx.pop>div{width:min(390px,100%);transform-origin:50% 0;animation:popin2 .3s var(--spring)}
+@keyframes popin2{from{opacity:0;transform:translateY(-8px) scale(.94)}}
+.sheetx h3{margin:14px 20px 6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.mi{min-height:50px;font-size:17px;gap:10px;transition:background-color .15s}.mi:active{transform:none;background:var(--acc2)}
+.mi+.mi{border-top:.5px solid var(--line)}
+.mi svg.i{width:22px;height:22px;color:var(--acc)}
+.mi.back{color:var(--acc);font-weight:600;justify-content:flex-start}
+.chev{color:var(--mute);font-size:16px}
+.qg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 14px 4px}
+.qt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;background:var(--acc2);color:var(--acc);border-radius:16px;font-size:13px;font-weight:600;padding:10px 4px}
+.grp{margin:12px 14px 4px;background:color-mix(in srgb,var(--bg) 90%,transparent);border-radius:14px;overflow:hidden}
+.grp .mi{padding:0 16px}
+.chips button{border:0;background:rgba(118,118,128,.12);border-radius:10px;font-weight:500}
+.chips button.on{background:var(--acc2);color:var(--acc);font-weight:600}
+.pph{display:flex;align-items:center;justify-content:space-between;padding:6px 20px 2px}.pph b{font-size:20px;letter-spacing:-.02em}
+.prv{width:56px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:12px}
+.swr{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 2px}
+.swr button{padding:0;border-radius:50%;min-width:46px;min-height:46px;display:flex;align-items:center;justify-content:center}
+.swr button .sw{width:30px;height:30px}.swr button.on{background:var(--acc2)}.swr button.on .sw{box-shadow:0 0 0 2.5px var(--acc)}
+.swp{position:relative;min-width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(#ff5e5b,#ffd23f,#3bd16f,#27a7ff,#a259ff,#ff5e5b);color:#fff;font-size:22px;font-weight:600;cursor:pointer;transition:transform .2s var(--spring)}.swp:active{transform:scale(.9)}
+.swp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.swp span{text-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
+.seg{display:flex;gap:4px;margin:10px 14px 4px;padding:3px;background:rgba(118,118,128,.12);border-radius:12px}
+.seg button{flex:1;border-radius:9px;min-height:40px}.seg button.on{background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.sl{display:flex;align-items:center;gap:10px;padding:8px 20px 4px;color:var(--mute);font-size:14px}.sl b{min-width:34px;color:var(--ink);font-variant-numeric:tabular-nums}.sl input{flex:1;accent-color:var(--acc)}
+#toast{border-radius:14px;transition:opacity .25s,transform .35s var(--spring);transform:translateX(-50%) translateY(10px)}#toast.on{transform:translateX(-50%)}
+#cpop{display:none}
+#recent{padding-bottom:24px;margin-bottom:-8px}
+.fold span:only-child{margin-left:0;color:inherit;font-size:inherit}
+.seg button{display:flex;align-items:center;justify-content:center}
+
+/* ===== Lasso-Blase ===== */
+#bubble{position:fixed;left:0;top:0;width:112px;height:112px;z-index:33;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab;-webkit-tap-highlight-color:transparent}
+#bubble.snap{transition:left .5s var(--spring),top .5s var(--spring)}
+#bubble .bobw{position:absolute;inset:0;animation:bubfloat 4.6s ease-in-out infinite}
+#bubble.grab .bobw,#bubble.press .bobw{animation-play-state:paused}
+@keyframes bubfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#bubble .bb{position:absolute;inset:0;border-radius:50%;background:radial-gradient(90% 70% at 30% 8%,rgba(255,255,255,.66),rgba(255,255,255,0) 60%),radial-gradient(70% 55% at 78% 102%,rgba(255,255,255,.22),transparent 70%),linear-gradient(140deg,rgba(110,165,255,.26),rgba(255,255,255,0) 44%,rgba(255,150,220,.2)),color-mix(in srgb,var(--panel) 50%,transparent);-webkit-backdrop-filter:blur(28px) saturate(210%);backdrop-filter:blur(28px) saturate(210%);border:1px solid rgba(255,255,255,.6);box-shadow:0 0 0 .5px rgba(60,70,100,.22),0 26px 48px -14px rgba(0,0,0,.4),0 4px 12px rgba(0,0,0,.14),inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -14px 26px rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.12);transition:transform .36s var(--spring),opacity .25s,box-shadow .25s}
+#bubble.press .bb{transform:scale(.95)}
+#bubble.grab .bb{transform:scale(1.12);box-shadow:0 38px 62px -14px rgba(0,0,0,.45),0 6px 16px rgba(0,0,0,.16),inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -14px 26px rgba(255,255,255,.14)}
+#bubble.empty .bb{transform:scale(.9);opacity:.72}
+#bubble.empty .paper{opacity:0;transform:translate(-50%,-50%) scale(.55)}
+#bubble.cancel .bb{box-shadow:0 0 0 3px var(--acc),0 0 40px color-mix(in srgb,var(--acc) 55%,transparent),inset 0 1.5px 0 rgba(255,255,255,.9)}
+#bubble.boing .bb{animation:bubboing .5s var(--spring)}
+@keyframes bubboing{0%{transform:scale(1)}35%{transform:scale(1.1,.92)}70%{transform:scale(.97,1.04)}100%{transform:scale(1)}}
+#bubble .paper{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:14px;padding:6px;box-shadow:0 3px 10px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.05);transition:transform .3s var(--spring),opacity .2s}
+#bubble .paper canvas{display:block}
+#bubble .x{position:absolute;left:1px;top:1px;width:28px;height:28px;min-width:0;min-height:0;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.55)}
+#bubble .cap{position:absolute;top:100%;right:0;margin-top:12px;white-space:nowrap;font:600 12.5px/1 -apple-system,system-ui,sans-serif;color:var(--ink);padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--panel) 78%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 4px 14px rgba(0,0,0,.16),inset 0 0 0 1px rgba(255,255,255,.5);transition:opacity .5s,transform .5s var(--spring);pointer-events:none}
+#bubble.lft .cap{right:auto;left:0}
+#bubble .cap.off{opacity:0;transform:translateY(-6px)}
+#bubGhost{position:fixed;left:0;top:0;z-index:34;pointer-events:none;transform-origin:50% 50%;filter:drop-shadow(0 22px 26px rgba(0,0,0,.3)) drop-shadow(0 3px 5px rgba(0,0,0,.2));will-change:transform}
+#bubGhost canvas{display:block}
+.bubring{position:fixed;width:90px;height:90px;border-radius:50%;border:2px solid var(--acc);box-shadow:0 0 30px color-mix(in srgb,var(--acc) 50%,transparent),inset 0 0 20px color-mix(in srgb,var(--acc) 30%,transparent);pointer-events:none;z-index:32}
+@media (prefers-reduced-motion:reduce){#bubble .bobw{animation:none}}
 </style>
 <div id="chick" class="hide"><div class="cbody"></div></div>
 <div id="mmpill" class="hide">Mindmap-Modus · Fertig</div>
@@ -280,6 +380,16 @@ const IC = {
   ruler: '<path d="M3 15.5 15.5 3 21 8.5 8.5 21z M8 11l2.5 2.5M11 8l2 2M5.5 13.5l1.5 1.5M13.5 5.5l1.5 1.5"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  mind: '<circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="20" r="2"/><path d="M10 10 6.5 7.5M14 10l3.5-2.5M12 15v3"/>',
+  cards: '<rect x="3.5" y="8" width="13" height="10" rx="2"/><path d="M7 5h11a2 2 0 0 1 2 2v9"/>',
+  plan: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  stats: '<path d="M5 20v-8M12 20V5M19 20v-11"/>',
+  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  imp: '<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>',
+  scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M4 12h16"/>',
+  folder: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
 };
 const icon = k => `<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
 
@@ -366,6 +476,10 @@ $('#addFolder').onclick = () => promptSheet('Neues Fach', '', async name => {
 });
 $('#newNote').onclick = () => newNoteSheet();
 $('#importDoc').onclick = () => $('#fileDoc').click();
+[['#openCards', 'cards'], ['#openPlan', 'plan'], ['#openStats', 'stats'], ['#openTrash', 'trash'], ['#openSettings', 'gear']].forEach(([q, ic]) => $(q).insertAdjacentHTML('afterbegin', icon(ic)));
+$('#libMore').innerHTML = icon('more');
+$('#libMore').onclick = () => sheet(`<button class="mi" data-a="imp"><span>PDF oder Bild importieren</span>${icon('imp')}</button><button class="mi" data-a="scn"><span>Foto scannen</span>${icon('scan')}</button>`, a => { if (a === 'imp') { closeSheet(); $('#importDoc').click(); } if (a === 'scn') { closeSheet(); $('#scanDoc').click(); } }, 'pop');
+$('#pageInfo').onclick = () => { if (note) pagesSheet(); };
 function newNoteSheet() {
   sheet(`<h3>Neue Notiz</h3><div class="chips">${Object.entries(PAPERS).map(([k, n]) => `<button data-a="n:${k}" class="${SET.paper === k ? 'on' : ''}">${n}</button>`).join('')}</div>
   <p class="note">Vokabeln: zwei Spalten. Mathe: Karo mit Rand. Wochenplan: sieben Tagesfelder.</p>
@@ -395,7 +509,7 @@ function noteMenu(id) {
 
 // ================= Modale Blaetter =================
 let sheetCb = null;
-function sheet(html, cb, wide) { $('#modal').innerHTML = `<div class="sheetx"><div role="dialog" class="${wide ? 'wide' : ''}">${html}</div></div>`; sheetCb = cb; }
+function sheet(html, cb, wide) { const had = !!$('#modal .sheetx'); $('#modal').innerHTML = `<div class="sheetx${wide === 'pop' ? ' pop' : ''}${had ? ' nofx' : ''}"><div role="dialog" class="${wide === true ? 'wide' : ''}">${html}</div></div>`; sheetCb = cb; }
 function closeSheet() { $('#modal').innerHTML = ''; sheetCb = null; }
 $('#modal').addEventListener('click', e => {
   if (e.target.classList.contains('sheetx')) { closeSheet(); return; }
@@ -658,9 +772,13 @@ function updatePageInfo() {
 }
 
 // ================= Ansicht: Verschieben + Zoomen =================
+const SNAP = 36, OVER = 160;                          // Blattrand haelt leicht fest (SNAP); wer weiter schiebt, sieht auch Platz daneben (bis OVER)
+function xRange() { const sw = W * z; return sw <= innerWidth - padL ? null : { hi: 20 + padL, lo: innerWidth - sw - 20 }; }
+function magX(raw) { const r = xRange(); if (!r) return raw; if (raw > r.hi) { const d = raw - r.hi; return d <= SNAP ? r.hi : r.hi + Math.min(d - SNAP, OVER); } if (raw < r.lo) { const d = r.lo - raw; return d <= SNAP ? r.lo : r.lo - Math.min(d - SNAP, OVER); } return raw; }
+function rawX(a) { const r = xRange(); if (!r) return a; if (a > r.hi) return a + SNAP; if (a < r.lo) return a - SNAP; return a; }
 function clampView() {
   const sh = pageTop(pageEls.length) * z, sw = W * z;
-  if (sw <= innerWidth - padL) tx = padL + (innerWidth - padL - sw) / 2; else tx = Math.min(20 + padL, Math.max(innerWidth - sw - 20, tx));
+  if (sw <= innerWidth - padL) tx = padL + (innerWidth - padL - sw) / 2; else tx = Math.min(20 + padL + OVER, Math.max(innerWidth - sw - 20 - OVER, tx));
   ty = Math.min(0, Math.max(Math.min(0, innerHeight - sh - 40), ty));
 }
 function applyView() { $('#sheet').style.transform = `translate(${tx}px,${ty}px) scale(${z})`; if (foil.type) renderFoil(); detHide(); detSchedule(200); }
@@ -673,6 +791,7 @@ function detHide() { clearTimeout(detT); if (detOn) { detOn = false; detc.style.
 function detSchedule(ms) { clearTimeout(detT); detT = setTimeout(renderDet, ms == null ? (detOn ? 0 : 180) : ms); }
 function renderDet() {
   if (!detOk()) return;
+  { const t = performance.now(); for (const [id, p] of [...ptrs]) if (t - (p.lt || p.t0) > (p.t === 'touch' ? 20000 : 6000) && !(cur && cur.ptr === id)) ptrs.delete(id); }   // verwaiste Eintraege
   if (gesture || mom || cur || ptrs.size) { detSchedule(200); return; }
   const d = dpr(), s = W / PW, ph = PH * s * z, ntx = Math.round(tx * d) / d, nty = Math.round(ty * d) / d;
   if (ntx !== tx || nty !== ty) { tx = ntx; ty = nty; $('#sheet').style.transform = `translate(${tx}px,${ty}px) scale(${z})`; }
@@ -706,15 +825,12 @@ const SIZES = { pen: [2.2, 4, 7.5], hl: [14, 22, 34], er: [10, 22, 44], shape: [
 let shapeKind = 'line';
 function renderTb() {
   { const pl = $('#mmpill'); if (pl) pl.classList.toggle('hide', SET.tool !== 'mm'); document.body.classList.toggle('mmmode', SET.tool === 'mm'); }
-  const t = SET.tool, base = ['#ffe14d', '#9ff0a4', '#9fd0ff', '#ffb3d1', '#ffc27a'], cols = t === 'hl' ? (base.includes(SET.hlColor) ? base : [SET.hlColor, ...base.slice(0, 4)]) : SET.colors;
-  const sz = SIZES[t] || SIZES.pen;
+  const t = SET.tool, col = t === 'hl' ? SET.hlColor : SET.color, er = t === 'er';
   $('#tb').innerHTML = TOOLS.map(([k, n]) => `<button data-t="${k}" class="${t === k ? 'on' : ''}" aria-label="${n}" title="${n}">${icon(k === 'er' ? 'er' : k)}</button>`).join('') +
     '<span class="sep"></span>' +
-    cols.map(c => `<button data-c="${c}" class="${(t === 'hl' ? SET.hlColor : SET.color) === c ? 'on' : ''}" aria-label="Farbe"><span class="sw" style="background:${c}"></span></button>`).join('') +
+    `<button data-u="style" aria-label="Farbe und Stärke" title="Farbe und Stärke"><span class="sw" style="background:${er ? 'transparent' : col};${er ? 'border:2px solid var(--mute)' : ''}"></span></button>` +
     '<span class="sep"></span>' +
-    [0, 1, 2].map(i => `<button data-s="${i}" class="${SET.size === i && !(SET.custom && SET.custom[t]) ? 'on' : ''}" aria-label="Stärke ${i + 1}"><span class="dot" style="width:${6 + i * 5}px;height:${6 + i * 5}px"></span></button>`).join('') +
-    '<span class="sep"></span>' +
-    `<button data-u="undo" aria-label="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen">${icon('redo')}</button><button data-u="style" aria-label="Farbe und Stärke frei wählen" title="Farbe und Stärke frei wählen">${icon('sliders')}</button><button data-u="ai" aria-label="KI-Chat">${icon('chat')}</button><button data-u="mic" aria-label="Aufnahme">${icon('mic')}</button><button data-u="more" aria-label="Mehr">${icon('more')}</button>`;
+    `<button data-u="undo" aria-label="Rückgängig" title="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen" title="Wiederholen">${icon('redo')}</button><button data-u="more" aria-label="Mehr" title="Mehr">${icon('more')}</button>`;
 }
 $('#tb').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -733,17 +849,23 @@ $('#tb').addEventListener('click', e => {
 });
 function styleSheet() {
   const t = SET.tool, isEr = t === 'er', isHl = t === 'hl', col = isHl ? SET.hlColor : SET.color, max = isEr ? 90 : isHl ? 70 : 36, nm = (TOOLS.find(x => x[0] === t) || [0, 'Stift'])[1];
-  sheet(`<h3>${nm}: Farbe und Stärke</h3><div class="stl">${isEr ? '' : `<label>Farbe<input type="color" id="stC" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#16181d'}"></label>`}<label style="flex:1">Stärke <b id="stV">${(+curSize()).toFixed(1)}</b><input type="range" id="stR" min="1" max="${max}" step="0.5" value="${curSize()}"></label></div><div class="stp"><span id="stPrev" style="${isEr ? 'border:2px solid var(--mute)' : 'background:' + col + (isHl ? ';opacity:.5' : '')}"></span></div>
+  const base = ['#ffe14d', '#9ff0a4', '#9fd0ff', '#ffb3d1', '#ffc27a'], cols = isHl ? (base.includes(col) ? base : [col, ...base.slice(0, 4)]) : SET.colors, cur = curSize();
+  sheet(`<div class="pph"><b>${nm}</b><span class="prv"><span id="stPrev"></span></span></div>
+  ${isEr ? '' : `<div class="swr">${cols.map(c => `<button data-a="qc:${c}" class="${String(c).toLowerCase() === String(col).toLowerCase() ? 'on' : ''}" aria-label="Farbe"><span class="sw" style="background:${c}"></span></button>`).join('')}<label class="swp" aria-label="Eigene Farbe"><input type="color" id="stC" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#16181d'}"><span>+</span></label></div>`}
+  <div class="seg">${[0, 1, 2].map(i => `<button data-a="qs:${i}" class="${SET.size === i && !(SET.custom && SET.custom[t]) ? 'on' : ''}" aria-label="Stärke ${i + 1}"><span class="dot" style="width:${6 + i * 5}px;height:${6 + i * 5}px"></span></button>`).join('')}</div>
+  <label class="sl"><span>Stärke</span><b id="stV">${(+cur).toFixed(1)}</b><input type="range" id="stR" min="1" max="${max}" step="0.5" value="${cur}"></label>
   <h3>Meine Stifte</h3><div class="pres">${(SET.presets || []).map((q, i) => `<button data-a="pr:${i}"><i style="background:${esc(q.color)}"></i>${(TOOLS.find(x => x[0] === q.tool) || [0, ''])[1]} ${(+q.size).toFixed(1)}</button><button data-a="prx:${i}" aria-label="Voreinstellung löschen" style="min-width:36px">✕</button>`).join('')}<button data-a="prs">+ Aktuellen Stift speichern</button></div>`, a => {
     if (!a) return;
+    if (a.startsWith('qc:')) { const c = a.slice(3); if (isHl) SET.hlColor = c; else { SET.color = c; if (!SET.colors.includes(c)) SET.colors = [c, ...SET.colors].slice(0, 6); } saveSet(); renderTb(); if (sel) recolorSel(c); styleSheet(); }
+    if (a.startsWith('qs:')) { SET.size = +a.slice(3); SET.custom = SET.custom || {}; SET.custom[t] = 0; saveSet(); renderTb(); styleSheet(); }
     if (a === 'prs') { SET.presets = [...(SET.presets || []), { tool: t, color: isEr ? '#000000' : col, size: +curSize() }].slice(-8); saveSet(); styleSheet(); }
     if (a.startsWith('prx:')) { SET.presets.splice(+a.slice(4), 1); saveSet(); styleSheet(); }
     if (a.startsWith('pr:')) { const q = SET.presets[+a.slice(3)]; SET.tool = q.tool; if (q.tool === 'hl') SET.hlColor = q.color; else if (q.tool !== 'er') { SET.color = q.color; if (!SET.colors.includes(q.color)) SET.colors = [q.color, ...SET.colors].slice(0, 6); } SET.custom = SET.custom || {}; SET.custom[q.tool] = q.size; saveSet(); renderTb(); updateTextPointer(); closeSheet(); toast('Stift gewählt.'); }
-  });
-  const pv = () => { const v = +$('#stR').value; $('#stPrev').style.cssText = `width:${Math.min(v * 2, 160)}px;height:${Math.min(v * 2, 160)}px;border-radius:50%;` + (isEr ? 'border:2px solid var(--mute)' : 'background:' + ((isHl ? SET.hlColor : SET.color)) + (isHl ? ';opacity:.5' : '')); };
+  }, 'pop');
+  const pv = () => { const v = +$('#stR').value; $('#stPrev').style.cssText = `width:${Math.min(v * 1.6, 44)}px;height:${Math.min(v * 1.6, 44)}px;border-radius:50%;display:block;` + (isEr ? 'border:2px solid var(--mute)' : 'background:' + ((isHl ? SET.hlColor : SET.color)) + (isHl ? ';opacity:.5' : '')); };
   pv();
   $('#stR').oninput = e => { SET.custom = SET.custom || {}; SET.custom[t] = +e.target.value; $('#stV').textContent = (+e.target.value).toFixed(1); pv(); saveSet(); renderTb(); };
-  const sc = $('#stC'); if (sc) { sc.oninput = e => { const c = e.target.value; if (isHl) SET.hlColor = c; else { SET.color = c; if (!SET.colors.includes(c)) SET.colors = [c, ...SET.colors].slice(0, 6); } pv(); saveSet(); renderTb(); if (sel) recolorSel(c); }; }
+  const sc = $('#stC'); if (sc) { sc.onchange = e => { const c = e.target.value; if (isHl) SET.hlColor = c; else { SET.color = c; if (!SET.colors.includes(c)) SET.colors = [c, ...SET.colors].slice(0, 6); } saveSet(); renderTb(); if (sel) recolorSel(c); styleSheet(); }; }
 }
 const SHAPES = { line: 'Linie', ruler: 'Lineal (15°-Schritte, cm)', arrow: 'Pfeil', rect: 'Rechteck', diamond: 'Raute', tri: 'Dreieck', rtri: 'Rechtwinkliges Dreieck', hex: 'Sechseck', axes: 'Koordinatensystem', darrow: 'Doppelpfeil', circle: 'Kreis (Mittelpunkt + Radius)', ellipse: 'Ellipse' };
 function shapeMenu() {
@@ -773,6 +895,7 @@ function curSize() { const c = SET.custom && SET.custom[SET.tool]; return c || (
 function canDraw(e) { return e.pointerType === 'pen' || e.pointerType === 'mouse' || (e.pointerType === 'touch' && SET.finger && !penSeen); }
 function drawOverlay() {
   rafPending = false;
+  if (bub && sel !== bub.sel) bubbleClose();
   const d = dpr(); octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ovc.width, ovc.height);
   const s = W / PW;
   const pageTf = i => octx.setTransform(...tfOf(i));
@@ -787,8 +910,9 @@ function drawOverlay() {
     pageTf(sel.page);
     const [a, b, c, dd] = sel.box, M = sel.m;
     octx.save(); octx.transform(M[0], 0, 0, M[0], M[1], M[2]);
+    if (bub && bub.lifted) octx.globalAlpha = 0.28;
     for (const st of sel.strokes) drawStroke(octx, st);
-    octx.restore();
+    octx.globalAlpha = 1; octx.restore();
     const [x0, y0] = [a * M[0] + M[1], b * M[0] + M[2]], [x1, y1] = [c * M[0] + M[1], dd * M[0] + M[2]];
     octx.setLineDash([6, 5]); octx.lineWidth = 1.6 / (z * s); octx.strokeStyle = '#1f6feb'; octx.strokeRect(x0, y0, x1 - x0, y1 - y0); octx.setLineDash([]);
     octx.fillStyle = '#fff'; octx.beginPath(); octx.arc(x1, y1, 11 / (z * s), 0, 7); octx.fill(); octx.lineWidth = 2.5 / (z * s); octx.stroke();
@@ -798,7 +922,7 @@ function reqDraw() { if (!rafPending) { rafPending = true; requestAnimationFrame
 
 function addPoint(e, ev) {
   const r = toPageIn(cur.i, ev.clientX, ev.clientY);
-  let p = ev.pressure; if (ev.pointerType !== 'pen') { p = 0.5; cur.st.np = 1; }
+  let p = ev.pressure; if (ev.pointerType !== 'pen') { p = 0.5; cur.st.np = 1; } else if (p > 0.01) cur.lp = p; else p = cur.lp || 0.45;
   const P = cur.pts, n = P.length;
   if (n) {                                                // Glaettung (Nachziehen)
     const k = 1 - SET.smooth * 0.6, lx = P[n - 3], ly = P[n - 2];
@@ -814,7 +938,9 @@ vp.addEventListener('pointerdown', e => {
   e.preventDefault();
   const now = performance.now();
   if (e.pointerType === 'pen') {
-    penSeen = true; penDown = true;
+    penSeen = true; penDown = true; ignored.delete(e.pointerId);
+    if (cur) { if (cur.touch) cancelCur(); else finishCur(null); }                 // Rest eines Strichs, dessen Abheben nie ankam
+    for (const [id, p] of [...ptrs]) if (p.t === 'pen') ptrs.delete(id);
     if (gesture) { gesture = null; mom = null; }
     for (const [id, p] of [...ptrs]) if (p.t === 'touch') { ignored.add(id); ptrs.delete(id); }   // Handballen lag schon auf
   } else if (e.pointerType === 'touch' && penSeen && (penDown || now - penUpT < 450)) { ignored.add(e.pointerId); return; }
@@ -848,7 +974,7 @@ vp.addEventListener('pointerdown', e => {
 });
 vp.addEventListener('pointermove', e => {
   if (ignored.has(e.pointerId)) return;
-  const pp = ptrs.get(e.pointerId); if (pp) { pp.x = e.clientX; pp.y = e.clientY; }
+  const pp = ptrs.get(e.pointerId); if (pp) { pp.x = e.clientX; pp.y = e.clientY; pp.lt = performance.now(); }
   if (gesture) { moveGesture(); return; }
   if (selDrag && selDrag.ptr === e.pointerId) { moveSel(e); return; }
   if (!cur || cur.ptr !== e.pointerId) return;
@@ -858,8 +984,8 @@ vp.addEventListener('pointermove', e => {
     else if (cur.straight) { const r = toPageIn(cur.i, e.clientX, e.clientY); const P = cur.pts; cur.pts = [P[0], P[1], P[2], r.x, r.y, P[2]]; }
     else {
       for (const ev of (evs.length ? evs : [e])) addPoint(cur, snapEv(cur, ev));
-      if (Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy) > 6) { cur.sx = e.clientX; cur.sy = e.clientY; cur.still = performance.now(); }
-      else if (performance.now() - cur.still > 600 && cur.pts.length > 12 && !cur.straight && !cur.frozen) {      // halten = gerade Linie
+      if (Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy) > 3.5) { cur.sx = e.clientX; cur.sy = e.clientY; cur.still = performance.now(); }
+      else if (SET.hold !== false && performance.now() - cur.still > 650 && cur.pts.length > 12 && !cur.straight && !cur.frozen) {      // halten = gerade Linie
         const P = cur.pts, n = P.length; const len = Math.hypot(P[n - 3] - P[0], P[n - 2] - P[1]);
         const R = recognizeShape(P);
         if (R) { cur.straight = cur.frozen = true; cur.pts = Array.from(shapePts(R.k, ...R.box)); cur.st.np = 1; if (navigator.vibrate) navigator.vibrate(8); }
@@ -882,22 +1008,30 @@ vp.addEventListener('pointermove', e => {
 });
 function endPtr(e) {
   if (e.pointerType === 'pen') { penDown = false; penUpT = performance.now(); }
-  if (ignored.delete(e.pointerId)) return;
+  if (ignored.delete(e.pointerId) && e.pointerType !== 'pen') return;
   const pp = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
-  if (gesture) { if (![...ptrs.values()].some(p => p.t === 'touch')) endGesture(pp); return; }
   if (selDrag && selDrag.ptr === e.pointerId) { endSelDrag(); return; }
-  if (!cur || cur.ptr !== e.pointerId) return;
-  const c = cur; cur = null;
+  if (cur && cur.ptr === e.pointerId) { finishCur(e); return; }
+  if (gesture) { if (![...ptrs.values()].some(p => p.t === 'touch')) endGesture(pp); return; }
+}
+function tailPoint(c, e) {              // letzter echter Punkt, damit ein schneller Strich nicht kurz vor dem Ende aufhoert
+  const ev = c.snap ? snapEv(c, e) : e, r = toPageIn(c.i, ev.clientX, ev.clientY), P = c.pts, n = P.length;
+  if (n && Math.hypot(r.x - P[n - 3], r.y - P[n - 2]) > 0.35) P.push(r.x, r.y, P[n - 1]);
+}
+function finishCur(e) {                 // laufenden Strich / Auswahl abschliessen (e = Abheb-Ereignis oder null)
+  const c = cur; if (!c) return; cur = null;
   if (c.kind === 'stroke') {
+    if (e && e.type === 'pointerup' && !c.frozen && !c.straight) tailPoint(c, e);
     c.st.pts = new Float32Array(c.pts); delete c.st.bb; if (rec) { c.st.rt = Date.now() - recT0; c.st.ra = recId; }
     note.pages[c.i].strokes.push(c.st); commitStroke(c.i, c.st); markDirty(c.i); maybeAddPage(c.i);
   } else if (c.kind === 'erase') { if (c.removed) { renderPage(c.i); markDirty(c.i); } else hist.pop(); }
-  else if (c.kind === 'lasso') makeSel(c.i, c.poly);
+  else if (c.kind === 'lasso') { makeSel(c.i, c.poly); if (sel && SET.bubble !== false) bubbleOpen(); }
   else if (c.kind === 'shape') { $('#meas').classList.add('hide'); const st = c.st; delete st.bb; note.pages[c.i].strokes.push(st); commitStroke(c.i, st); markDirty(c.i); if (SET.shapeAdj !== false && st.pts.length > 6) { const bb = bboxOf(st); sel = { page: c.i, ids: new Set([st.id]), strokes: [st], texts: [], imgs: [], box: bb.slice(), m: [1, 0, 0] }; renderPage(c.i); showSelMenu(); } }
   reqDraw();
 }
 vp.addEventListener('pointerup', endPtr);
 vp.addEventListener('pointercancel', endPtr);
+for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, e => { if (cur && cur.ptr === e.pointerId && !vp.contains(e.target)) endPtr(e); }, true);   // Stift ausserhalb losgelassen
 function cancelCur() { if (cur && (cur.kind === 'stroke' || cur.kind === 'shape' || cur.kind === 'erase')) { hist.pop(); if (cur.kind === 'erase') renderPage(cur.i); } cur = null; reqDraw(); }
 function maybeAddPage(i) { if (i === note.pages.length - 1) { const st = note.pages[i].strokes; const last = st[st.length - 1]; if (last && bboxOf(last)[3] > PH * 0.82) addPage(); } }
 
@@ -972,22 +1106,22 @@ function startGesture() {
   if (!t.length) return;
   mom = null;
   const c = center(t), prev = gesture;                  // Neustart (Finger kommt/geht) behaelt Bewegung, Startzeit und Fingerzahl
-  gesture = { n: t.length, cx: c.x, cy: c.y, d: dist(t), z0: z, tx0: tx, ty0: ty, moved: prev ? prev.moved : false, t0: prev ? prev.t0 : performance.now(), lastY: c.y, lastX: c.x, vy: 0, vx: 0, lt: performance.now(), maxN: Math.max(prev ? prev.maxN : 0, t.length) };
+  gesture = { n: t.length, cx: c.x, cy: c.y, d: dist(t), z0: z, tx0: rawX(tx), ty0: ty, moved: prev ? prev.moved : false, t0: prev ? prev.t0 : performance.now(), tn: (!prev || t.length > prev.n) ? performance.now() : prev.tn, lastY: c.y, lastX: c.x, vy: 0, vx: 0, lt: performance.now(), maxN: Math.max(prev ? prev.maxN : 0, t.length) };
 }
 function center(t) { return { x: t.reduce((a, p) => a + p.x, 0) / t.length, y: t.reduce((a, p) => a + p.y, 0) / t.length }; }
 function dist(t) { return t.length > 1 ? Math.hypot(t[0].x - t[1].x, t[0].y - t[1].y) : 0; }
 function moveGesture() {
   const t = [...ptrs.values()].filter(p => p.t === 'touch'); if (!t.length) return;
   if (t.length !== gesture.n) { startGesture(); return; }
-  for (const q of t) if (Math.hypot(q.x - q.x0, q.y - q.y0) > 10) gesture.moved = true;
+  const mvT = t.length > 1 ? 5 : 10; for (const q of t) if (Math.hypot(q.x - q.x0, q.y - q.y0) > mvT) gesture.moved = true;
   const c = center(t);
-  if (Math.hypot(c.x - gesture.cx, c.y - gesture.cy) > 8) gesture.moved = true;
+  if (Math.hypot(c.x - gesture.cx, c.y - gesture.cy) > (t.length > 1 ? 5 : 8)) gesture.moved = true;
   if (t.length > 1) {
     const nz = Math.min(4, Math.max(0.5, gesture.z0 * dist(t) / (gesture.d || 1)));
-    if (Math.abs(nz - gesture.z0) > 0.02) gesture.moved = true;
+    if (Math.abs(nz - gesture.z0) > 0.012) gesture.moved = true;
     const sx = (gesture.cx - gesture.tx0) / gesture.z0, sy = (gesture.cy - gesture.ty0) / gesture.z0;
-    z = nz; tx = c.x - sx * z; ty = c.y - sy * z;
-  } else { tx = gesture.tx0 + (c.x - gesture.cx); ty = gesture.ty0 + (c.y - gesture.cy); }
+    z = nz; tx = magX(c.x - sx * z); ty = c.y - sy * z;
+  } else { tx = magX(gesture.tx0 + (c.x - gesture.cx)); ty = gesture.ty0 + (c.y - gesture.cy); }
   const now = performance.now(), dt = Math.max(1, now - gesture.lt);
   gesture.vy = (c.y - gesture.lastY) / dt; gesture.vx = (c.x - gesture.lastX) / dt; gesture.lastY = c.y; gesture.lastX = c.x; gesture.lt = now;
   clampView(); applyView(); reqDraw(); updatePageInfo();
@@ -995,10 +1129,13 @@ function moveGesture() {
 function endGesture() {
   const g = gesture; gesture = null;
   if (!g) return;
-  if (!g.moved && performance.now() - g.t0 < 300) {
+  const now = performance.now();
+  if (!g.moved && now - g.t0 < 300) {
     if (g.maxN === 1) { fingerTap(g.cx, g.cy); return; }
-    if (g.maxN === 2) { undo(); toast('Rückgängig'); return; }
-    if (g.maxN === 3) { redo(); toast('Wiederholt'); return; }
+    // Mehrfinger-Tipp nur, wenn er kurz ist und alle Finger fast gleichzeitig aufgesetzt wurden
+    const quick = now - g.t0 < 230 && g.tn - g.t0 < 80 && SET.tapUndo !== false;
+    if (quick && g.maxN === 2) { undo(); toast('Rückgängig'); return; }
+    if (quick && g.maxN === 3) { redo(); toast('Wiederholt'); return; }
   }
   if (g.n === 1 && Math.abs(g.vy) > 0.15) { mom = { vy: g.vy * 16, vx: g.vx * 16 }; requestAnimationFrame(momentum); }
   renderVisible(false);
@@ -1010,7 +1147,8 @@ function fingerTap(x, y) {                           // Finger-Tipp: Auswahl auf
 }
 function momentum() {
   if (!mom) return;
-  ty += mom.vy; tx += mom.vx; mom.vy *= 0.95; mom.vx *= 0.95;
+  ty += mom.vy; mom.vy *= 0.95;
+  { const r = xRange(); if (r && (tx > r.hi || tx < r.lo)) mom.vx = 0; else { tx += mom.vx; mom.vx *= 0.95; if (r) { if (tx > r.hi) { tx = r.hi; mom.vx = 0; } if (tx < r.lo) { tx = r.lo; mom.vx = 0; } } } }
   clampView(); applyView(); reqDraw();
   if (Math.abs(mom.vy) < 0.4) { mom = null; renderVisible(false); return; }
   requestAnimationFrame(momentum);
@@ -1024,7 +1162,7 @@ vp.addEventListener('wheel', e => {                    // Trackpad / Maus
 }, { passive: false });
 
 // ================= Auswahl (Lasso) =================
-let sel = null, selDrag = null;
+let sel = null, selDrag = null, bub = null;
 function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { if (((P[i + 1] > y) !== (P[j + 1] > y)) && (x < (P[j] - P[i]) * (y - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i])) c = !c; } return c; }
 function makeSel(i, poly) {
   if (poly.length < 8) return;
@@ -1075,6 +1213,7 @@ function applySel() {                                   // Verschiebung/Groesse 
   });
   p.texts = p.texts.map(t => sel.texts.includes(t.id) ? { ...t, x: t.x * k + ox, y: t.y * k + oy, w: t.w * k, size: t.size * k } : t);
   p.images = p.images.map(m => sel.imgs.includes(m.id) ? { ...m, x: m.x * k + ox, y: m.y * k + oy, w: m.w * k, h: m.h * k } : m);
+  { const [a, b, c, d] = sel.box; sel.box = [a * k + ox, b * k + oy, c * k + ox, d * k + oy]; sel.m = [1, 0, 0]; sel.strokes = p.strokes.filter(st => sel.ids.has(st.id)); }
   markDirty(sel.page);
 }
 function clearSel() { if (!sel) return; applySel(); const i = sel.page; sel = null; hideSelMenu(); layoutPageObjects(i); renderPage(i); reqDraw(); }
@@ -1119,6 +1258,122 @@ function pasteClip(i, off) {
   renderPage(i); showSelMenu(); reqDraw();
 }
 function recolorSel(c) { pushHist(sel.page); const p = note.pages[sel.page]; p.strokes = p.strokes.map(st => sel.ids.has(st.id) && st.tool !== 'hl' ? { ...st, color: c } : st); sel.strokes = p.strokes.filter(st => sel.ids.has(st.id)); markDirty(sel.page); reqDraw(); }
+
+// ================= Lasso-Blase =================
+// Nach dem Einkreisen schwebt der Inhalt als Glas-Blase nach oben rechts.
+// Ziehen = Inhalt herausholen und irgendwo ablegen · gedrueckt halten = Blase verschieben · x = verwerfen
+const BUB = 112, reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function bubHome() { const tb = $('#tb').getBoundingClientRect(); return { x: innerWidth - BUB - 18, y: Math.max(tb.bottom + 14, 84) }; }
+function bubPos() { if (!bub) return; bub.el.style.left = bub.x + 'px'; bub.el.style.top = bub.y + 'px'; bub.el.classList.toggle('lft', bub.x + BUB / 2 < innerWidth / 2); }
+function selCanvas(k, maxPx) {                         // Auswahl auf ein Canvas zeichnen (k = Pixel je Seiteneinheit, gedeckelt auf maxPx)
+  const [a, b, c, d] = sel.box, p = note.pages[sel.page], w = Math.max(6, c - a), h = Math.max(6, d - b);
+  if (maxPx) k = Math.min(k, maxPx / Math.max(w, h));
+  const cv = document.createElement('canvas'); cv.width = Math.max(2, Math.ceil(w * k)); cv.height = Math.max(2, Math.ceil(h * k));
+  const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, -a * k, -b * k);
+  for (const st of p.strokes) if (sel.ids.has(st.id)) drawStroke(x, st);
+  for (const t of p.texts) if (sel.texts.includes(t.id)) { x.fillStyle = t.color; x.font = `${t.size}px -apple-system,system-ui,sans-serif`; x.textBaseline = 'top'; t.text.split('\n').forEach((ln, j) => x.fillText(ln, t.x, t.y + t.size * 0.12 + j * t.size * 1.3)); }
+  for (const m of p.images) if (sel.imgs.includes(m.id)) { const im = pageEls[sel.page] && pageEls[sel.page].querySelector(`img.pic[data-id="${m.id}"]`); if (im && im.complete && im.naturalWidth) { try { x.drawImage(im, m.x, m.y, m.w, m.h); } catch (_) {} } }
+  return { cv, w, h, k };
+}
+function bubRing(x, y) {
+  if (reduced()) return; const r = document.createElement('div'); r.className = 'bubring'; r.style.left = x + 'px'; r.style.top = y + 'px'; document.body.appendChild(r);
+  r.animate([{ transform: 'translate(-50%,-50%) scale(.25)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(2.1)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => r.remove();
+}
+function bubbleOpen() {
+  bubbleClose(true); if (!sel) return;
+  const D = dpr(), th = selCanvas(1e3, 62 * D), [a, b, c, d] = sel.box, s = W / PW, home = bubHome();
+  const el = document.createElement('div'); el.id = 'bubble'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Auswahl-Blase: ziehen, um den Inhalt herauszuholen');
+  el.innerHTML = '<div class="bobw"><div class="bb"><div class="paper"></div></div></div><button class="x" aria-label="Verwerfen"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><div class="cap">Ziehen zum Herausholen</div>';
+  th.cv.style.width = th.cv.width / D + 'px'; th.cv.style.height = th.cv.height / D + 'px'; el.querySelector('.paper').appendChild(th.cv);
+  document.body.appendChild(el);
+  bub = { sel, el, x: home.x, y: home.y, lifted: false, th, ghost: null }; bubPos(); bubBind(el);
+  const [sx, sy] = pageToScreen(sel.page, (a + c) / 2, (b + d) / 2), hx = home.x + BUB / 2, hy = home.y + BUB / 2;
+  bubRing(sx, sy);
+  if (!reduced()) {
+    const sc = Math.max(0.35, Math.min(2.4, Math.max((c - a) * s * z, (d - b) * s * z) / 80));
+    el.animate([
+      { transform: `translate(${sx - hx}px,${sy - hy}px) scale(${sc})`, opacity: 0, filter: 'blur(8px)', offset: 0 },
+      { opacity: 1, filter: 'blur(0px)', offset: 0.24 },
+      { transform: 'translate(0,0) scale(1)', opacity: 1, filter: 'blur(0px)', offset: 1 }
+    ], { duration: 760, easing: 'cubic-bezier(.2,1.05,.3,1.14)', fill: 'backwards' });
+  }
+  const cap = el.querySelector('.cap'); bub.capT = setTimeout(() => cap.classList.add('off'), 4200);
+}
+function bubbleClose(now) {
+  const b = bub; if (!b) return; bub = null; clearTimeout(b.capT);
+  if (b.ghost) b.ghost.remove();
+  if (now || reduced()) { b.el.remove(); return; }
+  b.el.style.pointerEvents = 'none';
+  b.el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'translate(10px,-10px) scale(.5)' }], { duration: 260, easing: 'cubic-bezier(.4,0,.9,.5)', fill: 'forwards' }).onfinish = () => b.el.remove();
+}
+function bubSnap() {
+  if (!bub) return; const el = bub.el, home = bubHome(); el.classList.add('snap');
+  bub.x = bub.x + BUB / 2 < innerWidth / 2 ? 18 : innerWidth - BUB - 18; bub.y = Math.max(Math.min(home.y, 70), Math.min(innerHeight - BUB - 24, bub.y)); bubPos();
+}
+function bubPullStart(e, g) {
+  const b = bub, el = b.el; applySel(); hideSelMenu();
+  const s = W / PW, D = dpr(), real = selCanvas(D * z * s, 1500), [a, bb, c, d] = sel.box, gw = Math.max(6, (c - a) * s * z), gh = Math.max(6, (d - bb) * s * z);
+  const gEl = document.createElement('div'); gEl.id = 'bubGhost'; real.cv.style.width = gw + 'px'; real.cv.style.height = gh + 'px'; gEl.appendChild(real.cv); document.body.appendChild(gEl);
+  b.ghost = gEl; b.gw = gw; b.gh = gh; b.sc0 = Math.min(1, 70 / Math.max(gw, gh)); b.off = [b.x + BUB / 2 - g.x0, b.y + BUB / 2 - g.y0]; b.gc = [b.x + BUB / 2, b.y + BUB / 2]; b.lifted = true; g.tilt = 0;
+  el.classList.add('empty'); el.classList.remove('boing'); reqDraw(); if (navigator.vibrate) navigator.vibrate(6);
+  bubPullMove(e, g);
+}
+function bubPullMove(e, g) {
+  const b = bub, dist = Math.hypot(e.clientX - g.x0, e.clientY - g.y0), t0 = Math.min(1, dist / 150), t = 1 - Math.pow(1 - t0, 3);
+  const cx = e.clientX + b.off[0] * (1 - t), cy = e.clientY + b.off[1] * (1 - t), sc = b.sc0 + (1 - b.sc0) * t;
+  g.tilt = (g.tilt || 0) * 0.75 + Math.max(-9, Math.min(9, g.vx * 0.9)) * 0.25;
+  b.ghost.style.transform = `translate(${cx - b.gw / 2}px,${cy - b.gh / 2}px) rotate(${g.tilt}deg) scale(${sc})`; b.gc = [cx, cy];
+  b.el.classList.toggle('cancel', Math.hypot(e.clientX - (b.x + BUB / 2), e.clientY - (b.y + BUB / 2)) < 90);
+}
+function bubPullEnd(e, g) {
+  const b = bub, el = b.el, back = e.type !== 'pointerup' || Math.hypot(e.clientX - (b.x + BUB / 2), e.clientY - (b.y + BUB / 2)) < 90, hit = back ? null : toPage(b.gc[0], b.gc[1]);
+  el.classList.remove('empty', 'cancel'); const gEl = b.ghost; b.ghost = null;
+  if (!hit) {                                           // zurueck in die Blase
+    b.lifted = false; showSelMenu(); reqDraw();
+    if (gEl) { const bx = b.x + BUB / 2 - b.gw / 2, by = b.y + BUB / 2 - b.gh / 2; (reduced() ? { onfinish: null } : gEl.animate([{ transform: gEl.style.transform, opacity: 1 }, { transform: `translate(${bx}px,${by}px) scale(${b.sc0})`, opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.3,1.2,.5,1)', fill: 'forwards' })).onfinish = () => gEl.remove(); if (reduced()) gEl.remove(); }
+    return;
+  }
+  const [a, bb, c, d] = sel.box, dx = hit.x - (a + c) / 2, dy = hit.y - (bb + d) / 2, src = sel.page, dst = hit.i;
+  if (src === dst) { sel.m = [1, dx, dy]; clearSel(); }
+  else {
+    const ps = note.pages[src], pd = note.pages[dst]; pushHist(src); pushHist(dst);
+    const S = ps.strokes.filter(st => sel.ids.has(st.id)), T = ps.texts.filter(t => sel.texts.includes(t.id)), I = ps.images.filter(m => sel.imgs.includes(m.id));
+    ps.strokes = ps.strokes.filter(st => !sel.ids.has(st.id)); ps.texts = ps.texts.filter(t => !sel.texts.includes(t.id)); ps.images = ps.images.filter(m => !sel.imgs.includes(m.id));
+    pd.strokes.push(...S.map(st => { const P = new Float32Array(st.pts); for (let k = 0; k < P.length; k += 3) { P[k] += dx; P[k + 1] += dy; } return { ...st, pts: P, bb: undefined }; }));
+    pd.texts.push(...T.map(t => ({ ...t, x: t.x + dx, y: t.y + dy }))); pd.images.push(...I.map(m => ({ ...m, x: m.x + dx, y: m.y + dy })));
+    sel = null; hideSelMenu(); layoutPageObjects(src); layoutPageObjects(dst); renderPage(src); renderPage(dst); markDirty(src); markDirty(dst); reqDraw();
+  }
+  if (navigator.vibrate) navigator.vibrate(10);
+  if (gEl) { if (reduced()) gEl.remove(); else gEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-out', fill: 'forwards' }).onfinish = () => gEl.remove(); }
+}
+function bubBind(el) {
+  let g = null;
+  el.addEventListener('pointerdown', e => {
+    if (!bub || bub.el !== el || e.target.closest('.x')) return;
+    e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    el.classList.remove('snap', 'boing'); el.classList.add('press');
+    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, ox: bub.x, oy: bub.y, mode: '', lx: e.clientX, lt: performance.now(), vx: 0, tilt: 0 };
+    g.hold = setTimeout(() => { if (g && !g.mode) { g.mode = 'carry'; el.classList.add('grab'); if (navigator.vibrate) navigator.vibrate(8); } }, 340);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id || !bub || bub.el !== el) return;
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0, now = performance.now();
+    g.vx = g.vx * 0.7 + ((e.clientX - g.lx) / Math.max(8, now - g.lt)) * 16 * 0.3; g.lx = e.clientX; g.lt = now;
+    if (!g.mode && Math.hypot(dx, dy) > 10) { clearTimeout(g.hold); g.mode = 'pull'; bubPullStart(e, g); }
+    if (g.mode === 'carry') { bub.x = Math.max(8, Math.min(innerWidth - BUB - 8, g.ox + dx)); bub.y = Math.max(8, Math.min(innerHeight - BUB - 8, g.oy + dy)); bubPos(); }
+    else if (g.mode === 'pull' && bub.ghost) bubPullMove(e, g);
+  });
+  const end = e => {
+    if (!g || e.pointerId !== g.id) return; clearTimeout(g.hold);
+    const m = g.mode, G = g; g = null; el.classList.remove('press', 'grab');
+    if (!bub || bub.el !== el) return;
+    if (m === 'carry') bubSnap(); else if (m === 'pull') { if (bub.ghost) bubPullEnd(e, G); }
+    else if (e.type === 'pointerup') { void el.offsetWidth; el.classList.add('boing'); setTimeout(() => el.classList.remove('boing'), 520); }
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); clearSel(); });
+}
+window.addEventListener('resize', () => { if (!bub) return; bub.x = Math.min(bub.x, innerWidth - BUB - 8); bub.y = Math.min(bub.y, innerHeight - BUB - 8); bubPos(); });
 
 // ================= Text =================
 let editing = null;
@@ -1172,20 +1427,33 @@ function addPage(at) {
 function curPageIndex() { const mid = (innerHeight / 2 - ty) / z; let c = 0; for (let i = 0; i < pageEls.length; i++) if (pageTop(i) <= mid) c = i; return c; }
 
 // ================= Mehr-Menue =================
-function moreMenu() {
+function moreMenu(sec) {
   clearSel(); endTextEdit();
-  const pt = note.paper.type, pc = note.paper.color;
-  sheet(`<h3>Papier</h3><div class="chips">${Object.entries(PAPERS).map(([k, n]) => `<button data-a="p:${k}" class="${pt === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-  <div class="chips">${[['white', 'Weiß'], ['cream', 'Creme'], ['mint', 'Mint'], ['sky', 'Himmel'], ['gray', 'Grau'], ['night', 'Dunkel']].map(([k, n]) => `<button data-a="c:${k}" class="${pc === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-  <div class="chips">${[[26, 'Eng'], [34, 'Normal'], [44, 'Weit'], [56, 'Sehr weit']].map(([v, n]) => `<button data-a="ps:${v}" class="${(note.paper.step || 34) === v ? 'on' : ''}">Abstand ${n}</button>`).join('')}</div>
-  <h3>Seiten</h3><button class="mi" data-a="pgs">Seitenübersicht und Namen</button><button class="mi" data-a="doc">PDF oder Bild anhängen…</button><button class="mi" data-a="addp">Seite danach einfügen</button><button class="mi" data-a="dupp">Seite duplizieren</button>${clip ? '<button class="mi" data-a="paste">Kopiertes einfügen</button>' : ''}<button class="mi red" data-a="delp">Diese Seite löschen</button>
-  <h3>Aufnahmen</h3><div id="audList"><p class="note">Lädt…</p></div>
-  <h3>Werkzeuge</h3><button class="mi" data-a="graph">Funktionsgraph zeichnen</button><button class="mi" data-a="mm">Mindmap-Modus starten</button><button class="mi" data-a="mma">Mindmap auf dieser Seite ordnen</button><button class="mi" data-a="cloze">Marker-Stellen als Lückenkarten (diese Seite)</button><button class="mi" data-a="covA">Alle verdeckten Stellen zudecken</button><button class="mi" data-a="covO">Alle verdeckten Stellen aufdecken</button><button class="mi" data-a="covD">Verdeckungen dieser Seite entfernen</button><button class="mi" data-a="ref">Andere Notiz oder PDF daneben anzeigen</button>${padL ? '<button class="mi" data-a="refx">Referenz schließen</button>' : ''}<button class="mi" data-a="scan">Foto scannen und anhängen</button>
-  <h3>Exportieren</h3><button class="mi" data-a="zip">Als ZIP (Markdown + Bilder)</button><button class="mi" data-a="pdf">Als PDF teilen</button><button class="mi" data-a="png">Seite als Bild teilen</button>`, async a => {
+  const pt = note.paper.type, pc = note.paper.color, back = '<button class="mi back" data-a="mn:">‹ Mehr</button>';
+  const row = (k, t, sub) => `<button class="mi" data-a="mn:${k}"><span>${t}</span><span class="chev">${sub ? sub + '  ' : ''}›</span></button>`;
+  const tile = (k, ic, t) => `<button class="qt" data-a="${k}">${icon(ic)}<span>${t}</span></button>`;
+  const SEC = {
+    paper: back + `<h3>Papier</h3><div class="chips">${Object.entries(PAPERS).map(([k, n]) => `<button data-a="p:${k}" class="${pt === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+<div class="chips">${[['white', 'Weiß'], ['cream', 'Creme'], ['mint', 'Mint'], ['sky', 'Himmel'], ['gray', 'Grau'], ['night', 'Dunkel']].map(([k, n]) => `<button data-a="c:${k}" class="${pc === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+<div class="chips">${[[26, 'Eng'], [34, 'Normal'], [44, 'Weit'], [56, 'Sehr weit']].map(([v, n]) => `<button data-a="ps:${v}" class="${(note.paper.step || 34) === v ? 'on' : ''}">Abstand ${n}</button>`).join('')}</div>`,
+    pages: back + `<h3>Seiten</h3><button class="mi" data-a="pgs">Seitenübersicht und Namen</button><button class="mi" data-a="doc">PDF oder Bild anhängen…</button><button class="mi" data-a="addp">Seite danach einfügen</button><button class="mi" data-a="dupp">Seite duplizieren</button>${clip ? '<button class="mi" data-a="paste">Kopiertes einfügen</button>' : ''}<button class="mi red" data-a="delp">Diese Seite löschen</button>`,
+    rec: back + `<h3>Aufnahmen</h3><div id="audList"><p class="note">Lädt…</p></div>`,
+    tools: back + `<h3>Werkzeuge</h3><button class="mi" data-a="graph">Funktionsgraph zeichnen</button><button class="mi" data-a="mm">Mindmap-Modus starten</button><button class="mi" data-a="mma">Mindmap auf dieser Seite ordnen</button><button class="mi" data-a="cloze">Marker-Stellen als Lückenkarten (diese Seite)</button><button class="mi" data-a="covA">Alle verdeckten Stellen zudecken</button><button class="mi" data-a="covO">Alle verdeckten Stellen aufdecken</button><button class="mi" data-a="covD">Verdeckungen dieser Seite entfernen</button><button class="mi" data-a="ref">Andere Notiz oder PDF daneben anzeigen</button>${padL ? '<button class="mi" data-a="refx">Referenz schließen</button>' : ''}<button class="mi" data-a="scan">Foto scannen und anhängen</button>`,
+    exp: back + `<h3>Exportieren</h3><button class="mi" data-a="zip">Als ZIP (Markdown + Bilder)</button><button class="mi" data-a="pdf">Als PDF teilen</button><button class="mi" data-a="png">Seite als Bild teilen</button>`
+  };
+  const main = `<div class="qg">${tile('qrec', 'mic', rec ? 'Stopp' : 'Aufnahme')}${tile('qai', 'chat', 'KI-Chat')}${tile('qpg', 'pages', 'Seiten')}${tile('qfo', 'clock', 'Fokus')}${tile('qrl', 'ruler', 'Lineal')}${tile('mm', 'mind', 'Mindmap')}</div>
+  <div class="grp">${row('paper', 'Papier', PAPERS[pt])}${row('pages', 'Seiten')}${row('rec', 'Aufnahmen', note.audio.length || '')}${row('tools', 'Lernen und Werkzeuge')}${row('exp', 'Exportieren')}</div>`;
+  sheet(sec && SEC[sec] ? SEC[sec] : main, async a => {
     if (!a) return;
-    if (a.startsWith('p:')) { note.paper.type = a.slice(2); SET.paper = note.paper.type; saveSet(); layout(); markDirty(); moreMenu(); }
-    if (a.startsWith('ps:')) { note.paper.step = +a.slice(3); layout(); markDirty(); moreMenu(); }
-    if (a.startsWith('c:')) { note.paper.color = a.slice(2); layout(); markDirty(); moreMenu(); }
+    if (a.startsWith('mn:')) { moreMenu(a.slice(3)); return; }
+    if (a === 'qrec') { closeSheet(); toggleRec(); return; }
+    if (a === 'qai') { closeSheet(); toggleAI(); return; }
+    if (a === 'qpg') { closeSheet(); pagesSheet(); return; }
+    if (a === 'qfo') { closeSheet(); focusSheet(); return; }
+    if (a === 'qrl') { closeSheet(); foilSheet(); return; }
+    if (a.startsWith('p:')) { note.paper.type = a.slice(2); SET.paper = note.paper.type; saveSet(); layout(); markDirty(); moreMenu('paper'); }
+    if (a.startsWith('ps:')) { note.paper.step = +a.slice(3); layout(); markDirty(); moreMenu('paper'); }
+    if (a.startsWith('c:')) { note.paper.color = a.slice(2); layout(); markDirty(); moreMenu('paper'); }
     const ci = curPageIndex();
     if (a === 'pgs') { closeSheet(); pagesSheet(); }
     if (a === 'doc') { closeSheet(); $('#fileDoc').click(); }
@@ -1206,8 +1474,8 @@ function moreMenu() {
     if (a === 'zip') { closeSheet(); exportZip(); }
     if (a === 'pdf') { closeSheet(); exportPdf(); }
     if (a === 'png') { closeSheet(); exportPng(ci); }
-    if (a.startsWith('ad:')) { const id = a.slice(3); note.audio = note.audio.filter(x => x.id !== id); markDirty(); saveNote().then(gcBlobs); moreMenu(); }
-  });
+    if (a.startsWith('ad:')) { const id = a.slice(3); note.audio = note.audio.filter(x => x.id !== id); markDirty(); saveNote().then(gcBlobs); moreMenu('rec'); }
+  }, 'pop');
   renderAudioList();
 }
 async function renderAudioList() {
@@ -1624,6 +1892,9 @@ async function settingsSheet() {
   sheet(`<h3>Schreiben</h3>
   <label class="mi">Mit dem Finger zeichnen<input type="checkbox" data-k="finger" ${SET.finger ? 'checked' : ''}></label>
   <label class="mi">Druckempfindlich<input type="checkbox" data-k="pressure" ${SET.pressure ? 'checked' : ''}></label>
+  <label class="mi">Zwei Finger tippen = Rückgängig<input type="checkbox" data-k="tapUndo" ${SET.tapUndo !== false ? 'checked' : ''}></label>
+  <label class="mi">Stift halten = gerade Linie / saubere Form<input type="checkbox" data-k="hold" ${SET.hold !== false ? 'checked' : ''}></label>
+  <label class="mi">Lasso-Blase (Auswahl schwebt nach oben rechts)<input type="checkbox" data-k="bubble" ${SET.bubble !== false ? 'checked' : ''}></label>
   <h3>Glättung</h3><div class="chips">${[[0.2, 'Wenig'], [0.5, 'Normal'], [0.8, 'Stark']].map(([v, n]) => `<button data-a="sm:${v}" class="${SET.smooth === v ? 'on' : ''}">${n}</button>`).join('')}</div>
   <h3>Stil</h3><div class="chips">${[['klar', 'Standard'], ['glas', 'Glas'], ['ente', 'Ente']].map(([v, n]) => `<button data-a="st:${v}" class="${(SET.style || 'klar') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
   <h3>Hell oder dunkel</h3><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, n]) => `<button data-a="th:${v}" class="${SET.theme === v ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -1632,7 +1903,7 @@ async function settingsSheet() {
   <h3>KI-Chat</h3><button class="mi" data-a="aik">Schlüssel ${aiKey ? 'ändern oder entfernen' : 'eintragen'}</button>
   <h3>Speicher</h3><p class="note">${MEM ? 'Achtung: Dieser Browser erlaubt kein dauerhaftes Speichern. Nutze die installierte App.' : 'Alles bleibt auf diesem Gerät.'} ${est}${pers ? ', dauerhaft geschützt.' : ''}</p>
   <button class="mi" data-a="bak">Sicherung aller Notizen erstellen</button><button class="mi" data-a="imp">Sicherung einspielen</button>
-  <p class="note">Gesten: zwei Finger tippen = rückgängig, drei Finger = wiederholen. Beim Schreiben kurz halten = gerade Linie.</p>`, a => {
+  <p class="note">Gesten: kurz mit zwei Fingern tippen = rückgängig, mit drei = wiederholen. Beim Schreiben kurz halten = gerade Linie.</p>`, a => {
     if (!a) return;
     if (a === 'chk') { CH.hidden = !CH.hidden; chickSave(); chickShow(); settingsSheet(); }
     if (a === 'lock') { if (SET.lock) { SET.lock = ''; saveSet(); settingsSheet(); } else lockEnable().then(settingsSheet); }
@@ -1679,7 +1950,7 @@ async function openNote(id) {
   z = 1; ty = 0; layout(); clampView(); applyView(); renderVisible(true);
 }
 $('#titleIn').addEventListener('change', () => { note.title = $('#titleIn').value.trim() || 'Notiz'; markDirty(); });
-$('#back').onclick = async () => { closeAI(); clearSel(); endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
+$('#back').onclick = async () => { closeAI(); clearSel(); bubbleClose(true); endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
 let rsT = 0;
 window.addEventListener('resize', () => { if (!note) return; clearTimeout(rsT); rsT = setTimeout(layout, 120); });
 document.addEventListener('keydown', e => {
