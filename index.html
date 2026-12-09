@@ -100,12 +100,37 @@ button.on .sw{box-shadow:0 0 0 2px var(--acc)}
 #selMenu button{font-size:15px;min-height:40px}
 @media (max-width:1000px){#tb{padding:3px;gap:0}#tb button{min-width:38px;padding:0 6px}#tb .sep{margin:0 2px}.sw{width:24px;height:24px}}
 @media (max-width:1500px){#title{top:calc(68px + env(safe-area-inset-top));padding:2px}#titleIn{width:170px;padding:6px}}
+#ai{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(120px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom));width:min(390px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.18);z-index:20;-webkit-user-select:text;user-select:text}
+#aiHead{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 16px;border-bottom:1px solid var(--line)}
+#aiMsgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.am{max-width:92%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word;font-size:16px;line-height:1.4}
+.am.u{align-self:flex-end;background:var(--acc);color:#fff}
+.am.b{align-self:flex-start;background:var(--bg)}
+.am.e{align-self:flex-start;background:var(--bg);color:var(--danger)}
+.am small{display:block;opacity:.8;font-size:13px;margin-top:2px}
+.aIns{display:block;margin-top:6px;color:var(--acc);font-weight:600;min-height:36px;padding:0}
+#aiForm{border-top:1px solid var(--line);padding:8px 10px 10px}
+#aiPageL{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);min-height:32px}
+#aiPageL input{width:18px;height:18px;accent-color:var(--acc)}
+#aiRow{display:flex;gap:8px;align-items:flex-end}
+#aiIn{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--bg);-webkit-user-select:text;user-select:text}
+#aiSetup{padding:14px;overflow:auto;font-size:15px}
+#aiSetup p{margin:0 0 10px}
+#aiSetup input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);margin-bottom:8px;-webkit-user-select:text;user-select:text}
+@media (max-width:700px){#ai{top:auto;height:62vh;left:12px;width:auto}}
 </style>
 <div id="ed" class="hide">
   <div id="vp"><div id="sheet"></div><canvas id="ov"></canvas></div>
   <div id="title"><button id="back" aria-label="Zurück zur Bibliothek"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><input id="titleIn" aria-label="Titel"></div>
   <div id="tb" role="toolbar" aria-label="Werkzeuge"></div>
   <div id="pageInfo"></div>
+  <div id="ai" class="hide" role="dialog" aria-label="KI-Chat">
+    <div id="aiHead"><b>Haiku</b><button id="aiClose" aria-label="Chat schließen">✕</button></div>
+    <div id="aiMsgs"></div>
+    <div id="aiSetup" class="hide"></div>
+    <div id="aiForm"><label id="aiPageL"><input type="checkbox" id="aiPage" checked> Aktuelle Seite mitschicken</label>
+      <div id="aiRow"><textarea id="aiIn" rows="2" placeholder="Frag etwas zu deiner Notiz" aria-label="Nachricht"></textarea><button id="aiSend" class="newbtn">Senden</button></div></div>
+  </div>
   <div id="rec" class="hide"><span id="recT">0:00</span><button id="recStop" style="background:rgba(255,255,255,.2);color:#fff;min-height:36px">Stopp</button></div>
   <div id="selMenu" class="hide"></div>
 </div>
@@ -151,6 +176,7 @@ const IC = {
   shape: '<rect x="4" y="4" width="9" height="9" rx="1"/><circle cx="16" cy="16" r="4.5"/>',
   img: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4 3 2.5 3-2.5 3 3"/>',
   undo: '<path d="M9 7H4V2"/><path d="M4 7a9 9 0 1 1-1 6"/>', redo: '<path d="M15 7h5V2"/><path d="M20 7a9 9 0 1 0 1 6"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4V5z"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
 };
@@ -519,7 +545,7 @@ function renderTb() {
     '<span class="sep"></span>' +
     [0, 1, 2].map(i => `<button data-s="${i}" class="${SET.size === i ? 'on' : ''}" aria-label="Stärke ${i + 1}"><span class="dot" style="width:${6 + i * 5}px;height:${6 + i * 5}px"></span></button>`).join('') +
     '<span class="sep"></span>' +
-    `<button data-u="undo" aria-label="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen">${icon('redo')}</button><button data-u="mic" aria-label="Aufnahme">${icon('mic')}</button><button data-u="more" aria-label="Mehr">${icon('more')}</button>`;
+    `<button data-u="undo" aria-label="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen">${icon('redo')}</button><button data-u="ai" aria-label="KI-Chat">${icon('chat')}</button><button data-u="mic" aria-label="Aufnahme">${icon('mic')}</button><button data-u="more" aria-label="Mehr">${icon('more')}</button>`;
 }
 $('#tb').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -533,7 +559,7 @@ $('#tb').addEventListener('click', e => {
   if (b.dataset.c) { if (SET.tool === 'hl') SET.hlColor = b.dataset.c; else SET.color = b.dataset.c; saveSet(); renderTb(); if (sel) recolorSel(b.dataset.c); }
   if (b.dataset.s) { SET.size = +b.dataset.s; saveSet(); renderTb(); }
   if (b.dataset.u === 'undo') undo(); if (b.dataset.u === 'redo') redo();
-  if (b.dataset.u === 'more') moreMenu(); if (b.dataset.u === 'mic') toggleRec();
+  if (b.dataset.u === 'more') moreMenu(); if (b.dataset.u === 'mic') toggleRec(); if (b.dataset.u === 'ai') toggleAI();
 });
 const SHAPES = { line: 'Linie', arrow: 'Pfeil', rect: 'Rechteck', ellipse: 'Ellipse' };
 function shapeMenu() { sheet(`<h3>Form</h3>${Object.entries(SHAPES).map(([k, n]) => `<button class="mi ${shapeKind === k ? 'on' : ''}" data-a="${k}">${n}</button>`).join('')}`, a => { if (SHAPES[a]) { shapeKind = a; closeSheet(); } }); }
@@ -1031,12 +1057,14 @@ async function settingsSheet() {
   <label class="mi">Druckempfindlich<input type="checkbox" data-k="pressure" ${SET.pressure ? 'checked' : ''}></label>
   <h3>Glättung</h3><div class="chips">${[[0.2, 'Wenig'], [0.5, 'Normal'], [0.8, 'Stark']].map(([v, n]) => `<button data-a="sm:${v}" class="${SET.smooth === v ? 'on' : ''}">${n}</button>`).join('')}</div>
   <h3>Design</h3><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, n]) => `<button data-a="th:${v}" class="${SET.theme === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h3>KI-Chat</h3><button class="mi" data-a="aik">Schlüssel ${aiKey ? 'ändern oder entfernen' : 'eintragen'}</button>
   <h3>Speicher</h3><p class="note">${MEM ? 'Achtung: Dieser Browser erlaubt kein dauerhaftes Speichern. Nutze die installierte App.' : 'Alles bleibt auf diesem Gerät.'} ${est}${pers ? ', dauerhaft geschützt.' : ''}</p>
   <button class="mi" data-a="bak">Sicherung aller Notizen erstellen</button><button class="mi" data-a="imp">Sicherung einspielen</button>
   <p class="note">Gesten: zwei Finger tippen = rückgängig, drei Finger = wiederholen. Beim Schreiben kurz halten = gerade Linie.</p>`, a => {
     if (!a) return;
     if (a.startsWith('sm:')) { SET.smooth = +a.slice(3); saveSet(); settingsSheet(); }
     if (a.startsWith('th:')) { SET.theme = a.slice(3); saveSet(); applyTheme(); settingsSheet(); }
+    if (a === 'aik') { closeSheet(); aiEditKey = true; if (note) openAI(); else toast('Öffne eine Notiz und tippe auf die Sprechblase.'); }
     if (a === 'bak') { closeSheet(); backup(); }
     if (a === 'imp') { closeSheet(); $('#fileBak').click(); }
   });
@@ -1073,14 +1101,102 @@ async function openNote(id) {
   z = 1; ty = 0; layout(); clampView(); applyView(); renderVisible(true);
 }
 $('#titleIn').addEventListener('change', () => { note.title = $('#titleIn').value.trim() || 'Notiz'; markDirty(); });
-$('#back').onclick = async () => { clearSel(); endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
+$('#back').onclick = async () => { closeAI(); clearSel(); endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
 let rsT = 0;
 window.addEventListener('resize', () => { if (!note) return; clearTimeout(rsT); rsT = setTimeout(layout, 120); });
 document.addEventListener('keydown', e => {
-  if (!note || editing) return;
+  if (!note || editing || /TEXTAREA|INPUT/.test((e.target || {}).tagName || '')) return;
   if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
 });
 document.addEventListener('gesturestart', e => e.preventDefault());
+
+// ================= KI-Chat (Haiku, direkt aus der App) =================
+const AI_MODEL = 'claude-haiku-5-5';
+const AI_SYS = 'Du bist ein geduldiger Lernhelfer in einer Notizen-App. Antworte auf Deutsch, knapp und konkret. Schreibe ohne Markdown (keine Sternchen, keine Überschriften, keine Tabellen), Formeln als normaler Text. Ist ein Bild der Notizseite dabei, lies die Handschrift und beziehe dich darauf.';
+let aiKey = '', aiMsgs = [], aiBusy = false, aiCtl = null, aiEditKey = false;
+async function aiLoadKey() { try { const r = await S.get('kv', 'aikey'); aiKey = (r && r.v) || ''; } catch (e) {} }
+function aiOpen() { return !$('#ai').classList.contains('hide'); }
+async function toggleAI() { if (aiOpen()) closeAI(); else await openAI(); }
+function closeAI() { $('#ai').classList.add('hide'); if (aiCtl) aiCtl.abort(); }
+async function openAI() {
+  clearSel(); endTextEdit(); $('#ai').classList.remove('hide');
+  try { const r = await S.get('kv', 'chat:' + note.id); aiMsgs = r ? r.v : []; } catch (e) { aiMsgs = []; }
+  aiRender();
+}
+function aiRender() {
+  const setup = !aiKey || aiEditKey;
+  $('#aiSetup').classList.toggle('hide', !setup); $('#aiMsgs').classList.toggle('hide', setup); $('#aiForm').classList.toggle('hide', setup);
+  if (setup) {
+    $('#aiSetup').innerHTML = `<p><b>Haiku braucht einen eigenen API-Schlüssel.</b> Dein Claude-Pro-Abo gilt dafür nicht. Ein Schlüssel kostet Guthaben, Haiku ist das günstigste Modell: eine Frage kostet meist deutlich weniger als 1 Cent.</p>
+    <p>1. Auf console.anthropic.com anmelden und Guthaben aufladen.<br>2. Unter „API Keys“ einen Schlüssel erstellen und hier einfügen.</p>
+    <p>Der Schlüssel bleibt nur auf diesem Gerät, wird nicht in Sicherungen gespeichert und geht nur an Anthropic. Der Chat braucht Internet, alles andere in der App geht weiter ohne.</p>
+    <input id="aiKeyIn" type="password" placeholder="Schlüssel einfügen" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="newbtn" id="aiKeySave" style="width:100%">Speichern</button>${aiKey ? '<button id="aiKeyDel" class="mi red" style="margin-top:6px;padding:0">Schlüssel entfernen</button>' : ''}`;
+    return;
+  }
+  $('#aiMsgs').innerHTML = aiMsgs.length ? aiMsgs.map((m, i) => `<div class="am ${m.role === 'user' ? 'u' : m.err ? 'e' : 'b'}">${esc(m.text) || '…'}${m.role !== 'user' && !m.err && m.text ? `<button class="aIns" data-ai="${i}">In die Notiz einfügen</button>` : ''}</div>`).join('')
+    : '<div class="am b">Frag mich etwas zu deiner Notiz. Mit dem Haken unten sehe ich die Seite, auf der du gerade bist, und lese deine Handschrift.</div>';
+  const box = $('#aiMsgs'); box.scrollTop = box.scrollHeight;
+}
+async function aiSend() {
+  const inp = $('#aiIn'), text = inp.value.trim(); if (!text || aiBusy) return;
+  if (!navigator.onLine) { toast('Offline: der Chat braucht Internet.'); return; }
+  const withPage = $('#aiPage').checked; inp.value = '';
+  aiMsgs.push({ role: 'user', text }); const bot = { role: 'bot', text: '' }; aiMsgs.push(bot); aiBusy = true; $('#aiSend').disabled = true; aiRender();
+  try {
+    const hist = aiMsgs.slice(0, -1).filter(m => !m.err && (m.role === 'user' || m.text)).slice(-20);
+    while (hist.length && hist[0].role !== 'user') hist.shift();
+    const msgs = [];
+    for (let i = 0; i < hist.length; i++) {
+      const m = hist[i];
+      if (m.role === 'user') {
+        const content = [];
+        if (i === hist.length - 1 && withPage) { const c = await rasterPage(curPageIndex(), 1000); content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] } }); }
+        content.push({ type: 'text', text: m.text }); msgs.push({ role: 'user', content });
+      } else msgs.push({ role: 'assistant', content: m.text });
+    }
+    aiCtl = new AbortController();
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: aiCtl.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': aiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: AI_MODEL, max_tokens: 1024, stream: true, system: AI_SYS, messages: msgs }) });
+    if (!res.ok) {
+      let msg = ''; try { msg = (await res.json()).error.message || ''; } catch (e) {}
+      if (res.status === 401) throw new Error('Der Schlüssel wird abgelehnt. Prüfe ihn unter Einstellungen → KI-Chat.');
+      if (/credit/i.test(msg)) throw new Error('Kein Guthaben auf dem API-Konto. Lade es auf console.anthropic.com auf.');
+      if (res.status === 429) throw new Error('Zu viele Anfragen. Warte kurz und versuche es nochmal.');
+      throw new Error(msg || 'Fehler ' + res.status);
+    }
+    const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop();
+      for (const ln of lines) {
+        if (!ln.startsWith('data: ')) continue;
+        try { const ev = JSON.parse(ln.slice(6)); if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') { bot.text += ev.delta.text; aiRender(); } else if (ev.type === 'error') throw new Error(ev.error && ev.error.message || 'Fehler'); } catch (e) { if (e instanceof SyntaxError) continue; throw e; }
+      }
+    }
+    if (!bot.text) bot.text = '(keine Antwort)';
+  } catch (e) {
+    if (e.name === 'AbortError') bot.text = bot.text || '(abgebrochen)';
+    else { bot.err = true; bot.text = e.message && e.message !== 'Failed to fetch' ? e.message : 'Keine Verbindung. Bist du online?'; }
+  }
+  aiBusy = false; $('#aiSend').disabled = false; aiCtl = null; aiRender();
+  try { await S.put('kv', { id: 'chat:' + (note ? note.id : 'x'), v: aiMsgs.slice(-30) }); } catch (e) {}
+}
+function aiInsert(i) {
+  const m = aiMsgs[i]; if (!m || !note) return;
+  const ci = curPageIndex(), sc = W / PW, y = Math.max(60, Math.min(PH - 300, (-ty / z - pageTop(ci)) / sc + 90));
+  pushHist(ci); note.pages[ci].texts.push({ id: uid(), x: 80, y, w: PW - 160, size: 26, color: SET.color, text: m.text });
+  layoutPageObjects(ci); markDirty(ci); toast('Eingefügt auf Seite ' + (ci + 1));
+}
+$('#aiClose').onclick = closeAI;
+$('#aiSend').onclick = aiSend;
+$('#aiIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend(); } });
+$('#aiMsgs').addEventListener('click', e => { const b = e.target.closest('[data-ai]'); if (b) aiInsert(+b.dataset.ai); });
+$('#aiSetup').addEventListener('click', async e => {
+  if (e.target.id === 'aiKeySave') { const v = $('#aiKeyIn').value.trim(); if (!v) return; aiKey = v; aiEditKey = false; await S.put('kv', { id: 'aikey', v }); aiRender(); toast('Schlüssel gespeichert'); }
+  if (e.target.id === 'aiKeyDel') { aiKey = ''; aiEditKey = false; await S.del('kv', 'aikey'); aiRender(); toast('Schlüssel entfernt'); }
+});
 
 // ================= Start =================
 (async () => {
@@ -1088,6 +1204,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
   try { const s = await S.get('kv', 'settings'); if (s) SET = { ...SET, ...s.v }; } catch (e) {}
   applyTheme();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  await aiLoadKey();
   await loadLib();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
 })();

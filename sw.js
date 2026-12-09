@@ -1,5 +1,5 @@
 // Offline-Speicher fuer die App-Dateien. Die Notizen selbst liegen in IndexedDB auf dem Geraet.
-const V = 'notizen-v3';
+const V = 'notizen-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
