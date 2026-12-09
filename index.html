@@ -709,14 +709,15 @@ function startGesture() {
   const t = [...ptrs.values()].filter(p => p.t === 'touch');
   if (!t.length) return;
   mom = null;
-  const c = center(t);
-  gesture = { n: t.length, cx: c.x, cy: c.y, d: dist(t), z0: z, tx0: tx, ty0: ty, moved: false, t0: performance.now(), lastY: c.y, lastX: c.x, vy: 0, vx: 0, lt: performance.now(), maxN: t.length };
+  const c = center(t), prev = gesture;                  // Neustart (Finger kommt/geht) behaelt Bewegung, Startzeit und Fingerzahl
+  gesture = { n: t.length, cx: c.x, cy: c.y, d: dist(t), z0: z, tx0: tx, ty0: ty, moved: prev ? prev.moved : false, t0: prev ? prev.t0 : performance.now(), lastY: c.y, lastX: c.x, vy: 0, vx: 0, lt: performance.now(), maxN: Math.max(prev ? prev.maxN : 0, t.length) };
 }
 function center(t) { return { x: t.reduce((a, p) => a + p.x, 0) / t.length, y: t.reduce((a, p) => a + p.y, 0) / t.length }; }
 function dist(t) { return t.length > 1 ? Math.hypot(t[0].x - t[1].x, t[0].y - t[1].y) : 0; }
 function moveGesture() {
   const t = [...ptrs.values()].filter(p => p.t === 'touch'); if (!t.length) return;
-  if (t.length !== gesture.n) { const keep = gesture.maxN; startGesture(); gesture.maxN = Math.max(keep, t.length); return; }
+  if (t.length !== gesture.n) { startGesture(); return; }
+  for (const q of t) if (Math.hypot(q.x - q.x0, q.y - q.y0) > 10) gesture.moved = true;
   const c = center(t);
   if (Math.hypot(c.x - gesture.cx, c.y - gesture.cy) > 8) gesture.moved = true;
   if (t.length > 1) {
@@ -732,7 +733,7 @@ function moveGesture() {
 function endGesture() {
   const g = gesture; gesture = null;
   if (!g) return;
-  if (!g.moved && performance.now() - g.t0 < 350) {
+  if (!g.moved && performance.now() - g.t0 < 300) {
     if (g.maxN === 1) { fingerTap(g.cx, g.cy); return; }
     if (g.maxN === 2) { undo(); toast('Rückgängig'); return; }
     if (g.maxN === 3) { redo(); toast('Wiederholt'); return; }
