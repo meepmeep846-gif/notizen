@@ -78,7 +78,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 <style>
 #ed{position:fixed;inset:0;background:var(--bg)}
 #vp{position:absolute;inset:0;overflow:hidden;touch-action:none}
-#sheet{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#sheet{position:absolute;left:0;top:0;transform-origin:0 0}
 .pg{position:absolute;left:0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 6px 24px rgba(0,0,0,.06);overflow:hidden}
 .pg canvas.ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .pg img.pic{position:absolute;pointer-events:none;-webkit-user-drag:none}
@@ -210,6 +210,7 @@ body.focus #title{display:none}
 .rev .ans{white-space:pre-wrap;font-size:19px;padding:12px 0;min-height:56px}
 .rev .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.rev .row button{flex:1;border:1px solid var(--line);min-width:120px}
 .rev small{color:var(--mute);display:block;margin:6px 0}
+.stl{display:flex;gap:18px;align-items:flex-end;padding:8px 18px}.stl label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}.stl input[type=color]{width:64px;height:48px;border:1px solid var(--line);border-radius:10px;padding:2px;background:none}.stl input[type=range]{width:100%;min-height:44px}.stp{height:170px;display:flex;align-items:center;justify-content:center}
 .cdl{display:flex;gap:8px;align-items:center;padding:0 18px}.cdl input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
 </style>
 <div id="modal"></div>
@@ -242,6 +243,7 @@ const IC = {
   swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
   clock: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 3h5"/>',
   pages: '<rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
 };
@@ -446,17 +448,18 @@ function radiusAt(st, p) {
   if (!SET.pressure || st.np) return st.size * 0.42;
   return st.size / 2 * (0.32 + 0.9 * Math.pow(Math.max(0.05, Math.min(1, p)), 0.75));
 }
-function drawStroke(ctx, st) {
+function drawStroke(ctx, st, opaque) {
   const P = st.pts, n = P.length / 3;
   if (!n) return;
   ctx.fillStyle = st.color; ctx.strokeStyle = st.color;
   if (st.tool === 'hl') {
-    ctx.save(); ctx.globalAlpha = 0.38; ctx.lineWidth = st.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.save(); ctx.globalAlpha = opaque ? 1 : 0.38; ctx.lineWidth = st.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(P[0], P[1]);
     for (let i = 1; i < n; i++) ctx.lineTo(P[i * 3], P[i * 3 + 1]);
     if (n === 1) ctx.lineTo(P[0] + 0.1, P[1]);
     ctx.stroke(); ctx.restore(); return;
   }
+  if (st.fill && n > 3) { ctx.save(); ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.moveTo(P[0], P[1]); for (let i = 1; i < n; i++) ctx.lineTo(P[i * 3], P[i * 3 + 1]); ctx.closePath(); ctx.fill(); ctx.restore(); }
   if (n === 1) { ctx.beginPath(); ctx.arc(P[0], P[1], radiusAt(st, P[2]), 0, 7); ctx.fill(); return; }
   // Umriss aus linker und rechter Kante, dann weich gefuellt
   const L = [], R = [];
@@ -573,7 +576,7 @@ function renderPage(i) {
   const el = pageEls[i]; if (!el) return;
   const cv = el.querySelector('canvas.ink'), s = W / PW;
   const cap = Math.sqrt(8e6 / (W * PH * s));                      // iPad-Speichergrenze pro Canvas
-  const k = Math.min(dpr() * z, cap);
+  const k = Math.min(dpr() * Math.max(z, 1), cap);
   const w = Math.round(W * k), h = Math.round(PH * s * k);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   el._res = k;
@@ -581,15 +584,21 @@ function renderPage(i) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
   ctx.setTransform(k * s, 0, 0, k * s, 0, 0);
   const p = note.pages[i], hide = sel && sel.page === i ? sel.ids : null;
-  for (const st of p.strokes) if (st.tool === 'hl' && !(hide && hide.has(st.id))) drawStroke(ctx, st);
+  drawHlLayer(ctx, p.strokes.filter(st => st.tool === 'hl' && !(hide && hide.has(st.id))), w, h, [k * s, 0, 0, k * s, 0, 0]);
   for (const st of p.strokes) if (st.tool !== 'hl' && !(hide && hide.has(st.id))) drawStroke(ctx, st);
+}
+function drawHlLayer(ctx, list, w, h, tf) {            // Marker deckend auf Zwischenebene, dann einmal transparent: ueberlappende Striche werden nicht dunkler
+  if (!list.length) return;
+  const oc = document.createElement('canvas'); oc.width = w; oc.height = h; const o = oc.getContext('2d'); o.setTransform(...tf);
+  for (const st of list) drawStroke(o, st, true);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.38; ctx.drawImage(oc, 0, 0); ctx.restore(); oc.width = oc.height = 1;
 }
 function commitStroke(i, st) {      // neuen Strich nur dazuzeichnen statt alles neu
   const el = pageEls[i], cv = el.querySelector('canvas.ink');
   if (!el._res) { renderPage(i); return; }
   const ctx = cv.getContext('2d'), s = W / PW;
   ctx.setTransform(el._res * s, 0, 0, el._res * s, 0, 0);
-  if (st.tool === 'hl') { ctx.globalCompositeOperation = 'destination-over'; drawStroke(ctx, st); ctx.globalCompositeOperation = 'source-over'; }
+  if (st.tool === 'hl') renderPage(i);
   else drawStroke(ctx, st);
 }
 let visT = 0;
@@ -597,7 +606,7 @@ function renderVisible(force) {
   const s = W / PW, ph = PH * s * z;
   pageEls.forEach((el, i) => {
     const top = ty + pageTop(i) * z, near = top < innerHeight + ph * 0.6 && top + ph > -ph * 0.6;
-    if (near) { if (force || !el._res || Math.abs(el._res - Math.min(dpr() * z, Math.sqrt(8e6 / (W * PH * s)))) > 0.05) renderPage(i); }
+    if (near) { if (force || !el._res || Math.abs(el._res - Math.min(dpr() * Math.max(z, 1), Math.sqrt(8e6 / (W * PH * s)))) > 0.05) renderPage(i); }
     else if (el._res) { const cv = el.querySelector('canvas.ink'); cv.width = 1; cv.height = 1; el._res = 0; }
   });
   updatePageInfo();
@@ -630,15 +639,15 @@ const TOOLS = [['pen', 'Stift'], ['hl', 'Marker'], ['er', 'Radierer'], ['lasso',
 const SIZES = { pen: [2.2, 4, 7.5], hl: [14, 22, 34], er: [10, 22, 44], shape: [2.2, 4, 7.5] };
 let shapeKind = 'line';
 function renderTb() {
-  const t = SET.tool, cols = t === 'hl' ? ['#ffe14d', '#9ff0a4', '#9fd0ff', '#ffb3d1', '#ffc27a'] : SET.colors;
+  const t = SET.tool, base = ['#ffe14d', '#9ff0a4', '#9fd0ff', '#ffb3d1', '#ffc27a'], cols = t === 'hl' ? (base.includes(SET.hlColor) ? base : [SET.hlColor, ...base.slice(0, 4)]) : SET.colors;
   const sz = SIZES[t] || SIZES.pen;
   $('#tb').innerHTML = TOOLS.map(([k, n]) => `<button data-t="${k}" class="${t === k ? 'on' : ''}" aria-label="${n}" title="${n}">${icon(k === 'er' ? 'er' : k)}</button>`).join('') +
     '<span class="sep"></span>' +
     cols.map(c => `<button data-c="${c}" class="${(t === 'hl' ? SET.hlColor : SET.color) === c ? 'on' : ''}" aria-label="Farbe"><span class="sw" style="background:${c}"></span></button>`).join('') +
     '<span class="sep"></span>' +
-    [0, 1, 2].map(i => `<button data-s="${i}" class="${SET.size === i ? 'on' : ''}" aria-label="Stärke ${i + 1}"><span class="dot" style="width:${6 + i * 5}px;height:${6 + i * 5}px"></span></button>`).join('') +
+    [0, 1, 2].map(i => `<button data-s="${i}" class="${SET.size === i && !(SET.custom && SET.custom[t]) ? 'on' : ''}" aria-label="Stärke ${i + 1}"><span class="dot" style="width:${6 + i * 5}px;height:${6 + i * 5}px"></span></button>`).join('') +
     '<span class="sep"></span>' +
-    `<button data-u="undo" aria-label="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen">${icon('redo')}</button><button data-u="ai" aria-label="KI-Chat">${icon('chat')}</button><button data-u="mic" aria-label="Aufnahme">${icon('mic')}</button><button data-u="more" aria-label="Mehr">${icon('more')}</button>`;
+    `<button data-u="undo" aria-label="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen">${icon('redo')}</button><button data-u="style" aria-label="Farbe und Stärke frei wählen" title="Farbe und Stärke frei wählen">${icon('sliders')}</button><button data-u="ai" aria-label="KI-Chat">${icon('chat')}</button><button data-u="mic" aria-label="Aufnahme">${icon('mic')}</button><button data-u="more" aria-label="Mehr">${icon('more')}</button>`;
 }
 $('#tb').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -650,12 +659,27 @@ $('#tb').addEventListener('click', e => {
     if (k === 'shape') toast('Form: ' + SHAPES[shapeKind] + '. Nochmal tippen zum Wechseln.');
   }
   if (b.dataset.c) { if (SET.tool === 'hl') SET.hlColor = b.dataset.c; else SET.color = b.dataset.c; saveSet(); renderTb(); if (sel) recolorSel(b.dataset.c); }
-  if (b.dataset.s) { SET.size = +b.dataset.s; saveSet(); renderTb(); }
+  if (b.dataset.s) { SET.size = +b.dataset.s; if (SET.custom) SET.custom[SET.tool] = 0; saveSet(); renderTb(); }
+  if (b.dataset.u === 'style') styleSheet();
   if (b.dataset.u === 'undo') undo(); if (b.dataset.u === 'redo') redo();
   if (b.dataset.u === 'more') moreMenu(); if (b.dataset.u === 'mic') toggleRec(); if (b.dataset.u === 'ai') toggleAI();
 });
-const SHAPES = { line: 'Linie', ruler: 'Lineal (15°-Schritte, cm)', arrow: 'Pfeil', rect: 'Rechteck', tri: 'Dreieck', circle: 'Kreis (Mittelpunkt + Radius)', ellipse: 'Ellipse' };
-function shapeMenu() { sheet(`<h3>Form</h3>${Object.entries(SHAPES).map(([k, n]) => `<button class="mi ${shapeKind === k ? 'on' : ''}" data-a="${k}">${n}</button>`).join('')}`, a => { if (SHAPES[a]) { shapeKind = a; closeSheet(); } }); }
+function styleSheet() {
+  const t = SET.tool, isEr = t === 'er', isHl = t === 'hl', col = isHl ? SET.hlColor : SET.color, max = isEr ? 90 : isHl ? 70 : 36, nm = (TOOLS.find(x => x[0] === t) || [0, 'Stift'])[1];
+  sheet(`<h3>${nm}: Farbe und Stärke</h3><div class="stl">${isEr ? '' : `<label>Farbe<input type="color" id="stC" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#16181d'}"></label>`}<label style="flex:1">Stärke <b id="stV">${(+curSize()).toFixed(1)}</b><input type="range" id="stR" min="1" max="${max}" step="0.5" value="${curSize()}"></label></div><div class="stp"><span id="stPrev" style="${isEr ? 'border:2px solid var(--mute)' : 'background:' + col + (isHl ? ';opacity:.5' : '')}"></span></div>`, null);
+  const pv = () => { const v = +$('#stR').value; $('#stPrev').style.cssText = `width:${Math.min(v * 2, 160)}px;height:${Math.min(v * 2, 160)}px;border-radius:50%;` + (isEr ? 'border:2px solid var(--mute)' : 'background:' + ((isHl ? SET.hlColor : SET.color)) + (isHl ? ';opacity:.5' : '')); };
+  pv();
+  $('#stR').oninput = e => { SET.custom = SET.custom || {}; SET.custom[t] = +e.target.value; $('#stV').textContent = (+e.target.value).toFixed(1); pv(); saveSet(); renderTb(); };
+  const sc = $('#stC'); if (sc) { sc.oninput = e => { const c = e.target.value; if (isHl) SET.hlColor = c; else { SET.color = c; if (!SET.colors.includes(c)) SET.colors = [c, ...SET.colors].slice(0, 6); } pv(); saveSet(); renderTb(); if (sel) recolorSel(c); }; }
+}
+const SHAPES = { line: 'Linie', ruler: 'Lineal (15°-Schritte, cm)', arrow: 'Pfeil', rect: 'Rechteck', diamond: 'Raute', tri: 'Dreieck', rtri: 'Rechtwinkliges Dreieck', hex: 'Sechseck', axes: 'Koordinatensystem', darrow: 'Doppelpfeil', circle: 'Kreis (Mittelpunkt + Radius)', ellipse: 'Ellipse' };
+function shapeMenu() {
+  sheet(`<h3>Form</h3>${Object.entries(SHAPES).map(([k, n]) => `<button class="mi ${shapeKind === k ? 'on' : ''}" data-a="${k}">${n}</button>`).join('')}<h3>Optionen</h3><button class="mi ${SET.shapeFill ? 'on' : ''}" data-a="fill">Füllung: ${SET.shapeFill ? 'an' : 'aus'}</button><button class="mi ${SET.shapeAdj !== false ? 'on' : ''}" data-a="adj">Nach dem Zeichnen anpassen (ziehen, skalieren): ${SET.shapeAdj !== false ? 'an' : 'aus'}</button>`, a => {
+    if (SHAPES[a]) { shapeKind = a; closeSheet(); }
+    if (a === 'fill') { SET.shapeFill = !SET.shapeFill; saveSet(); shapeMenu(); }
+    if (a === 'adj') { SET.shapeAdj = SET.shapeAdj === false; saveSet(); shapeMenu(); }
+  }, true);
+}
 
 // ================= Verlauf (Rueckgaengig) =================
 let hist = [], fut = [];
@@ -672,7 +696,7 @@ function redo() { const sn = fut.pop(); if (!sn) return; clearSel(); hist.push(s
 // ================= Zeichnen =================
 const vp = $('#vp'), ovc = $('#ov'), octx = ovc.getContext('2d');
 let penSeen = false, penDown = false, penUpT = 0, cur = null, ignored = new Set(), ptrs = new Map(), gesture = null, rafPending = false;
-function curSize() { return (SIZES[SET.tool] || SIZES.pen)[SET.size]; }
+function curSize() { const c = SET.custom && SET.custom[SET.tool]; return c || (SIZES[SET.tool] || SIZES.pen)[SET.size]; }
 function canDraw(e) { return e.pointerType === 'pen' || e.pointerType === 'mouse' || (e.pointerType === 'touch' && SET.finger && !penSeen); }
 function drawOverlay() {
   rafPending = false;
@@ -743,7 +767,7 @@ vp.addEventListener('pointerdown', e => {
     cur = { kind: 'lasso', i: hit.i, poly: [hit.x, hit.y], ptr: e.pointerId, touch: e.pointerType === 'touch' }; reqDraw();
   } else if (tool === 'shape') {
     pushHist(hit.i);
-    cur = { kind: 'shape', i: hit.i, x0: hit.x, y0: hit.y, ptr: e.pointerId, touch: e.pointerType === 'touch', st: { id: uid(), tool: 'pen', color: SET.color, size: curSize(), np: 1, pts: new Float32Array([hit.x, hit.y, .5]) } };
+    cur = { kind: 'shape', i: hit.i, x0: hit.x, y0: hit.y, ptr: e.pointerId, touch: e.pointerType === 'touch', st: { id: uid(), tool: 'pen', color: SET.color, size: curSize(), np: 1, fill: !!SET.shapeFill && ['rect', 'tri', 'rtri', 'diamond', 'hex', 'circle', 'ellipse'].includes(shapeKind) || undefined, pts: new Float32Array([hit.x, hit.y, .5]) } };
     reqDraw();
   }
 });
@@ -794,7 +818,7 @@ function endPtr(e) {
     note.pages[c.i].strokes.push(c.st); commitStroke(c.i, c.st); markDirty(c.i); maybeAddPage(c.i);
   } else if (c.kind === 'erase') { if (c.removed) { renderPage(c.i); markDirty(c.i); } else hist.pop(); }
   else if (c.kind === 'lasso') makeSel(c.i, c.poly);
-  else if (c.kind === 'shape') { $('#meas').classList.add('hide'); const st = c.st; delete st.bb; note.pages[c.i].strokes.push(st); commitStroke(c.i, st); markDirty(c.i); }
+  else if (c.kind === 'shape') { $('#meas').classList.add('hide'); const st = c.st; delete st.bb; note.pages[c.i].strokes.push(st); commitStroke(c.i, st); markDirty(c.i); if (SET.shapeAdj !== false && st.pts.length > 6) { const bb = bboxOf(st); sel = { page: c.i, ids: new Set([st.id]), strokes: [st], texts: [], imgs: [], box: bb.slice(), m: [1, 0, 0] }; renderPage(c.i); showSelMenu(); } }
   reqDraw();
 }
 vp.addEventListener('pointerup', endPtr);
@@ -831,6 +855,19 @@ function shapePts(k, x0, y0, x1, y1) {
   if (k === 'arrow') { seg(x0, y0, x1, y1); const a = Math.atan2(y1 - y0, x1 - x0), L = Math.min(40, Math.hypot(x1 - x0, y1 - y0) * 0.35); const p1 = [x1 - L * Math.cos(a - 0.5), y1 - L * Math.sin(a - 0.5)], p2 = [x1 - L * Math.cos(a + 0.5), y1 - L * Math.sin(a + 0.5)]; out.push(NaN, NaN, NaN); seg(p1[0], p1[1], x1, y1); seg(x1, y1, p2[0], p2[1]); }
   if (k === 'rect') { seg(x0, y0, x1, y0); seg(x1, y0, x1, y1); seg(x1, y1, x0, y1); seg(x0, y1, x0, y0); }
   if (k === 'ellipse') { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2; for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2; out.push(cx + rx * Math.cos(a), cy + ry * Math.sin(a), .5); } }
+  if (k === 'diamond') { const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; seg(mx, y0, x1, my); seg(x1, my, mx, y1); seg(mx, y1, x0, my); seg(x0, my, mx, y0); }
+  if (k === 'rtri') { seg(x0, y0, x0, y1); seg(x0, y1, x1, y1); seg(x1, y1, x0, y0); }
+  if (k === 'hex') { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2; for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI * 2; const px = cx + rx * Math.cos(a), py = cy + ry * Math.sin(a); if (i) seg(out[out.length - 3], out[out.length - 2], px, py); else out.push(px, py, .5); } }
+  if (k === 'darrow') { const a = Math.atan2(y1 - y0, x1 - x0), L = Math.min(34, Math.hypot(x1 - x0, y1 - y0) * 0.3), h = (px, py, dir) => [[px - dir * L * Math.cos(a - 0.5), py - dir * L * Math.sin(a - 0.5)], [px - dir * L * Math.cos(a + 0.5), py - dir * L * Math.sin(a + 0.5)]]; const e1 = h(x1, y1, 1), e0 = h(x0, y0, -1); seg(e0[0][0], e0[0][1], x0, y0); seg(x0, y0, e0[1][0], e0[1][1]); seg(e0[1][0], e0[1][1], x0, y0); seg(x0, y0, x1, y1); seg(x1, y1, e1[0][0], e1[0][1]); seg(e1[0][0], e1[0][1], x1, y1); seg(x1, y1, e1[1][0], e1[1][1]); seg(e1[1][0], e1[1][1], x1, y1); }
+  if (k === 'axes') {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, A = 16, tk = 47.6, tick = (px, py, vx, vy) => { seg(px, py, px + vx * 7, py + vy * 7); seg(px + vx * 7, py + vy * 7, px - vx * 7, py - vy * 7); seg(px - vx * 7, py - vy * 7, px, py); };
+    const xl = Math.min(x0, x1), xr = Math.max(x0, x1), yt = Math.min(y0, y1), yb = Math.max(y0, y1);
+    out.push(xl, cy, .5); let px = xl; for (let t = Math.ceil((xl - cx) / tk) * tk + cx; t < xr - 20; t += tk) { if (Math.abs(t - cx) < 1) continue; seg(px, cy, t, cy); tick(t, cy, 0, 1); px = t; } seg(px, cy, xr, cy);
+    seg(xr, cy, xr - A, cy - A * 0.5); seg(xr - A, cy - A * 0.5, xr, cy); seg(xr, cy, xr - A, cy + A * 0.5); seg(xr - A, cy + A * 0.5, xr, cy); seg(xr, cy, cx, cy);
+    let py = cy; for (let t = cy - tk; t > yt + 20; t -= tk) { seg(cx, py, cx, t); tick(cx, t, 1, 0); py = t; } seg(cx, py, cx, yt);
+    seg(cx, yt, cx - A * 0.5, yt + A); seg(cx - A * 0.5, yt + A, cx, yt); seg(cx, yt, cx + A * 0.5, yt + A); seg(cx + A * 0.5, yt + A, cx, yt); seg(cx, yt, cx, cy);
+    py = cy; for (let t = cy + tk; t < yb - 20; t += tk) { seg(cx, py, cx, t); tick(cx, t, 1, 0); py = t; } seg(cx, py, cx, cy);
+  }
   if (k === 'tri') { seg((x0 + x1) / 2, y0, x1, y1); seg(x1, y1, x0, y1); seg(x0, y1, (x0 + x1) / 2, y0); }
   if (k === 'circle') { const r = Math.hypot(x1 - x0, y1 - y0); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2; out.push(x0 + r * Math.cos(a), y0 + r * Math.sin(a), .5); } }
   // Pfeil: NaN trennt Teile -> als zwei Striche zeichnen ist hier unnoetig; NaN-Punkte entfernen
@@ -1134,7 +1171,7 @@ async function rasterPage(i, wpx, n = note) {
   }
   if (p.bg) { const im = await imgEl(p.bg.blob); if (im) { const kk = Math.min(PW / p.bg.w, PH / p.bg.h); ctx.drawImage(im, (PW - p.bg.w * kk) / 2, (PH - p.bg.h * kk) / 2, p.bg.w * kk, p.bg.h * kk); } }
   for (const m of p.images) { const im = await imgEl(m.blob); if (im) ctx.drawImage(im, m.x, m.y, m.w, m.h); }
-  for (const st of p.strokes) if (st.tool === 'hl') drawStroke(ctx, st);
+  drawHlLayer(ctx, p.strokes.filter(st => st.tool === 'hl'), c.width, c.height, [k, 0, 0, k, 0, 0]);
   for (const st of p.strokes) if (st.tool !== 'hl') drawStroke(ctx, st);
   for (const tx2 of p.texts) {
     ctx.fillStyle = tx2.color; ctx.font = `${tx2.size}px -apple-system, system-ui, sans-serif`; ctx.textBaseline = 'top';
@@ -1504,7 +1541,24 @@ $('#dock').querySelector('[data-d=swap]').innerHTML = icon('swap'); $('#dock').q
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   await aiLoadKey();
   await loadLib();
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    try {
+      const had = !!navigator.serviceWorker.controller; let reloading = false;
+      navigator.serviceWorker.register('sw.js').then(reg => {                    // Updates automatisch suchen: beim Start, beim Zurückkehren in die App, alle 30 Minuten
+        const chk = () => reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); }); setInterval(chk, 30 * 60e3);
+      }).catch(() => {});
+      navigator.serviceWorker.addEventListener('controllerchange', () => {       // neue Version ist aktiv: erst sichern, dann neu laden, nie mitten im Schreiben
+        if (!had || reloading) return; reloading = true; toast('Update wird geladen…');
+        const t = setInterval(async () => {
+          if (cur || rec || editing || gesture || penDown) return; clearInterval(t);
+          try { if (note) await saveNote(); } catch (e) {}
+          location.reload();
+        }, 700);
+      });
+    } catch (e) {}
+  }
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 })();
 }
 </script>
