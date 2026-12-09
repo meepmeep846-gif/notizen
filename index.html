@@ -60,6 +60,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <h1>Notizen</h1>
     <div id="folders"></div>
     <button class="fold addf" id="addFolder">+ Fach hinzufügen</button>
+    <button class="fold" id="openCards"><span>Karteikarten</span><span id="cardCount"></span></button>
     <div style="flex:1"></div>
     <button class="fold" id="openSettings">Einstellungen</button>
   </nav>
@@ -67,8 +68,9 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <div id="libbar">
       <h2 id="libTitle">Alle Notizen</h2>
       <input id="search" type="search" placeholder="Suchen" aria-label="Notizen durchsuchen">
-      <button class="newbtn" id="newNote">Neue Notiz</button>
+      <button id="importDoc" style="border:1px solid var(--line)">PDF oder Bild</button><button class="newbtn" id="newNote">Neue Notiz</button>
     </div>
+    <div id="bak" class="hide"></div>
     <div id="grid"></div>
   </section>
 </div>
@@ -124,6 +126,9 @@ button.on .sw{box-shadow:0 0 0 2px var(--acc)}
   <div id="title"><button id="back" aria-label="Zurück zur Bibliothek"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><input id="titleIn" aria-label="Titel"></div>
   <div id="tb" role="toolbar" aria-label="Werkzeuge"></div>
   <div id="pageInfo"></div>
+  <div id="dock"><button data-d="swap" aria-label="Stift und Radierer tauschen" title="Stift und Radierer tauschen"></button><button data-d="focus" aria-label="Fokus-Timer" title="Fokus-Timer"></button><button data-d="pages" aria-label="Seitenübersicht" title="Seitenübersicht"></button></div>
+  <div id="focus" class="hide" role="timer"></div>
+  <div id="meas" class="hide"></div>
   <div id="ai" class="hide" role="dialog" aria-label="KI-Chat">
     <div id="aiHead"><b>Haiku</b><button id="aiClose" aria-label="Chat schließen">✕</button></div>
     <div id="aiMsgs"></div>
@@ -152,10 +157,66 @@ button.on .sw{box-shadow:0 0 0 2px var(--acc)}
 #toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16181d;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:60;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
 </style>
+<style>
+.duck{display:none}
+.sheetx>div.wide{width:min(780px,100%)}
+@keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-10px) rotate(-6deg)}70%{transform:translateY(0) rotate(4deg)}100%{transform:none}}
+html[data-style=glas]{--bg:light-dark(#eef2fb,#0e1120);--panel:light-dark(rgba(255,255,255,.55),rgba(38,42,60,.52));--line:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.14));--acc:#0a84ff;--acc2:light-dark(rgba(10,132,255,.16),rgba(10,132,255,.3));--mute:light-dark(#566074,#a9b1c4);--g1:light-dark(#b6d3ff,#1b3a78);--g2:light-dark(#ffcde5,#54204e);--g3:light-dark(#c4f5d6,#19504a);--g4:light-dark(#ffe8bb,#4e3a18)}
+html[data-style=glas] body{background:radial-gradient(55% 45% at 10% 8%,var(--g1),transparent 70%),radial-gradient(45% 40% at 92% 12%,var(--g2),transparent 70%),radial-gradient(55% 50% at 75% 96%,var(--g3),transparent 70%),radial-gradient(40% 40% at 4% 92%,var(--g4),transparent 70%),var(--bg);background-attachment:fixed}
+html[data-style=glas] #ed{background:transparent}
+html[data-style=glas] #side,html[data-style=glas] #tb,html[data-style=glas] #title,html[data-style=glas] #ai,html[data-style=glas] #pageInfo,html[data-style=glas] .sheetx>div,html[data-style=glas] #selMenu,html[data-style=glas] #dock,html[data-style=glas] #focus,html[data-style=glas] #bak,html[data-style=glas] #libbar,html[data-style=glas] #rev>div{backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border-color:var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 34px rgba(30,40,90,.16)}
+html[data-style=glas] #libbar{box-shadow:none;border-radius:0}
+html[data-style=glas] #tb{border-radius:28px}html[data-style=glas] #title,html[data-style=glas] #dock,html[data-style=glas] #bak{border-radius:22px}
+html[data-style=glas] .sheetx{background:rgba(16,24,48,.25)}html[data-style=glas] .sheetx>div{border-radius:28px}
+html[data-style=glas] #search,html[data-style=glas] #aiIn{background:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.08))}
+html[data-style=glas] .newbtn{background:linear-gradient(180deg,#42a0ff,#0a84ff);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 14px rgba(10,132,255,.35)}
+html[data-style=glas] .nb .th{border-radius:14px;box-shadow:0 8px 24px rgba(30,40,90,.16)}
+html[data-style=glas] .fold{border-radius:14px}html[data-style=glas] #tb button.on,html[data-style=glas] .fold.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+html[data-style=glas] .pg{box-shadow:0 2px 8px rgba(30,40,90,.12),0 20px 56px rgba(30,40,90,.18)}
+html[data-style=ente]{--bg:light-dark(#fff2b3,#2b2511);--panel:light-dark(#fffdf1,#383119);--ink:light-dark(#3b2f10,#fff3c6);--mute:light-dark(#8c7840,#cdbb86);--line:light-dark(#f3d96c,#5d4f22);--acc:#f28a00;--acc2:light-dark(#ffe3ab,#5c441a);--danger:#e0503f}
+html[data-style=ente] body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+html[data-style=ente] .duck{display:inline-block;width:40px;height:42px;vertical-align:middle;margin-right:8px;cursor:pointer}
+html[data-style=ente] .duck svg{width:100%;height:100%;display:block}
+html[data-style=ente] .duck.hop{animation:hop .5s ease}
+html[data-style=ente] .duck.big{display:block;width:84px;height:88px;margin:0 auto 10px}
+html[data-style=ente] #side h1{display:flex;align-items:center;margin-left:6px}
+html[data-style=ente] #side,html[data-style=ente] #libbar{border-color:var(--line)}
+html[data-style=ente] #tb{border:2px solid var(--line);border-radius:30px}html[data-style=ente] #tb button,html[data-style=ente] .fold,html[data-style=ente] .mi{border-radius:16px}
+html[data-style=ente] #title,html[data-style=ente] #pageInfo,html[data-style=ente] #dock,html[data-style=ente] #selMenu,html[data-style=ente] #ai,html[data-style=ente] .sheetx>div{border:2px solid var(--line);border-radius:22px}
+html[data-style=ente] .newbtn{background:#ffc93c;color:#3b2a00;border-radius:999px;box-shadow:0 3px 0 #e0a200}
+html[data-style=ente] .nb .th{border:3px solid #ffd54a;border-radius:16px}
+html[data-style=ente] .pg{border-radius:14px}
+html[data-style=ente] .am.u{background:#ffc93c;color:#3b2a00}
+html[data-style=ente] #search,html[data-style=ente] #aiIn{border:2px solid var(--line);border-radius:14px}
+@media (prefers-reduced-motion:reduce){.duck.hop{animation:none!important}}
+</style>
+<style>
+.pg img.bgimg{position:absolute;pointer-events:none;-webkit-user-drag:none}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:6px 16px 12px}
+.pt{display:flex;flex-direction:column;gap:6px}
+.pth{padding:0;min-height:0;aspect-ratio:1/1.414;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.pt.cur .pth{outline:3px solid var(--acc)}
+.pth img{width:100%;height:100%;object-fit:cover;display:block}
+.ptl{display:flex;gap:6px;font-size:14px;min-height:20px}.ptl span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptb{display:flex;flex-wrap:wrap;gap:2px}.ptb button{min-height:36px;min-width:36px;padding:0 8px;font-size:14px;border:1px solid var(--line)}
+#dock{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+#focus{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(68px + env(safe-area-inset-top));background:var(--acc);color:#fff;border-radius:14px;padding:10px 14px;font-weight:700;font-variant-numeric:tabular-nums;z-index:15;min-height:44px}
+body.focus #title{display:none}
+#meas{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 9px;font-size:15px;font-weight:700}
+#bak{display:flex;align-items:center;gap:10px;margin:10px 18px 0;padding:6px 8px 6px 14px;background:var(--acc2);border:1px solid var(--line);border-radius:12px;font-size:15px}
+#bak span{flex:1}
+.rev{padding:6px 18px 16px;text-align:center}
+.rev img{max-width:100%;max-height:48vh;background:#fff;border:1px solid var(--line);border-radius:8px}
+.rev .ans{white-space:pre-wrap;font-size:19px;padding:12px 0;min-height:56px}
+.rev .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.rev .row button{flex:1;border:1px solid var(--line);min-width:120px}
+.rev small{color:var(--mute);display:block;margin:6px 0}
+.cdl{display:flex;gap:8px;align-items:center;padding:0 18px}.cdl input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+</style>
 <div id="modal"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="fileImg" accept="image/*" class="hide">
 <input type="file" id="fileBak" accept=".json,application/json" class="hide">
+<input type="file" id="fileDoc" accept="application/pdf,image/*" class="hide">
 
 <script>
 {
@@ -167,6 +228,7 @@ const PW = 1000, PH = 1414, GAP = 28;               // Seite in Einheiten (A4-Ve
 const dpr = () => Math.min(window.devicePixelRatio || 1, 3);
 let toastT = 0;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2200); }
+const DUCK = '<svg viewBox="0 0 64 66" aria-hidden="true"><path d="M22 58h8l-4 6zM34 58h8l-4 6z" fill="#ff8a1f"/><ellipse cx="32" cy="37" rx="21" ry="22" fill="#ffd23f"/><ellipse cx="19" cy="42" rx="6.5" ry="10" fill="#f5b800" transform="rotate(-14 19 42)"/><circle cx="24" cy="31" r="2.7" fill="#2b2410"/><circle cx="40" cy="31" r="2.7" fill="#2b2410"/><path d="M26 37h12l-6 7z" fill="#ff8a1f"/></svg>';
 const IC = {
   pen: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/>',
   hl: '<path d="M6 15l7-7 4 4-7 7H6v-4z"/><path d="M4 21h9"/>',
@@ -177,6 +239,9 @@ const IC = {
   img: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4 3 2.5 3-2.5 3 3"/>',
   undo: '<path d="M9 7H4V2"/><path d="M4 7a9 9 0 1 1-1 6"/>', redo: '<path d="M15 7h5V2"/><path d="M20 7a9 9 0 1 0 1 6"/>',
   chat: '<path d="M4 5h16v11H9l-5 4V5z"/>',
+  swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+  clock: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 3h5"/>',
+  pages: '<rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
 };
@@ -188,8 +253,8 @@ const DB = {
   open() {
     return new Promise((res, rej) => {
       let r;
-      try { r = indexedDB.open('notizen', 2); } catch (e) { rej(e); return; }
-      r.onupgradeneeded = () => { const d = r.result; for (const s of ['folders', 'meta', 'notes', 'pages', 'blobs', 'kv']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); };
+      try { r = indexedDB.open('notizen', 3); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = () => { const d = r.result; for (const s of ['folders', 'meta', 'notes', 'pages', 'cards', 'blobs', 'kv']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); };
       r.onsuccess = () => { this.db = r.result; res(); };
       r.onerror = () => rej(r.error);
     });
@@ -209,7 +274,7 @@ const DB = {
   keys(s) { return this.tx(s, 'readonly', st => st.getAllKeys()); },
 };
 let MEM = false;                               // falls IndexedDB fehlt: nur im Arbeitsspeicher
-const memStore = { folders: new Map(), meta: new Map(), notes: new Map(), pages: new Map(), blobs: new Map(), kv: new Map() };
+const memStore = { folders: new Map(), meta: new Map(), notes: new Map(), pages: new Map(), cards: new Map(), blobs: new Map(), kv: new Map() };
 const S = {
   get: (s, k) => MEM ? Promise.resolve(memStore[s].get(k)) : DB.get(s, k),
   put: (s, v) => MEM ? (memStore[s].set(v.id, v), Promise.resolve()) : DB.put(s, v),
@@ -219,9 +284,9 @@ const S = {
 };
 
 // ================= Einstellungen =================
-let SET = { finger: false, pressure: true, smooth: 0.5, theme: 'auto', paper: 'lined', tool: 'pen', color: '#16181d', size: 1, colors: ['#16181d', '#1f6feb', '#d93f3f', '#1f9d55', '#ff9f1a'], hlColor: '#ffe14d' };
+let SET = { style: 'klar', finger: false, pressure: true, smooth: 0.5, theme: 'auto', paper: 'lined', tool: 'pen', color: '#16181d', size: 1, colors: ['#16181d', '#1f6feb', '#d93f3f', '#1f9d55', '#ff9f1a'], hlColor: '#ffe14d' };
 async function saveSet() { await S.put('kv', { id: 'settings', v: SET }); }
-function applyTheme() { document.documentElement.dataset.theme = SET.theme === 'auto' ? '' : SET.theme; }
+function applyTheme() { document.documentElement.dataset.theme = SET.theme === 'auto' ? '' : SET.theme; document.documentElement.dataset.style = SET.style || 'klar'; }
 
 // ================= Bibliothek =================
 let folders = [], metas = [], curFolder = 'all';
@@ -236,6 +301,7 @@ async function loadLib() {
   renderLib();
 }
 function renderLib() {
+  const dk = $('#side h1 .duck'); if (!dk) { const h = $('#side h1'); h.insertAdjacentHTML('afterbegin', '<span class="duck">' + DUCK + '</span>'); h.onclick = () => { const d = h.firstChild; d.classList.remove('hop'); void d.offsetWidth; d.classList.add('hop'); }; }
   const cnt = id => metas.filter(m => id === 'all' || m.folderId === id).length;
   $('#folders').innerHTML = [`<button class="fold ${curFolder === 'all' ? 'on' : ''}" data-f="all"><i style="background:var(--mute)"></i><span>Alle Notizen</span><span>${cnt('all')}</span></button>`]
     .concat(folders.map(f => `<button class="fold ${curFolder === f.id ? 'on' : ''}" data-f="${f.id}"><i style="background:${esc(f.color)}"></i><span>${esc(f.name)}</span><span>${cnt(f.id)}</span></button>`)).join('');
@@ -246,7 +312,8 @@ function renderLib() {
     .sort((a, b) => b.updated - a.updated);
   const fmt = t => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
   $('#grid').innerHTML = list.length ? list.map(m => `<button class="nb" data-n="${m.id}"><div class="th" style="background-image:url('${m.thumb || ''}')"></div><b>${esc(m.title)}</b><small>${esc((folders.find(x => x.id === m.folderId) || {}).name || '')} · ${fmt(m.updated)}</small></button>`).join('')
-    : `<div class="empty">${q ? 'Nichts gefunden.' : 'Noch keine Notizen hier. Tippe auf „Neue Notiz“.'}</div>`;
+    : `<div class="empty"><span class="duck big">${DUCK}</span>${q ? 'Nichts gefunden.' : 'Noch keine Notizen hier. Tippe auf „Neue Notiz“.'}</div>`;
+  if (typeof updateCards === 'function') { updateCards().catch(() => {}); updateBak().catch(() => {}); }
 }
 $('#folders').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { curFolder = b.dataset.f; renderLib(); } };
 $('#search').oninput = renderLib;
@@ -259,12 +326,22 @@ $('#addFolder').onclick = () => promptSheet('Neues Fach', '', async name => {
   if (!name) return; const f = { id: uid(), name, color: ['#1f6feb', '#d93f3f', '#1f9d55', '#8b5cf6', '#e8590c', '#0ea5a4'][folders.length % 6], order: folders.length };
   folders.push(f); await S.put('folders', f); curFolder = f.id; renderLib();
 });
-$('#newNote').onclick = async () => {
+$('#newNote').onclick = () => newNoteSheet();
+$('#importDoc').onclick = () => $('#fileDoc').click();
+function newNoteSheet() {
+  sheet(`<h3>Neue Notiz</h3><div class="chips">${Object.entries(PAPERS).map(([k, n]) => `<button data-a="n:${k}" class="${SET.paper === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <p class="note">Vokabeln: zwei Spalten. Mathe: Karo mit Rand. Wochenplan: sieben Tagesfelder.</p>
+  <button class="mi" data-a="imp">PDF oder Bild beschriften…</button>`, a => {
+    if (a && a.startsWith('n:')) { closeSheet(); SET.paper = a.slice(2); saveSet(); createNote(SET.paper); }
+    if (a === 'imp') { closeSheet(); $('#fileDoc').click(); }
+  });
+}
+async function createNote(ptype) {
   const fid = curFolder === 'all' ? (folders[0] || {}).id : curFolder;
   const pg = newPage();
-  const n = { id: uid(), folderId: fid, title: 'Notiz ' + new Date().toLocaleDateString('de-DE'), created: Date.now(), updated: Date.now(), paper: { type: SET.paper, color: 'white' }, pageIds: [pg.id], audio: [] };
+  const n = { id: uid(), folderId: fid, title: 'Notiz ' + new Date().toLocaleDateString('de-DE'), created: Date.now(), updated: Date.now(), paper: { type: ptype, color: 'white' }, pageIds: [pg.id], audio: [] };
   await S.put('pages', pg); await S.put('notes', n); await saveMeta(n, ''); openNote(n.id);
-};
+}
 function noteMenu(id) {
   const m = metas.find(x => x.id === id); if (!m) return;
   sheet(`<h3>${esc(m.title)}</h3><button class="mi" data-a="ren">Umbenennen</button><button class="mi" data-a="dup">Duplizieren</button>
@@ -279,7 +356,7 @@ function noteMenu(id) {
 
 // ================= Modale Blaetter =================
 let sheetCb = null;
-function sheet(html, cb) { $('#modal').innerHTML = `<div class="sheetx"><div role="dialog">${html}</div></div>`; sheetCb = cb; }
+function sheet(html, cb, wide) { $('#modal').innerHTML = `<div class="sheetx"><div role="dialog" class="${wide ? 'wide' : ''}">${html}</div></div>`; sheetCb = cb; }
 function closeSheet() { $('#modal').innerHTML = ''; sheetCb = null; }
 $('#modal').addEventListener('click', e => {
   if (e.target.classList.contains('sheetx')) { closeSheet(); return; }
@@ -296,7 +373,7 @@ let note = null, pageEls = [], W = 800, z = 1, tx = 0, ty = 0;
 function newPage() { return { id: uid(), strokes: [], texts: [], images: [] }; }
 async function saveMeta(n, txt) {
   const old = metas.find(x => x.id === n.id) || {};
-  const text = txt != null ? txt : n.pages ? n.pages.flatMap(p => p.texts.map(t => t.text)).join(' ').slice(0, 2000) : (old.text || '');
+  const text = txt != null ? txt : n.pages ? n.pages.flatMap(p => [p.title || '', p.ocr || '', ...p.texts.map(t => t.text)]).join(' ').slice(0, 8000) : (old.text || '');
   const m = { id: n.id, title: n.title, folderId: n.folderId, updated: n.updated, created: n.created, thumb: n.thumb || '', text, pages: n.pages ? n.pages.length : (n.pageIds || []).length };
   await S.put('meta', m);
   const i = metas.findIndex(x => x.id === m.id); if (i >= 0) metas[i] = m; else metas.push(m);
@@ -344,7 +421,8 @@ async function gcBlobs() {                            // Bilder/Aufnahmen loesch
   try {
     const used = new Set();
     for (const n of await S.all('notes')) (n.audio || []).forEach(a => used.add(a.id));
-    for (const p of await S.all('pages')) (p.images || []).forEach(m => used.add(m.blob));
+    for (const p of await S.all('pages')) { (p.images || []).forEach(m => used.add(m.blob)); if (p.bg) used.add(p.bg.blob); }
+    for (const c of await S.all('cards')) { used.add(c.front); if (c.backImg) used.add(c.backImg); }
     for (const k of await S.keys('blobs')) if (!used.has(k)) { await S.del('blobs', k); imgCache.delete(k); }
   } catch (e) {}
 }
@@ -409,7 +487,8 @@ function bboxOf(st) {
 }
 
 // ================= Seiten anzeigen =================
-const PAPERS = { blank: 'Blanko', lined: 'Liniert', grid: 'Kariert', dots: 'Punkte', cornell: 'Cornell' };
+const PAPERS = { blank: 'Blanko', lined: 'Liniert', grid: 'Kariert', dots: 'Punkte', cornell: 'Cornell', vocab: 'Vokabeln', math: 'Mathe', plan: 'Wochenplan' };
+const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const PCOL = { white: ['#ffffff', '#c9d3e3', '#e8a0a0'], night: ['#202226', '#3a3f48', '#7a4a4a'] };
 function paperCss(el, type, color, s) {
   const [bg, ln, red] = PCOL[color] || PCOL.white;
@@ -417,16 +496,25 @@ function paperCss(el, type, color, s) {
   el.style.backgroundColor = bg;
   el.style.backgroundImage = ''; el.style.backgroundSize = ''; el.style.backgroundPosition = '';
   el.querySelectorAll('.cor').forEach(c => c.remove());
-  if (type === 'lined' || type === 'cornell') {
+  if (type === 'lined' || type === 'cornell' || type === 'vocab') {
     el.style.backgroundImage = `linear-gradient(to bottom, transparent ${step - 1}px, ${ln} ${step - 1}px, ${ln} ${step}px)`;
     el.style.backgroundSize = `100% ${step}px`; el.style.backgroundPosition = `0 ${110 * s}px`;
-  } else if (type === 'grid') {
+  } else if (type === 'grid' || type === 'math') {
     el.style.backgroundImage = `linear-gradient(to right, ${ln} 1px, transparent 1px), linear-gradient(to bottom, ${ln} 1px, transparent 1px)`;
     el.style.backgroundSize = `${g}px ${g}px`;
   } else if (type === 'dots') {
     el.style.backgroundImage = `radial-gradient(circle, ${ln} ${Math.max(1, 1.6 * s)}px, transparent ${Math.max(1.4, 2 * s)}px)`;
     el.style.backgroundSize = `${g}px ${g}px`;
   }
+  if (type === 'plan') {
+    const bh = (PH - 150) / 7 * s;
+    el.style.backgroundImage = `linear-gradient(to bottom, transparent ${bh - 2}px, ${ln} ${bh - 2}px, ${ln} ${bh}px)`;
+    el.style.backgroundSize = `100% ${bh}px`; el.style.backgroundPosition = `0 ${110 * s}px`;
+    DAYS.forEach((d, i) => { const t = document.createElement('div'); t.className = 'cor'; t.textContent = d; t.style.cssText = `left:${22 * s}px;top:${(110 + i * (PH - 150) / 7 + 14) * s}px;font:600 ${30 * s}px system-ui;color:${red}`; el.appendChild(t); });
+    const v = document.createElement('div'); v.className = 'cor'; v.style.cssText = `left:${110 * s}px;top:${110 * s}px;width:2px;height:${(PH - 150) * s}px;background:${red}`; el.appendChild(v);
+  }
+  if (type === 'vocab') { const v = document.createElement('div'); v.className = 'cor'; v.style.cssText = `left:50%;top:${80 * s}px;width:2px;height:${(PH - 120) * s}px;background:${red}`; el.appendChild(v); }
+  if (type === 'math') { const v = document.createElement('div'); v.className = 'cor'; v.style.cssText = `left:${120 * s}px;top:0;width:1px;height:100%;background:${red}`; el.appendChild(v); }
   if (type === 'cornell') {
     const v = document.createElement('div'); v.className = 'cor'; v.style.cssText = `left:${290 * s}px;top:${110 * s}px;width:2px;height:${(PH - 380) * s}px;background:${red}`; el.appendChild(v);
     const h = document.createElement('div'); h.className = 'cor'; h.style.cssText = `left:0;right:0;top:${(PH - 270) * s}px;height:2px;background:${red}`; el.appendChild(h);
@@ -460,8 +548,13 @@ function addPageEl(i) {
 }
 function layoutPageObjects(i) {
   const el = pageEls[i], p = note.pages[i], s = W / PW;
-  el.querySelectorAll('img.pic,.txt').forEach(x => x.remove());
+  el.querySelectorAll('img.pic,img.bgimg,.txt').forEach(x => x.remove());
   const cv = el.querySelector('canvas.ink');
+  if (p.bg) {
+    const e = document.createElement('img'); e.className = 'bgimg', e.alt = ''; const k = Math.min(PW / p.bg.w, PH / p.bg.h), w = p.bg.w * k, h = p.bg.h * k;
+    e.style.cssText = `left:${(PW - w) / 2 * s}px;top:${(PH - h) / 2 * s}px;width:${w * s}px;height:${h * s}px`;
+    imgEl(p.bg.blob).then(x => { if (x) e.src = x.src; }); el.insertBefore(e, cv);
+  }
   for (const im of p.images) {
     const e = document.createElement('img'); e.className = 'pic'; e.dataset.id = im.id;
     e.style.cssText = `left:${im.x * s}px;top:${im.y * s}px;width:${im.w * s}px;height:${im.h * s}px`;
@@ -512,7 +605,7 @@ function renderVisible(force) {
 function updatePageInfo() {
   const s = W / PW, mid = (innerHeight / 2 - ty) / z;
   let cur = 0; for (let i = 0; i < pageEls.length; i++) if (pageTop(i) <= mid) cur = i;
-  $('#pageInfo').textContent = `Seite ${cur + 1} von ${pageEls.length}`;
+  $('#pageInfo').textContent = `Seite ${cur + 1} von ${pageEls.length}` + (note.pages[cur] && note.pages[cur].title ? ' · ' + note.pages[cur].title : '');
 }
 
 // ================= Ansicht: Verschieben + Zoomen =================
@@ -561,7 +654,7 @@ $('#tb').addEventListener('click', e => {
   if (b.dataset.u === 'undo') undo(); if (b.dataset.u === 'redo') redo();
   if (b.dataset.u === 'more') moreMenu(); if (b.dataset.u === 'mic') toggleRec(); if (b.dataset.u === 'ai') toggleAI();
 });
-const SHAPES = { line: 'Linie', arrow: 'Pfeil', rect: 'Rechteck', ellipse: 'Ellipse' };
+const SHAPES = { line: 'Linie', ruler: 'Lineal (15°-Schritte, cm)', arrow: 'Pfeil', rect: 'Rechteck', tri: 'Dreieck', circle: 'Kreis (Mittelpunkt + Radius)', ellipse: 'Ellipse' };
 function shapeMenu() { sheet(`<h3>Form</h3>${Object.entries(SHAPES).map(([k, n]) => `<button class="mi ${shapeKind === k ? 'on' : ''}" data-a="${k}">${n}</button>`).join('')}`, a => { if (SHAPES[a]) { shapeKind = a; closeSheet(); } }); }
 
 // ================= Verlauf (Rueckgaengig) =================
@@ -662,13 +755,16 @@ vp.addEventListener('pointermove', e => {
   if (!cur || cur.ptr !== e.pointerId) return;
   let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null; if (!evs || !evs.length) evs = [e];
   if (cur.kind === 'stroke') {
-    if (cur.straight) { const r = toPageIn(cur.i, e.clientX, e.clientY); const P = cur.pts; cur.pts = [P[0], P[1], P[2], r.x, r.y, P[2]]; }
+    if (cur.frozen) { /* Form eingerastet */ }
+    else if (cur.straight) { const r = toPageIn(cur.i, e.clientX, e.clientY); const P = cur.pts; cur.pts = [P[0], P[1], P[2], r.x, r.y, P[2]]; }
     else {
       for (const ev of (evs.length ? evs : [e])) addPoint(cur, ev);
       if (Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy) > 6) { cur.sx = e.clientX; cur.sy = e.clientY; cur.still = performance.now(); }
-      else if (performance.now() - cur.still > 600 && cur.pts.length > 12 && !cur.straight) {      // halten = gerade Linie
+      else if (performance.now() - cur.still > 600 && cur.pts.length > 12 && !cur.straight && !cur.frozen) {      // halten = gerade Linie
         const P = cur.pts, n = P.length; const len = Math.hypot(P[n - 3] - P[0], P[n - 2] - P[1]);
-        if (len > 25) { cur.straight = true; cur.pts = [P[0], P[1], P[2], P[n - 3], P[n - 2], P[2]]; cur.st.np = 1; if (navigator.vibrate) navigator.vibrate(8); }
+        const R = recognizeShape(P);
+        if (R) { cur.straight = cur.frozen = true; cur.pts = Array.from(shapePts(R.k, ...R.box)); cur.st.np = 1; if (navigator.vibrate) navigator.vibrate(8); }
+        else if (len > 25) { cur.straight = true; cur.pts = [P[0], P[1], P[2], P[n - 3], P[n - 2], P[2]]; cur.st.np = 1; if (navigator.vibrate) navigator.vibrate(8); }
       }
     }
     cur.st.pts = new Float32Array(cur.pts); reqDraw();
@@ -679,6 +775,10 @@ vp.addEventListener('pointermove', e => {
     const r = toPageIn(cur.i, e.clientX, e.clientY); cur.poly.push(r.x, r.y); reqDraw();
   } else if (cur.kind === 'shape') {
     const r = toPageIn(cur.i, e.clientX, e.clientY); cur.st.pts = shapePts(shapeKind, cur.x0, cur.y0, r.x, r.y); reqDraw();
+    if (shapeKind === 'ruler' || shapeKind === 'line' || shapeKind === 'circle') {
+      const L = Math.hypot(r.x - cur.x0, r.y - cur.y0) * 0.021, m = $('#meas'); m.textContent = (shapeKind === 'circle' ? 'Radius ' : '') + L.toFixed(1).replace('.', ',') + ' cm';
+      m.style.left = Math.min(innerWidth - 110, e.clientX + 16) + 'px'; m.style.top = Math.max(60, e.clientY - 44) + 'px'; m.classList.remove('hide');
+    }
   }
 });
 function endPtr(e) {
@@ -690,11 +790,11 @@ function endPtr(e) {
   if (!cur || cur.ptr !== e.pointerId) return;
   const c = cur; cur = null;
   if (c.kind === 'stroke') {
-    c.st.pts = new Float32Array(c.pts); delete c.st.bb;
+    c.st.pts = new Float32Array(c.pts); delete c.st.bb; if (rec) { c.st.rt = Date.now() - recT0; c.st.ra = recId; }
     note.pages[c.i].strokes.push(c.st); commitStroke(c.i, c.st); markDirty(c.i); maybeAddPage(c.i);
   } else if (c.kind === 'erase') { if (c.removed) { renderPage(c.i); markDirty(c.i); } else hist.pop(); }
   else if (c.kind === 'lasso') makeSel(c.i, c.poly);
-  else if (c.kind === 'shape') { const st = c.st; delete st.bb; note.pages[c.i].strokes.push(st); commitStroke(c.i, st); markDirty(c.i); }
+  else if (c.kind === 'shape') { $('#meas').classList.add('hide'); const st = c.st; delete st.bb; note.pages[c.i].strokes.push(st); commitStroke(c.i, st); markDirty(c.i); }
   reqDraw();
 }
 vp.addEventListener('pointerup', endPtr);
@@ -702,13 +802,37 @@ vp.addEventListener('pointercancel', endPtr);
 function cancelCur() { if (cur && (cur.kind === 'stroke' || cur.kind === 'shape' || cur.kind === 'erase')) { hist.pop(); if (cur.kind === 'erase') renderPage(cur.i); } cur = null; reqDraw(); }
 function maybeAddPage(i) { if (i === note.pages.length - 1) { const st = note.pages[i].strokes; const last = st[st.length - 1]; if (last && bboxOf(last)[3] > PH * 0.82) addPage(); } }
 
+// Haelt man den Stift am Ende still, wird eine geschlossene Kritzelform zur sauberen Form
+function recognizeShape(P) {
+  const n = P.length / 3; if (n < 14) return null;
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9, L = 0;
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1]; a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); if (i) L += Math.hypot(x - P[i * 3 - 3], y - P[i * 3 - 2]); }
+  const w = c - a, h = d - b, diag = Math.hypot(w, h); if (w < 30 || h < 30) return null;
+  if (Math.hypot(P[0] - P[n * 3 - 3], P[1] - P[n * 3 - 2]) > diag * 0.28 || L < diag * 1.6) return null;
+  const cx = (a + c) / 2, cy = (b + d) / 2; let m = 0, m2 = 0, edge = 0, tri = 0;
+  const near = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], r = Math.hypot((x - cx) / (w / 2), (y - cy) / (h / 2)); m += r; m2 += r * r;
+    if (Math.min(x - a, c - x) < w * 0.12 || Math.min(y - b, d - y) < h * 0.12) edge++;
+    if (Math.min(near(x, y, cx, b, c, d), near(x, y, c, d, a, d), near(x, y, a, d, cx, b)) < diag * 0.09) tri++;
+  }
+  m /= n; const sd = Math.sqrt(Math.max(0, m2 / n - m * m));
+  if (edge / n > 0.9) return { k: 'rect', box: [a, b, c, d] };
+  if (sd / m < 0.13 && Math.abs(m - 1) < 0.2) { if (Math.abs(w - h) < 0.18 * Math.max(w, h)) { const s2 = (w + h) / 2; return { k: 'ellipse', box: [cx - s2 / 2, cy - s2 / 2, cx + s2 / 2, cy + s2 / 2] }; } return { k: 'ellipse', box: [a, b, c, d] }; }
+  if (edge / n > 0.9) return { k: 'rect', box: [a, b, c, d] };
+  if (tri / n > 0.88) return { k: 'tri', box: [a, b, c, d] };
+  return null;
+}
 function shapePts(k, x0, y0, x1, y1) {
   const out = [];
+  if (k === 'ruler') { const a = Math.atan2(y1 - y0, x1 - x0), q = Math.PI / 12, sa = Math.round(a / q) * q, L = Math.hypot(x1 - x0, y1 - y0); x1 = x0 + L * Math.cos(sa); y1 = y0 + L * Math.sin(sa); k = 'line'; }
   const seg = (ax, ay, bx, by) => { const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, by - ay) / 6)); for (let i = 0; i <= n; i++) out.push(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, .5); };
   if (k === 'line') seg(x0, y0, x1, y1);
   if (k === 'arrow') { seg(x0, y0, x1, y1); const a = Math.atan2(y1 - y0, x1 - x0), L = Math.min(40, Math.hypot(x1 - x0, y1 - y0) * 0.35); const p1 = [x1 - L * Math.cos(a - 0.5), y1 - L * Math.sin(a - 0.5)], p2 = [x1 - L * Math.cos(a + 0.5), y1 - L * Math.sin(a + 0.5)]; out.push(NaN, NaN, NaN); seg(p1[0], p1[1], x1, y1); seg(x1, y1, p2[0], p2[1]); }
   if (k === 'rect') { seg(x0, y0, x1, y0); seg(x1, y0, x1, y1); seg(x1, y1, x0, y1); seg(x0, y1, x0, y0); }
   if (k === 'ellipse') { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2; for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2; out.push(cx + rx * Math.cos(a), cy + ry * Math.sin(a), .5); } }
+  if (k === 'tri') { seg((x0 + x1) / 2, y0, x1, y1); seg(x1, y1, x0, y1); seg(x0, y1, (x0 + x1) / 2, y0); }
+  if (k === 'circle') { const r = Math.hypot(x1 - x0, y1 - y0); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2; out.push(x0 + r * Math.cos(a), y0 + r * Math.sin(a), .5); } }
   // Pfeil: NaN trennt Teile -> als zwei Striche zeichnen ist hier unnoetig; NaN-Punkte entfernen
   return new Float32Array(out.filter(v => !Number.isNaN(v)));
 }
@@ -846,7 +970,7 @@ function showSelMenu() {
   if (!sel) return;
   const [a, b, c, d] = sel.box, M = sel.m, [sx, sy] = pageToScreen(sel.page, ((a + c) / 2) * M[0] + M[1], b * M[0] + M[2]);
   const m = $('#selMenu'); m.classList.remove('hide');
-  m.innerHTML = `<button data-sm="del">Löschen</button><button data-sm="dup">Duplizieren</button><button data-sm="copy">Kopieren</button>`;
+  m.innerHTML = `<button data-sm="del">Löschen</button><button data-sm="dup">Duplizieren</button><button data-sm="copy">Kopieren</button><button data-sm="card">Karte</button>${sel.strokes.some(x => x.ra) ? '<button data-sm="tone">▶ Ton</button>' : ''}`;
   m.style.left = Math.max(10, Math.min(innerWidth - 300, sx - 140)) + 'px'; m.style.top = Math.max(70, sy - 60) + 'px';
 }
 function hideSelMenu() { $('#selMenu').classList.add('hide'); }
@@ -855,6 +979,8 @@ $('#selMenu').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !sel) return;
   const p = note.pages[sel.page];
   if (b.dataset.sm === 'del') { applySel(); pushHist(sel.page); p.strokes = p.strokes.filter(st => !sel.ids.has(st.id)); p.texts = p.texts.filter(t => !sel.texts.includes(t.id)); p.images = p.images.filter(m => !sel.imgs.includes(m.id)); const i = sel.page; sel = null; hideSelMenu(); layoutPageObjects(i); renderPage(i); markDirty(i); reqDraw(); }
+  if (b.dataset.sm === 'tone') { const st = sel.strokes.find(x => x.ra); if (st) playMark(st.ra, st.rt); return; }
+  if (b.dataset.sm === 'card') { makeCard(); return; }
   if (b.dataset.sm === 'dup' || b.dataset.sm === 'copy') {
     applySel();
     clip = { strokes: p.strokes.filter(st => sel.ids.has(st.id)), texts: p.texts.filter(t => sel.texts.includes(t.id)), images: p.images.filter(m => sel.imgs.includes(m.id)) };
@@ -936,15 +1062,17 @@ function moreMenu() {
   const pt = note.paper.type, pc = note.paper.color;
   sheet(`<h3>Papier</h3><div class="chips">${Object.entries(PAPERS).map(([k, n]) => `<button data-a="p:${k}" class="${pt === k ? 'on' : ''}">${n}</button>`).join('')}</div>
   <div class="chips"><button data-a="c:white" class="${pc === 'white' ? 'on' : ''}">Weiß</button><button data-a="c:night" class="${pc === 'night' ? 'on' : ''}">Dunkel</button></div>
-  <h3>Seiten</h3><button class="mi" data-a="addp">Seite danach einfügen</button><button class="mi" data-a="dupp">Seite duplizieren</button>${clip ? '<button class="mi" data-a="paste">Kopiertes einfügen</button>' : ''}<button class="mi red" data-a="delp">Diese Seite löschen</button>
+  <h3>Seiten</h3><button class="mi" data-a="pgs">Seitenübersicht und Namen</button><button class="mi" data-a="doc">PDF oder Bild anhängen…</button><button class="mi" data-a="addp">Seite danach einfügen</button><button class="mi" data-a="dupp">Seite duplizieren</button>${clip ? '<button class="mi" data-a="paste">Kopiertes einfügen</button>' : ''}<button class="mi red" data-a="delp">Diese Seite löschen</button>
   <h3>Aufnahmen</h3><div id="audList"><p class="note">Lädt…</p></div>
   <h3>Exportieren</h3><button class="mi" data-a="pdf">Als PDF teilen</button><button class="mi" data-a="png">Seite als Bild teilen</button>`, async a => {
     if (!a) return;
     if (a.startsWith('p:')) { note.paper.type = a.slice(2); SET.paper = note.paper.type; saveSet(); layout(); markDirty(); moreMenu(); }
     if (a.startsWith('c:')) { note.paper.color = a.slice(2); layout(); markDirty(); moreMenu(); }
     const ci = curPageIndex();
+    if (a === 'pgs') { closeSheet(); pagesSheet(); }
+    if (a === 'doc') { closeSheet(); $('#fileDoc').click(); }
     if (a === 'addp') { closeSheet(); addPage(ci + 1); }
-    if (a === 'dupp') { closeSheet(); const src = note.pages[ci]; note.pages.splice(ci + 1, 0, { id: uid(), strokes: src.strokes.map(s => ({ ...s, id: uid() })), texts: src.texts.map(t => ({ ...t, id: uid() })), images: src.images.map(m => ({ ...m, id: uid() })) }); buildPages(); layout(); markDirty(ci + 1); }
+    if (a === 'dupp') { closeSheet(); const src = note.pages[ci]; note.pages.splice(ci + 1, 0, { id: uid(), strokes: src.strokes.map(s => ({ ...s, id: uid() })), texts: src.texts.map(t => ({ ...t, id: uid() })), images: src.images.map(m => ({ ...m, id: uid() })), bg: src.bg, title: src.title }); buildPages(); layout(); markDirty(ci + 1); }
     if (a === 'paste') { closeSheet(); pasteClip(ci, 0); }
     if (a === 'delp') confirmSheet('Seite ' + (ci + 1) + ' löschen?', 'Löschen', () => { deadPages.add(note.pages[ci].id); if (note.pages.length === 1) { note.pages[0] = newPage(); markDirty(0); } else { note.pages.splice(ci, 1); markDirty(); } hist = []; fut = []; buildPages(); layout(); saveNote().then(gcBlobs); });
     if (a === 'pdf') { closeSheet(); exportPdf(); }
@@ -962,7 +1090,7 @@ async function renderAudioList() {
 }
 
 // ================= Audio-Aufnahme =================
-let rec = null, recChunks = [], recT0 = 0, recTimer = 0;
+let rec = null, recChunks = [], recT0 = 0, recTimer = 0, recId = '';
 async function toggleRec() {
   if (rec) { rec.stop(); return; }
   try {
@@ -973,12 +1101,12 @@ async function toggleRec() {
     rec.onstop = async () => {
       stream.getTracks().forEach(t => t.stop()); clearInterval(recTimer); $('#rec').classList.add('hide');
       const blob = new Blob(recChunks, { type: rec.mimeType || type || 'audio/mp4' }); rec = null;
-      const id = uid(); await S.put('blobs', { id, blob });
+      const id = recId; await S.put('blobs', { id, blob });
       const sec = Math.round((Date.now() - recT0) / 1000);
       note.audio.push({ id, name: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') });
       markDirty(); toast('Aufnahme gespeichert. Zu finden unter „Mehr“.');
     };
-    rec.start(1000); recT0 = Date.now(); $('#rec').classList.remove('hide');
+    recId = uid(); rec.start(1000); recT0 = Date.now(); $('#rec').classList.remove('hide');
     recTimer = setInterval(() => { const s = Math.round((Date.now() - recT0) / 1000); $('#recT').textContent = 'Aufnahme ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 500);
   } catch (e) { toast('Kein Mikrofon-Zugriff. In der installierten App erlauben.'); rec = null; }
 }
@@ -991,12 +1119,20 @@ async function rasterPage(i, wpx, n = note) {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
   ctx.setTransform(k, 0, 0, k, 0, 0); ctx.strokeStyle = ln; ctx.fillStyle = ln; ctx.lineWidth = 1.2;
   const t = n.paper.type;
-  if (t === 'lined' || t === 'cornell') { for (let y = 110 + 34; y < PH; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); } }
-  if (t === 'grid') { for (let x = 0; x < PW; x += 23.8) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, PH); ctx.stroke(); } for (let y = 0; y < PH; y += 23.8) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); } }
+  if (t === 'lined' || t === 'cornell' || t === 'vocab') { for (let y = 110 + 34; y < PH; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); } }
+  if (t === 'grid' || t === 'math') { for (let x = 0; x < PW; x += 23.8) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, PH); ctx.stroke(); } for (let y = 0; y < PH; y += 23.8) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); } }
   if (t === 'dots') for (let x = 11.9; x < PW; x += 23.8) for (let y = 11.9; y < PH; y += 23.8) { ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); }
   ctx.strokeStyle = red; ctx.lineWidth = 2;
   if (t === 'cornell') { ctx.beginPath(); ctx.moveTo(290, 110); ctx.lineTo(290, PH - 270); ctx.moveTo(0, PH - 270); ctx.lineTo(PW, PH - 270); ctx.stroke(); }
-  if (t === 'lined') { ctx.beginPath(); ctx.moveTo(120, 0); ctx.lineTo(120, PH); ctx.stroke(); }
+  if (t === 'lined' || t === 'math') { ctx.beginPath(); ctx.moveTo(120, 0); ctx.lineTo(120, PH); ctx.stroke(); }
+  if (t === 'vocab') { ctx.beginPath(); ctx.moveTo(PW / 2, 80); ctx.lineTo(PW / 2, PH - 40); ctx.stroke(); }
+  if (t === 'plan') {
+    const bh = (PH - 150) / 7; ctx.strokeStyle = ln; ctx.lineWidth = 1.5;
+    for (let i = 0; i <= 7; i++) { ctx.beginPath(); ctx.moveTo(0, 110 + i * bh); ctx.lineTo(PW, 110 + i * bh); ctx.stroke(); }
+    ctx.strokeStyle = red; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(110, 110); ctx.lineTo(110, PH - 40); ctx.stroke();
+    ctx.fillStyle = red; ctx.font = '600 30px system-ui'; ctx.textBaseline = 'top'; DAYS.forEach((d, i) => ctx.fillText(d, 22, 110 + i * bh + 14));
+  }
+  if (p.bg) { const im = await imgEl(p.bg.blob); if (im) { const kk = Math.min(PW / p.bg.w, PH / p.bg.h); ctx.drawImage(im, (PW - p.bg.w * kk) / 2, (PH - p.bg.h * kk) / 2, p.bg.w * kk, p.bg.h * kk); } }
   for (const m of p.images) { const im = await imgEl(m.blob); if (im) ctx.drawImage(im, m.x, m.y, m.w, m.h); }
   for (const st of p.strokes) if (st.tool === 'hl') drawStroke(ctx, st);
   for (const st of p.strokes) if (st.tool !== 'hl') drawStroke(ctx, st);
@@ -1047,6 +1183,94 @@ async function exportPdf() {
   shareFile(new Blob(chunks, { type: 'application/pdf' }), safeName(note.title) + '.pdf');
 }
 
+// ================= Ton-Markierungen =================
+let markAud = null;
+async function playMark(id, t) {
+  const r = await S.get('blobs', id); if (!r) { toast('Aufnahme nicht mehr vorhanden.'); return; }
+  if (markAud) markAud.pause();
+  const a = markAud = new Audio(URL.createObjectURL(r.blob)), go = () => { try { a.currentTime = Math.max(0, t / 1000 - 1.5); } catch (e) {} a.play().then(() => toast('Ton läuft ab dieser Stelle.')).catch(() => toast('Abspielen nicht möglich.')); };
+  a.addEventListener('loadedmetadata', go, { once: true }); a.load();
+}
+
+// ================= Karteikarten (Leitner) =================
+const LEIT = [0, 1, 3, 7, 14, 30];
+async function makeCard() {
+  const i = sel.page; applySel(); const p = note.pages[i];
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (const st of p.strokes) if (sel.ids.has(st.id)) { const bb = bboxOf(st); a = Math.min(a, bb[0]); b = Math.min(b, bb[1]); c = Math.max(c, bb[2]); d = Math.max(d, bb[3]); }
+  for (const t of p.texts) if (sel.texts.includes(t.id)) { a = Math.min(a, t.x); b = Math.min(b, t.y); c = Math.max(c, t.x + t.w); d = Math.max(d, t.y + t.size * 2); }
+  for (const m of p.images) if (sel.imgs.includes(m.id)) { a = Math.min(a, m.x); b = Math.min(b, m.y); c = Math.max(c, m.x + m.w); d = Math.max(d, m.y + m.h); }
+  if (a > c) return; const pad = 24; a = Math.max(0, a - pad); b = Math.max(0, b - pad); c = Math.min(PW, c + pad); d = Math.min(PH, d + pad);
+  await saveNote(); const full = await rasterPage(i, 1500), k = 1500 / PW, cv = document.createElement('canvas');
+  cv.width = Math.max(10, Math.round((c - a) * k)); cv.height = Math.max(10, Math.round((d - b) * k));
+  cv.getContext('2d').drawImage(full, a * k, b * k, cv.width, cv.height, 0, 0, cv.width, cv.height);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.88)), front = uid(); await S.put('blobs', { id: front, blob });
+  promptSheet('Rückseite: Antwort zur Karte', '', async t => {
+    await S.put('cards', { id: uid(), noteId: note.id, front, back: t || '', lvl: 0, due: Date.now(), created: Date.now() });
+    toast('Karte gespeichert.'); updateCards();
+  });
+}
+async function updateCards() {
+  const cs = await S.all('cards'), due = cs.filter(c => c.due <= Date.now()).length;
+  const e = $('#cardCount'); if (e) e.textContent = cs.length ? (due ? due + ' fällig' : cs.length) : '';
+}
+async function reviewSheet() {
+  const all = await S.all('cards'), due = all.filter(c => c.due <= Date.now()).sort((x, y) => x.due - y.due);
+  if (!all.length) { sheet('<h3>Karteikarten</h3><p class="note" style="color:var(--ink);padding-top:6px">Noch keine Karten. Markiere in einer Notiz etwas mit dem Lasso und tippe auf „Karte“.</p>'); return; }
+  if (!due.length) { const nx = Math.min(...all.map(c => c.due)); sheet(`<h3>Karteikarten</h3><p class="note" style="color:var(--ink);padding-top:6px">Alles gelernt. ${all.length} Karte(n), die nächste ist ${new Date(nx).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'short' })} dran.</p>`); return; }
+  const c = due[0], r = await S.get('blobs', c.front); if (!r) { await S.del('cards', c.id); reviewSheet(); return; }
+  const url = URL.createObjectURL(r.blob);
+  const draw = shown => sheet(`<h3>Karte · ${due.length} fällig</h3><div class="rev"><img src="${url}" alt="Vorderseite"><div class="ans">${shown ? esc(c.back || '(keine Antwort eingetragen)') : ''}</div>${shown ? '<div class="row"><button data-a="no">Nochmal</button><button data-a="yes">Gewusst</button></div>' : '<div class="row"><button data-a="show">Antwort zeigen</button></div>'}<small>Stufe ${c.lvl + 1} von 6 · <button data-a="del" style="min-height:0;padding:2px 6px">Karte löschen</button></small></div>`, async a => {
+    if (a === 'show') draw(true);
+    if (a === 'yes' || a === 'no') { c.lvl = a === 'yes' ? Math.min(5, c.lvl + 1) : 0; c.due = Date.now() + (a === 'yes' ? LEIT[c.lvl] * 864e5 : 5 * 60e3); await S.put('cards', c); updateCards(); reviewSheet(); }
+    if (a === 'del') { await S.del('cards', c.id); updateCards(); reviewSheet(); }
+  }, true);
+  draw(false);
+}
+$('#openCards').onclick = reviewSheet;
+
+// ================= Fokus-Timer =================
+let focusEnd = 0, focusTick = 0, focusMin = 0, wake = null;
+async function focusStats() { const r = await S.get('kv', 'stats'); return (r && r.v) || {}; }
+async function addFocus(min) { if (min < 1) return; const st = await focusStats(), d = new Date().toISOString().slice(0, 10); st[d] = (st[d] || 0) + min; await S.put('kv', { id: 'stats', v: st }); }
+async function focusSheet() {
+  if (focusEnd) { confirmSheet('Fokus-Timer beenden?', 'Beenden', () => { closeSheet(); stopFocus(false); }); return; }
+  const st = await focusStats(), today = st[new Date().toISOString().slice(0, 10)] || 0; let week = 0;
+  for (let i = 0; i < 7; i++) week += st[new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)] || 0;
+  sheet(`<h3>Fokus-Timer</h3><div class="chips">${[10, 25, 45].map(m => `<button data-a="f:${m}">${m} Min</button>`).join('')}</div><div class="cdl"><input id="fMin" type="number" min="1" max="180" inputmode="numeric" placeholder="Eigene Minuten"><button data-a="fgo" style="border:1px solid var(--line)">Start</button></div><p class="note">Heute ${today} Min · letzte 7 Tage ${week} Min. Die Titelleiste wird ausgeblendet, damit nichts ablenkt.</p>`, a => {
+    if (!a) return; let m = 0; if (a.startsWith('f:')) m = +a.slice(2); if (a === 'fgo') m = Math.round(+($('#fMin').value || 0));
+    if (m >= 1 && m <= 180) { closeSheet(); startFocus(m); }
+  });
+}
+function startFocus(m) {
+  focusMin = m; focusEnd = Date.now() + m * 60000; document.body.classList.add('focus'); const f = $('#focus'); f.classList.remove('hide');
+  clearInterval(focusTick); focusTick = setInterval(tickFocus, 500); tickFocus();
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => wake = w).catch(() => {}); } catch (e) {}
+  toast('Fokus: ' + m + ' Minuten. Viel Erfolg!');
+}
+function tickFocus() { const left = focusEnd - Date.now(); if (left <= 0) { stopFocus(true); return; } const s = Math.ceil(left / 1000); $('#focus').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function stopFocus(done) {
+  clearInterval(focusTick); const spent = Math.min(focusMin, Math.round((Date.now() - (focusEnd - focusMin * 60000)) / 60000)); focusEnd = 0;
+  document.body.classList.remove('focus'); $('#focus').classList.add('hide'); try { wake && wake.release(); } catch (e) {} wake = null;
+  addFocus(done ? focusMin : spent);
+  if (done) {
+    toast('Fokus geschafft: ' + focusMin + ' Minuten!'); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [0, .28, .56].forEach((t, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = [660, 880, 1100][i]; g.gain.setValueAtTime(.2, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + .25); o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .26); }); } catch (e) {}
+  }
+}
+$('#focus').onclick = focusSheet;
+
+// ================= Wochen-Sicherung erinnern =================
+async function updateBak() {
+  const el = $('#bak'); if (!el) return; const now = Date.now();
+  const lb = ((await S.get('kv', 'lastBackup')) || {}).v, sn = ((await S.get('kv', 'bakSnooze')) || {}).v || 0;
+  if (!lb) { await S.put('kv', { id: 'lastBackup', v: now }); el.classList.add('hide'); return; }
+  if (!metas.length || now - lb < 7 * 864e5 || now - sn < 2 * 864e5) { el.classList.add('hide'); return; }
+  const days = Math.floor((now - lb) / 864e5);
+  el.innerHTML = `<span>Letzte Sicherung vor ${days} Tagen.</span><button data-b="go">Jetzt sichern</button><button data-b="later" aria-label="Später erinnern">✕</button>`; el.classList.remove('hide');
+}
+$('#bak').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b === 'go') backup(); else { await S.put('kv', { id: 'bakSnooze', v: Date.now() }); updateBak(); } });
+
 // ================= Einstellungen + Sicherung =================
 $('#openSettings').onclick = settingsSheet;
 async function settingsSheet() {
@@ -1056,13 +1280,15 @@ async function settingsSheet() {
   <label class="mi">Mit dem Finger zeichnen<input type="checkbox" data-k="finger" ${SET.finger ? 'checked' : ''}></label>
   <label class="mi">Druckempfindlich<input type="checkbox" data-k="pressure" ${SET.pressure ? 'checked' : ''}></label>
   <h3>Glättung</h3><div class="chips">${[[0.2, 'Wenig'], [0.5, 'Normal'], [0.8, 'Stark']].map(([v, n]) => `<button data-a="sm:${v}" class="${SET.smooth === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-  <h3>Design</h3><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, n]) => `<button data-a="th:${v}" class="${SET.theme === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h3>Stil</h3><div class="chips">${[['klar', 'Standard'], ['glas', 'Glas'], ['ente', 'Ente']].map(([v, n]) => `<button data-a="st:${v}" class="${(SET.style || 'klar') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h3>Hell oder dunkel</h3><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, n]) => `<button data-a="th:${v}" class="${SET.theme === v ? 'on' : ''}">${n}</button>`).join('')}</div>
   <h3>KI-Chat</h3><button class="mi" data-a="aik">Schlüssel ${aiKey ? 'ändern oder entfernen' : 'eintragen'}</button>
   <h3>Speicher</h3><p class="note">${MEM ? 'Achtung: Dieser Browser erlaubt kein dauerhaftes Speichern. Nutze die installierte App.' : 'Alles bleibt auf diesem Gerät.'} ${est}${pers ? ', dauerhaft geschützt.' : ''}</p>
   <button class="mi" data-a="bak">Sicherung aller Notizen erstellen</button><button class="mi" data-a="imp">Sicherung einspielen</button>
   <p class="note">Gesten: zwei Finger tippen = rückgängig, drei Finger = wiederholen. Beim Schreiben kurz halten = gerade Linie.</p>`, a => {
     if (!a) return;
     if (a.startsWith('sm:')) { SET.smooth = +a.slice(3); saveSet(); settingsSheet(); }
+    if (a.startsWith('st:')) { SET.style = a.slice(3); saveSet(); applyTheme(); settingsSheet(); }
     if (a.startsWith('th:')) { SET.theme = a.slice(3); saveSet(); applyTheme(); settingsSheet(); }
     if (a === 'aik') { closeSheet(); aiEditKey = true; if (note) openAI(); else toast('Öffne eine Notiz und tippe auf die Sprechblase.'); }
     if (a === 'bak') { closeSheet(); backup(); }
@@ -1078,7 +1304,9 @@ async function backup() {
   for (const r of recs) notes.push(await loadNote(r.id));
   const out = { app: 'notizen', v: 2, date: Date.now(), folders, notes: notes.map(n => ({ ...n, pageIds: undefined, pages: n.pages.map(p => ({ ...p, strokes: p.strokes.map(s => ({ ...s, pts: Array.from(s.pts, v => Math.round(v * 10) / 10), bb: undefined })) })) })), blobs: [] };
   for (const b of blobs) out.blobs.push({ id: b.id, type: b.blob.type, data: await b64(b.blob) });
+  out.cards = await S.all('cards');
   shareFile(new Blob([JSON.stringify(out)], { type: 'application/json' }), 'Notizen-Sicherung-' + new Date().toISOString().slice(0, 10) + '.json');
+  await S.put('kv', { id: 'lastBackup', v: Date.now() }); updateBak();
 }
 $('#fileBak').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1087,6 +1315,7 @@ $('#fileBak').addEventListener('change', async e => {
     for (const fo of d.folders) if (!folders.find(x => x.id === fo.id)) { folders.push(fo); await S.put('folders', fo); }
     for (const b of d.blobs) { const bin = atob(b.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); await S.put('blobs', { id: b.id, blob: new Blob([u], { type: b.type }) }); }
     for (const n of d.notes) { n.pages.forEach(p => p.strokes.forEach(s => s.pts = new Float32Array(s.pts))); for (const p of n.pages) await S.put('pages', p); await S.put('notes', noteRecord(n)); await saveMeta(n); }
+    for (const c of d.cards || []) await S.put('cards', c);
     renderLib(); toast(d.notes.length + ' Notizen eingespielt.');
   } catch (err) { toast('Sicherung ungültig: ' + err.message); }
 });
@@ -1197,6 +1426,75 @@ $('#aiSetup').addEventListener('click', async e => {
   if (e.target.id === 'aiKeySave') { const v = $('#aiKeyIn').value.trim(); if (!v) return; aiKey = v; aiEditKey = false; await S.put('kv', { id: 'aikey', v }); aiRender(); toast('Schlüssel gespeichert'); }
   if (e.target.id === 'aiKeyDel') { aiKey = ''; aiEditKey = false; await S.del('kv', 'aikey'); aiRender(); toast('Schlüssel entfernt'); }
 });
+
+// ================= PDF und Bilder als Seiten =================
+async function readDoc(file) {
+  const out = [];
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    toast('PDF wird geöffnet…');
+    const pdfjs = await import('./vendor/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', location.href).href;
+    const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise, N = Math.min(doc.numPages, 80);
+    for (let i = 1; i <= N; i++) {
+      toast(`Seite ${i} von ${N}…`);
+      const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(2.5, 1500 / v0.width) });
+      const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82)), id = uid(); await S.put('blobs', { id, blob });
+      let ocr = ''; try { ocr = (await pg.getTextContent()).items.map(x => x.str).join(' ').slice(0, 1500); } catch (e) {}
+      out.push({ bg: { blob: id, w: c.width, h: c.height }, ocr }); pg.cleanup(); c.width = c.height = 1;
+    }
+    if (doc.numPages > N) toast('Die ersten 80 Seiten wurden geladen.');
+  } else {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)), id = uid(); await S.put('blobs', { id, blob });
+    out.push({ bg: { blob: id, w: c.width, h: c.height }, ocr: '' });
+  }
+  return out.map(o => ({ ...newPage(), ...o }));
+}
+$('#fileDoc').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const pgs = await readDoc(f);
+    if (note) {                                           // an offene Notiz anhaengen
+      for (const p of pgs) { note.pages.push(p); dirtyPages.add(p.id); }
+      buildPages(); layout(); markDirty(); toast(pgs.length + ' Seite(n) angehängt.');
+    } else {
+      const fid = curFolder === 'all' ? (folders[0] || {}).id : curFolder;
+      const n = { id: uid(), folderId: fid, title: f.name.replace(/\.[^.]+$/, '').slice(0, 60) || 'Import', created: Date.now(), updated: Date.now(), paper: { type: 'blank', color: 'white' }, pageIds: pgs.map(p => p.id), audio: [] };
+      for (const p of pgs) await S.put('pages', p);
+      await S.put('notes', n); await saveMeta(n, pgs.map(p => p.ocr).join(' ').slice(0, 8000)); openNote(n.id);
+    }
+  } catch (err) { toast('Datei konnte nicht geöffnet werden: ' + (err.message || err)); }
+});
+
+// ================= Seitenuebersicht, Namen, Reihenfolge =================
+async function pagesSheet() {
+  clearSel(); endTextEdit(); await saveNote();
+  const N = note.pages.length, ci = curPageIndex();
+  sheet(`<h3>Seiten</h3><div class="pgrid">${note.pages.map((p, i) => `<div class="pt ${i === ci ? 'cur' : ''}"><button class="pth" data-a="go:${i}" aria-label="Seite ${i + 1} öffnen"><img alt="" data-th="${i}"></button><div class="ptl"><b>${i + 1}</b><span>${esc(p.title || '')}</span></div><div class="ptb"><button data-a="up:${i}" aria-label="Nach vorne">←</button><button data-a="dn:${i}" aria-label="Nach hinten">→</button><button data-a="nm:${i}">Name</button><button data-a="cp:${i}">Kopie</button><button data-a="rm:${i}" aria-label="Löschen">✕</button></div></div>`).join('')}</div>
+  <button class="mi" data-a="add">Leere Seite am Ende</button><button class="mi" data-a="doc">PDF oder Bild anhängen…</button>`, a => {
+    if (!a) return; const [k, v] = a.split(':'), i = +v;
+    if (k === 'go') { closeSheet(); ty = -pageTop(i) * z + 70; clampView(); applyView(); renderVisible(true); }
+    if ((k === 'up' && i > 0) || (k === 'dn' && i < note.pages.length - 1)) { const j = k === 'up' ? i - 1 : i + 1;[note.pages[i], note.pages[j]] = [note.pages[j], note.pages[i]]; markDirty(); buildPages(); layout(); pagesSheet(); }
+    if (k === 'nm') { const pg = note.pages[i]; promptSheet('Seitenname', pg.title || '', t => { pg.title = t; markDirty(i); updatePageInfo(); pagesSheet(); }); }
+    if (k === 'cp') { const src = note.pages[i]; const c = { ...src, id: uid(), strokes: src.strokes.map(x => ({ ...x, id: uid() })), texts: src.texts.map(x => ({ ...x, id: uid() })), images: src.images.map(x => ({ ...x, id: uid() })) }; note.pages.splice(i + 1, 0, c); dirtyPages.add(c.id); markDirty(); buildPages(); layout(); pagesSheet(); }
+    if (k === 'rm') confirmSheet('Seite ' + (i + 1) + ' löschen?', 'Löschen', () => { deadPages.add(note.pages[i].id); if (note.pages.length === 1) { note.pages[0] = newPage(); markDirty(0); } else { note.pages.splice(i, 1); markDirty(); } hist = []; fut = []; buildPages(); layout(); saveNote().then(gcBlobs); pagesSheet(); });
+    if (k === 'add') { addPage(); pagesSheet(); }
+    if (k === 'doc') { closeSheet(); $('#fileDoc').click(); }
+  }, true);
+  for (let i = 0; i < N; i++) { const im = $(`#modal img[data-th="${i}"]`); if (!im) return; const c = await rasterPage(i, 180); im.src = c.toDataURL('image/jpeg', 0.6); }
+}
+let lastDraw = 'pen';
+$('#dock').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.d === 'pages') pagesSheet();
+  if (b.dataset.d === 'focus') focusSheet();
+  if (b.dataset.d === 'swap') { clearSel(); endTextEdit(); if (SET.tool === 'er') SET.tool = lastDraw; else { lastDraw = SET.tool; SET.tool = 'er'; } saveSet(); renderTb(); updateTextPointer(); toast(SET.tool === 'er' ? 'Radierer' : 'Stift zurück'); }
+});
+$('#dock').querySelector('[data-d=swap]').innerHTML = icon('swap'); $('#dock').querySelector('[data-d=focus]').innerHTML = icon('clock'); $('#dock').querySelector('[data-d=pages]').innerHTML = icon('pages');
 
 // ================= Start =================
 (async () => {
