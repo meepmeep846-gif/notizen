@@ -534,17 +534,20 @@ async function saveMeta(n, txt) {
 // Jede Seite liegt einzeln im Speicher: gespeichert wird nur, was sich geaendert hat.
 let saveTimer = 0, dirtyNote = false, chain = Promise.resolve();
 const dirtyPages = new Set(), deadPages = new Set();
+let thumbT = 0, thumbPending = false, forceThumb = false, saveFirst = 0;
+function saveTick() { if (penBusy(1500) && Date.now() - saveFirst < 20000) { saveTimer = setTimeout(saveTick, 700); return; } saveFirst = 0; saveNote(); }      // beim Schreiben nicht speichern (Ruckler)
 function markDirty(i) {
   if (!note) return; note.updated = Date.now(); dirtyNote = true;
   if (i != null && note.pages[i]) dirtyPages.add(note.pages[i].id);
-  clearTimeout(saveTimer); saveTimer = setTimeout(saveNote, 400);
+  clearTimeout(saveTimer); if (!saveFirst) saveFirst = Date.now(); saveTimer = setTimeout(saveTick, 500);
 }
 function noteRecord(n) { const { pages, ...r } = n; r.pageIds = pages.map(p => p.id); return r; }
 async function doSave() {
   const n = note; if (!n || (!dirtyNote && !dirtyPages.size && !deadPages.size)) return;
   const pids = [...dirtyPages], dead = [...deadPages]; dirtyPages.clear(); deadPages.clear(); dirtyNote = false;
   try {
-    if (!n.thumb || pids.includes(n.pages[0].id) || dead.length) n.thumb = await makeThumb(n);
+    const t0 = pids.includes(n.pages[0].id);
+    if (!n.thumb || dead.length || ((t0 || thumbPending) && (forceThumb || Date.now() - thumbT > 15000))) { n.thumb = await makeThumb(n); thumbT = Date.now(); thumbPending = false; forceThumb = false; } else if (t0) thumbPending = true;
     for (const id of pids) { const p = n.pages.find(x => x.id === id); if (p) await S.put('pages', p); }
     for (const id of dead) await S.del('pages', id);
     await S.put('notes', noteRecord(n)); await saveMeta(n);
@@ -792,7 +795,7 @@ function detSchedule(ms) { clearTimeout(detT); detT = setTimeout(renderDet, ms =
 function renderDet() {
   if (!detOk()) return;
   { const t = performance.now(); for (const [id, p] of [...ptrs]) if (t - (p.lt || p.t0) > (p.t === 'touch' ? 20000 : 6000) && !(cur && cur.ptr === id)) ptrs.delete(id); }   // verwaiste Eintraege
-  if (gesture || mom || cur || ptrs.size) { detSchedule(200); return; }
+  if (gesture || mom || cur || ptrs.size || penBusy(700)) { detSchedule(200); return; }
   const d = dpr(), s = W / PW, ph = PH * s * z, ntx = Math.round(tx * d) / d, nty = Math.round(ty * d) / d;
   if (ntx !== tx || nty !== ty) { tx = ntx; ty = nty; $('#sheet').style.transform = `translate(${tx}px,${ty}px) scale(${z})`; }
   if (detc.width !== ovc.width || detc.height !== ovc.height) { detc.width = ovc.width; detc.height = ovc.height; }
@@ -890,8 +893,9 @@ function redo() { const sn = fut.pop(); if (!sn) return; clearSel(); hist.push(s
 
 // ================= Zeichnen =================
 const vp = $('#vp'), ovc = $('#ov'), octx = ovc.getContext('2d');
-let penSeen = false, penDown = false, penUpT = 0, cur = null, ignored = new Set(), ptrs = new Map(), gesture = null, rafPending = false;
+let penSeen = false, penDown = false, penUpT = 0, penDownT = 0, cur = null, ignored = new Set(), ptrs = new Map(), gesture = null, rafPending = false;
 function curSize() { const c = SET.custom && SET.custom[SET.tool]; return c || (SIZES[SET.tool] || SIZES.pen)[SET.size]; }
+function penBusy(w) { return penSeen && (penDown || performance.now() - penUpT < w); }      // Stift gerade im Einsatz? (dann sind Beruehrungen meist der Handballen)
 function canDraw(e) { return e.pointerType === 'pen' || e.pointerType === 'mouse' || (e.pointerType === 'touch' && SET.finger && !penSeen); }
 function drawOverlay() {
   rafPending = false;
@@ -938,7 +942,7 @@ vp.addEventListener('pointerdown', e => {
   e.preventDefault();
   const now = performance.now();
   if (e.pointerType === 'pen') {
-    penSeen = true; penDown = true; ignored.delete(e.pointerId);
+    penSeen = true; penDown = true; penDownT = now; ignored.delete(e.pointerId);
     if (cur) { if (cur.touch) cancelCur(); else finishCur(null); }                 // Rest eines Strichs, dessen Abheben nie ankam
     for (const [id, p] of [...ptrs]) if (p.t === 'pen') ptrs.delete(id);
     if (gesture) { gesture = null; mom = null; }
@@ -1105,14 +1109,20 @@ function startGesture() {
   const t = [...ptrs.values()].filter(p => p.t === 'touch');
   if (!t.length) return;
   mom = null;
-  const c = center(t), prev = gesture;                  // Neustart (Finger kommt/geht) behaelt Bewegung, Startzeit und Fingerzahl
-  gesture = { n: t.length, cx: c.x, cy: c.y, d: dist(t), z0: z, tx0: rawX(tx), ty0: ty, moved: prev ? prev.moved : false, t0: prev ? prev.t0 : performance.now(), tn: (!prev || t.length > prev.n) ? performance.now() : prev.tn, lastY: c.y, lastX: c.x, vy: 0, vx: 0, lt: performance.now(), maxN: Math.max(prev ? prev.maxN : 0, t.length) };
+  const c = center(t), prev = gesture, pen0 = prev ? prev.pen0 : (penSeen ? (penDown ? 0 : performance.now() - penUpT) : 1e9);                  // Neustart (Finger kommt/geht) behaelt Bewegung, Startzeit und Fingerzahl
+  gesture = { n: t.length, cx: c.x, cy: c.y, d: dist(t), z0: z, tx0: rawX(tx), ty0: ty, moved: prev ? prev.moved : false, t0: prev ? prev.t0 : performance.now(), tn: (!prev || t.length > prev.n) ? performance.now() : prev.tn, lastY: c.y, lastX: c.x, vy: 0, vx: 0, lt: performance.now(), maxN: Math.max(prev ? prev.maxN : 0, t.length), pen0, palm: prev ? prev.palm : pen0 < 1500 };
 }
 function center(t) { return { x: t.reduce((a, p) => a + p.x, 0) / t.length, y: t.reduce((a, p) => a + p.y, 0) / t.length }; }
 function dist(t) { return t.length > 1 ? Math.hypot(t[0].x - t[1].x, t[0].y - t[1].y) : 0; }
 function moveGesture() {
   const t = [...ptrs.values()].filter(p => p.t === 'touch'); if (!t.length) return;
   if (t.length !== gesture.n) { startGesture(); return; }
+  if (gesture.palm) {                                   // Handballen-Verdacht: erst bei deutlicher Bewegung wirklich scrollen/zoomen
+    const c0 = center(t); let big = Math.hypot(c0.x - gesture.cx, c0.y - gesture.cy) > 28 || (t.length > 1 && Math.abs(dist(t) / (gesture.d || 1) - 1) > 0.12);
+    for (const q of t) if (Math.hypot(q.x - q.x0, q.y - q.y0) > 28) big = true;
+    if (!big) return;
+    gesture.palm = false; gesture.moved = true; startGesture(); return;
+  }
   const mvT = t.length > 1 ? 5 : 10; for (const q of t) if (Math.hypot(q.x - q.x0, q.y - q.y0) > mvT) gesture.moved = true;
   const c = center(t);
   if (Math.hypot(c.x - gesture.cx, c.y - gesture.cy) > (t.length > 1 ? 5 : 8)) gesture.moved = true;
@@ -1130,12 +1140,14 @@ function endGesture() {
   const g = gesture; gesture = null;
   if (!g) return;
   const now = performance.now();
-  if (!g.moved && now - g.t0 < 300) {
-    if (g.maxN === 1) { fingerTap(g.cx, g.cy); return; }
+  if (!g.moved && (!g.palm || (g.maxN === 1 && g.pen0 > 700)) && now - g.t0 < 300) {
+    // Tipp-Aktionen erst kurz verzoegern: landet danach der Stift, war es der Handballen
+    const later = fn => { if (!penSeen) fn(); else { const t = performance.now(); setTimeout(() => { if (!penDown && penDownT < t) fn(); }, 140); } };
+    if (g.maxN === 1) { later(() => fingerTap(g.cx, g.cy)); return; }
     // Mehrfinger-Tipp nur, wenn er kurz ist und alle Finger fast gleichzeitig aufgesetzt wurden
     const quick = now - g.t0 < 230 && g.tn - g.t0 < 80 && SET.tapUndo !== false;
-    if (quick && g.maxN === 2) { undo(); toast('Rückgängig'); return; }
-    if (quick && g.maxN === 3) { redo(); toast('Wiederholt'); return; }
+    if (quick && g.maxN === 2) { later(() => { undo(); toast('Rückgängig'); }); return; }
+    if (quick && g.maxN === 3) { later(() => { redo(); toast('Wiederholt'); }); return; }
   }
   if (g.n === 1 && Math.abs(g.vy) > 0.15) { mom = { vy: g.vy * 16, vx: g.vx * 16 }; requestAnimationFrame(momentum); }
   renderVisible(false);
@@ -1950,7 +1962,7 @@ async function openNote(id) {
   z = 1; ty = 0; layout(); clampView(); applyView(); renderVisible(true);
 }
 $('#titleIn').addEventListener('change', () => { note.title = $('#titleIn').value.trim() || 'Notiz'; markDirty(); });
-$('#back').onclick = async () => { closeAI(); clearSel(); bubbleClose(true); endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
+$('#back').onclick = async () => { closeAI(); clearSel(); bubbleClose(true); forceThumb = true; endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
 let rsT = 0;
 window.addEventListener('resize', () => { if (!note) return; clearTimeout(rsT); rsT = setTimeout(layout, 120); });
 document.addEventListener('keydown', e => {
