@@ -558,6 +558,7 @@ async function saveMeta(n, txt) {
 let saveTimer = 0, dirtyNote = false, chain = Promise.resolve();
 const dirtyPages = new Set(), deadPages = new Set();
 let thumbT = 0, thumbPending = false, forceThumb = false, saveFirst = 0;
+function flushThumb() { if (note && thumbPending === note.id) { forceThumb = true; dirtyNote = true; dirtyPages.add(note.pages[0].id); } }
 function saveTick() { if (penBusy(1500) && Date.now() - saveFirst < 20000) { saveTimer = setTimeout(saveTick, 700); return; } saveFirst = 0; saveNote(); }      // beim Schreiben nicht speichern (Ruckler)
 function markDirty(i) {
   if (!note) return; note.updated = Date.now(); dirtyNote = true;
@@ -570,7 +571,7 @@ async function doSave() {
   const pids = [...dirtyPages], dead = [...deadPages]; dirtyPages.clear(); deadPages.clear(); dirtyNote = false;
   try {
     const t0 = pids.includes(n.pages[0].id);
-    if (!n.thumb || dead.length || ((t0 || thumbPending) && (forceThumb || Date.now() - thumbT > 15000))) { n.thumb = await makeThumb(n); thumbT = Date.now(); thumbPending = false; forceThumb = false; } else if (t0) thumbPending = true;
+    if (!n.thumb || dead.length || ((t0 || thumbPending === n.id) && (forceThumb || Date.now() - thumbT > 15000))) { n.thumb = await makeThumb(n); thumbT = Date.now(); thumbPending = false; forceThumb = false; } else if (t0) thumbPending = n.id;
     for (const id of pids) { const p = n.pages.find(x => x.id === id); if (p) await S.put('pages', p); }
     for (const id of dead) await S.del('pages', id);
     await S.put('notes', noteRecord(n)); await saveMeta(n);
@@ -605,8 +606,8 @@ async function gcBlobs() {                            // Bilder/Aufnahmen loesch
     for (const k of await S.keys('blobs')) if (!used.has(k)) { await S.del('blobs', k); imgCache.delete(k); }
   } catch (e) {}
 }
-window.addEventListener('visibilitychange', () => { if (document.hidden) saveNote(); });
-window.addEventListener('pagehide', () => saveNote());
+window.addEventListener('visibilitychange', () => { if (document.hidden) { flushThumb(); saveNote(); } });
+window.addEventListener('pagehide', () => { flushThumb(); saveNote(); });
 
 // ================= Bilder (Blobs) =================
 const imgCache = new Map();
@@ -1991,7 +1992,7 @@ async function openNote(id) {
   z = 1; ty = 0; layout(); clampView(); applyView(); renderVisible(true);
 }
 $('#titleIn').addEventListener('change', () => { note.title = $('#titleIn').value.trim() || 'Notiz'; markDirty(); });
-$('#back').onclick = async () => { closeAI(); clearSel(); bubbleClose(true); forceThumb = true; endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
+$('#back').onclick = async () => { closeAI(); clearSel(); bubbleClose(true); forceThumb = true; flushThumb(); endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
 let rsT = 0;
 window.addEventListener('resize', () => { if (!note) return; clearTimeout(rsT); rsT = setTimeout(layout, 120); });
 document.addEventListener('keydown', e => {
