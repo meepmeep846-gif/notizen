@@ -502,8 +502,10 @@ $('#libMore').onclick = () => sheet(`<button class="mi" data-a="imp"><span>PDF o
 $('#pageInfo').onclick = () => { if (note) pagesSheet(); };
 function newNoteSheet() {
   sheet(`<h3>Neue Notiz</h3><div class="chips">${Object.entries(PAPERS).map(([k, n]) => `<button data-a="n:${k}" class="${SET.paper === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h3>Liniert und kariert</h3><div class="chips"><button data-a="r:0" class="${SET.rand ? '' : 'on'}">Ohne Rand</button><button data-a="r:1" class="${SET.rand ? 'on' : ''}">Mit Rand</button></div>
   <p class="note">Vokabeln: zwei Spalten. Mathe: Karo mit Rand. Wochenplan: sieben Tagesfelder.</p>
   <button class="mi" data-a="imp">PDF oder Bild beschriften…</button>`, a => {
+    if (a && a.startsWith('r:')) { SET.rand = a === 'r:1'; saveSet(); newNoteSheet(); }
     if (a && a.startsWith('n:')) { closeSheet(); SET.paper = a.slice(2); saveSet(); createNote(SET.paper); }
     if (a === 'imp') { closeSheet(); $('#fileDoc').click(); }
   });
@@ -511,7 +513,7 @@ function newNoteSheet() {
 async function createNote(ptype) {
   const fid = curFolder === 'all' ? (folders[0] || {}).id : curFolder;
   const pg = newPage();
-  const n = { id: uid(), folderId: fid, title: 'Notiz ' + new Date().toLocaleDateString('de-DE'), created: Date.now(), updated: Date.now(), paper: { type: ptype, color: 'white' }, pageIds: [pg.id], audio: [] };
+  const n = { id: uid(), folderId: fid, title: 'Notiz ' + new Date().toLocaleDateString('de-DE'), created: Date.now(), updated: Date.now(), paper: { type: ptype, color: 'white', rand: !!SET.rand }, pageIds: [pg.id], audio: [] };
   await S.put('pages', pg); await S.put('notes', n); await saveMeta(n, ''); openNote(n.id);
 }
 function noteMenu(id) {
@@ -664,9 +666,11 @@ function bboxOf(st) {
 }
 
 // ================= Seiten anzeigen =================
-const PAPERS = { blank: 'Blanko', lined: 'Liniert', grid: 'Kariert', dots: 'Punkte', cornell: 'Cornell', vocab: 'Vokabeln', math: 'Mathe', plan: 'Wochenplan' };
+const PAPERS = { lined: 'Liniert', grid: 'Kariert', blank: 'Blanko', dots: 'Punkte', cornell: 'Cornell', vocab: 'Vokabeln', math: 'Mathe', plan: 'Wochenplan' };
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const PCOL = { white: ['#ffffff', '#c9d3e3', '#e8a0a0'], night: ['#202226', '#3a3f48', '#7a4a4a'], cream: ['#fff7df', '#e5d8b0', '#e3a1a1'], mint: ['#eaf8ef', '#b9dcc5', '#e3a1a1'], sky: ['#eaf3fd', '#b7cde8', '#e3a1a1'], gray: ['#eceef2', '#c4c9d3', '#d9a0a0'], rose: ['#fdeef3', '#e6c3d0', '#e3a1a1'], lavender: ['#f1eefc', '#cfc7ea', '#e3a1a1'], peach: ['#fff0e6', '#ecd0bb', '#e3a1a1'], lemon: ['#fffbe0', '#e6dfa8', '#e3a1a1'] };
+const hasRand = p => (p.type === 'lined' || p.type === 'grid') && (p.rand != null ? !!p.rand : p.type === 'lined');      // rote Randlinie
+const randX = (type, ST) => type === 'grid' ? Math.round(120 / (ST * 0.7)) * ST * 0.7 : 120;
 function paperCss(el, type, color, s) {
   const [bg, ln, red] = PCOL[color] || PCOL.white;
   const ST = (note && note.paper.step) || 34, step = ST * s, g = ST * 0.7 * s;
@@ -696,7 +700,7 @@ function paperCss(el, type, color, s) {
     const v = document.createElement('div'); v.className = 'cor'; v.style.cssText = `left:${290 * s}px;top:${110 * s}px;width:2px;height:${(PH - 380) * s}px;background:${red}`; el.appendChild(v);
     const h = document.createElement('div'); h.className = 'cor'; h.style.cssText = `left:0;right:0;top:${(PH - 270) * s}px;height:2px;background:${red}`; el.appendChild(h);
   }
-  if (type === 'lined') { const v = document.createElement('div'); v.className = 'cor'; v.style.cssText = `left:${120 * s}px;top:0;width:1px;height:100%;background:${red}`; el.appendChild(v); }
+  if (note && hasRand(note.paper) && type === note.paper.type) { const v = document.createElement('div'); v.className = 'cor'; v.style.cssText = `left:${randX(type, ST) * s}px;top:0;width:1px;height:100%;background:${red}`; el.appendChild(v); }
 }
 function pageTop(i) { const s = W / PW; return i * (PH * s + GAP) + 80; }
 function layout() {
@@ -1467,6 +1471,7 @@ function moreMenu(sec) {
   const SEC = {
     paper: back + `<h3>Papier</h3><div class="chips">${Object.entries(PAPERS).map(([k, n]) => `<button data-a="p:${k}" class="${pt === k ? 'on' : ''}">${n}</button>`).join('')}</div>
 <div class="chips">${[['white', 'Weiß'], ['cream', 'Creme'], ['mint', 'Mint'], ['sky', 'Himmel'], ['gray', 'Grau'], ['rose', 'Rosé'], ['lavender', 'Lavendel'], ['peach', 'Pfirsich'], ['lemon', 'Zitrone'], ['night', 'Dunkel']].map(([k, n]) => `<button data-a="c:${k}" class="${pc === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+${pt === 'lined' || pt === 'grid' ? `<div class="chips"><button data-a="r:0" class="${hasRand(note.paper) ? '' : 'on'}">Ohne Rand</button><button data-a="r:1" class="${hasRand(note.paper) ? 'on' : ''}">Mit Rand</button></div>` : ''}
 <div class="chips">${[[26, 'Eng'], [34, 'Normal'], [44, 'Weit'], [56, 'Sehr weit']].map(([v, n]) => `<button data-a="ps:${v}" class="${(note.paper.step || 34) === v ? 'on' : ''}">Abstand ${n}</button>`).join('')}</div>`,
     pages: back + `<h3>Seiten</h3><button class="mi" data-a="pgs">Seitenübersicht und Namen</button><button class="mi" data-a="doc">PDF oder Bild anhängen…</button><button class="mi" data-a="addp">Seite danach einfügen</button><button class="mi" data-a="dupp">Seite duplizieren</button>${clip ? '<button class="mi" data-a="paste">Kopiertes einfügen</button>' : ''}<button class="mi red" data-a="delp">Diese Seite löschen</button>`,
     rec: back + `<h3>Aufnahmen</h3><div id="audList"><p class="note">Lädt…</p></div>`,
@@ -1484,6 +1489,7 @@ function moreMenu(sec) {
     if (a === 'qfo') { closeSheet(); focusSheet(); return; }
     if (a === 'qrl') { closeSheet(); foilSheet(); return; }
     if (a.startsWith('p:')) { note.paper.type = a.slice(2); SET.paper = note.paper.type; saveSet(); layout(); markDirty(); moreMenu('paper'); }
+    if (a.startsWith('r:')) { note.paper.rand = a === 'r:1'; SET.rand = note.paper.rand; saveSet(); layout(); markDirty(0); moreMenu('paper'); }
     if (a.startsWith('ps:')) { note.paper.step = +a.slice(3); layout(); markDirty(); moreMenu('paper'); }
     if (a.startsWith('c:')) { note.paper.color = a.slice(2); layout(); markDirty(); moreMenu('paper'); }
     const ci = curPageIndex();
@@ -1548,12 +1554,12 @@ async function rasterPage(i, wpx, n = note) {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
   ctx.setTransform(k, 0, 0, k, 0, 0); ctx.strokeStyle = ln; ctx.fillStyle = ln; ctx.lineWidth = 1.2;
   const t = n.paper.type, ST = n.paper.step || 34, GS = ST * 0.7;
-  if (t === 'lined' || t === 'cornell' || t === 'vocab') { for (let y = 110 + ST; y < PH; y += ST) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); } }
+  if (t === 'lined' || t === 'cornell' || t === 'vocab') { for (let y = (110 % ST) || ST; y < PH; y += ST) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); } }
   if (t === 'grid' || t === 'math') { for (let x = 0; x < PW; x += GS) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, PH); ctx.stroke(); } for (let y = 0; y < PH; y += GS) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(PW, y); ctx.stroke(); } }
   if (t === 'dots') for (let x = GS / 2; x < PW; x += GS) for (let y = GS / 2; y < PH; y += GS) { ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); }
   ctx.strokeStyle = red; ctx.lineWidth = 2;
   if (t === 'cornell') { ctx.beginPath(); ctx.moveTo(290, 110); ctx.lineTo(290, PH - 270); ctx.moveTo(0, PH - 270); ctx.lineTo(PW, PH - 270); ctx.stroke(); }
-  if (t === 'lined' || t === 'math') { ctx.beginPath(); ctx.moveTo(120, 0); ctx.lineTo(120, PH); ctx.stroke(); }
+  if (t === 'math' || hasRand(n.paper)) { const rx = t === 'math' ? 120 : randX(t, ST); ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx, PH); ctx.stroke(); }
   if (t === 'vocab') { ctx.beginPath(); ctx.moveTo(PW / 2, 80); ctx.lineTo(PW / 2, PH - 40); ctx.stroke(); }
   if (t === 'plan') {
     const bh = (PH - 150) / 7; ctx.strokeStyle = ln; ctx.lineWidth = 1.5;
