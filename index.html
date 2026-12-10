@@ -19,10 +19,10 @@
    PICTURE: die Seite selbst, mit echtem Papier (Linien, Karo, Cornell)
    COLOUR and TYPE: neutrales Grau, Papierweiss, ein klares Tintenblau als Akzent; Systemschrift (SF auf dem iPad)
    LAYOUT: Bibliothek mit Fach-Leiste und Heft-Raster; Editor mit schwebender Werkzeugleiste */
-:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000000);--panel:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#1c1c1e,#f2f2f7);--mute:light-dark(#86868b,#98989f);--line:light-dark(rgba(60,60,67,.16),rgba(120,120,128,.36));--acc:light-dark(#007aff,#0a84ff);--acc2:light-dark(rgba(0,122,255,.11),rgba(10,132,255,.24));--danger:light-dark(#ff3b30,#ff453a);--spring:cubic-bezier(.3,1.5,.5,1)}
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000000);--panel:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#1c1c1e,#f2f2f7);--mute:light-dark(#86868b,#98989f);--line:light-dark(rgba(60,60,67,.16),rgba(120,120,128,.36));--acc:light-dark(#007aff,#0a84ff);--acc2:light-dark(rgba(0,122,255,.11),rgba(10,132,255,.24));--danger:light-dark(#ff3b30,#ff453a);--spring:cubic-bezier(.3,1.5,.5,1);--page:light-dark(#f2f2f7,#000000);--pagebg:var(--page)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--pagebg);background-attachment:fixed;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;transition:transform .22s var(--spring),background-color .2s,color .2s,box-shadow .25s,opacity .2s,border-color .2s}
 button:active{transform:scale(.92);transition-duration:.08s}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -84,7 +84,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 </div>
 
 <style>
-#ed{position:fixed;inset:0;background:var(--bg)}
+#ed{position:fixed;inset:0;background:var(--pagebg)}
 #vp{position:absolute;inset:0;overflow:hidden;touch-action:none}
 #sheet{position:absolute;left:0;top:0;transform-origin:0 0}
 .pg{position:absolute;left:0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 6px 24px rgba(0,0,0,.06);overflow:hidden}
@@ -161,6 +161,7 @@ button.on .sw{box-shadow:0 0 0 2px var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 10px}
 .chips button{border:1px solid var(--line);padding:0 12px;min-height:40px}
 .chips button.on{border-color:var(--acc);color:var(--acc);background:var(--acc2)}
+.chips button .dot{display:inline-block;width:18px;height:18px;border-radius:50%;margin-right:8px;vertical-align:-4px;border:1px solid rgba(128,128,136,.5);background-attachment:scroll}
 .note{padding:4px 18px 12px;color:var(--mute);font-size:14px}
 .aud{display:flex;align-items:center;gap:8px;padding:6px 18px}
 .aud audio{flex:1;height:36px}
@@ -172,8 +173,6 @@ button.on .sw{box-shadow:0 0 0 2px var(--acc)}
 .sheetx>div.wide{width:min(780px,100%)}
 @keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-10px) rotate(-6deg)}70%{transform:translateY(0) rotate(4deg)}100%{transform:none}}
 html[data-style=glas]{--bg:light-dark(#d9e4fb,#060818);--panel:light-dark(rgba(255,255,255,.24),rgba(70,78,120,.26));--line:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.2));--acc:#0a84ff;--acc2:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.16));--mute:light-dark(#4a566e,#b4bdd2);--g1:light-dark(#6fa8ff,#2a4fc9);--g2:light-dark(#ff9ccf,#a3338f);--g3:light-dark(#72e6b0,#13846f);--g4:light-dark(#ffd070,#b07a1c);--glow:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.28));--gl:linear-gradient(135deg,light-dark(rgba(255,255,255,.62),rgba(255,255,255,.2)) 0%,light-dark(rgba(255,255,255,.1),rgba(255,255,255,.04)) 40%,rgba(255,255,255,0) 62%,light-dark(rgba(255,255,255,.28),rgba(255,255,255,.08)) 100%)}
-html[data-style=glas] body{background:radial-gradient(48% 42% at 8% 10%,var(--g1),transparent 72%),radial-gradient(42% 38% at 94% 8%,var(--g2),transparent 72%),radial-gradient(50% 46% at 78% 98%,var(--g3),transparent 72%),radial-gradient(38% 38% at 2% 94%,var(--g4),transparent 72%),radial-gradient(30% 30% at 50% 45%,light-dark(rgba(255,255,255,.55),rgba(120,130,255,.14)),transparent 70%),var(--bg);background-attachment:fixed}
-html[data-style=glas] #ed{background:transparent}
 html[data-style=glas] #side,html[data-style=glas] #tb,html[data-style=glas] #title,html[data-style=glas] #ai,html[data-style=glas] #pageInfo,html[data-style=glas] .sheetx>div,html[data-style=glas] #selMenu,html[data-style=glas] #dock,html[data-style=glas] #focus,html[data-style=glas] #bak,html[data-style=glas] #rev>div,html[data-style=glas] .rc,html[data-style=glas] #cpop{background-color:var(--panel);background-image:var(--gl);-webkit-backdrop-filter:blur(44px) saturate(230%) brightness(1.04);backdrop-filter:blur(44px) saturate(230%) brightness(1.04);border:1px solid var(--line);box-shadow:inset 0 1.5px 0 var(--glow),inset 0 -1px 0 rgba(255,255,255,.22),inset 0 0 30px rgba(255,255,255,.14),0 22px 54px rgba(25,35,100,.24),0 2px 6px rgba(25,35,100,.1)}
 html[data-style=glas] #side{border-radius:0;border-width:0 1px 0 0}
 html[data-style=glas] #libbar{background:transparent;border:0;box-shadow:none}
@@ -220,7 +219,7 @@ html[data-style=ente] #search,html[data-style=ente] #aiIn{border:2px solid var(-
 #ref{position:fixed;left:0;top:0;bottom:0;z-index:12;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
 #ref .rh{display:flex;align-items:center;gap:6px;padding:calc(10px + env(safe-area-inset-top)) 10px 8px}#ref .rh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ref .rh button{border:1px solid var(--line);min-height:40px}
 #refB{flex:1;overflow:auto;padding:4px 10px 20px;-webkit-overflow-scrolling:touch}#refB img{width:100%;display:block;border:1px solid var(--line);border-radius:4px;margin-bottom:10px;background:#fff}
-#lock{position:fixed;inset:0;z-index:300;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center}
+#lock{position:fixed;inset:0;z-index:300;background:var(--pagebg);display:flex;align-items:center;justify-content:center;text-align:center}
 #lock h2{margin:12px 0 18px}#lock button{background:var(--acc);color:#fff;padding:14px 22px;font-weight:700;border-radius:14px}
 .plr{display:flex;align-items:center;gap:8px;padding:2px 18px}.plr span{flex:1}.plr small{display:block;color:var(--mute)}.plr.late small{color:#d93f3f;font-weight:600}.plr button{min-width:44px}
 .cdl select{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);max-width:120px}
@@ -432,7 +431,28 @@ const S = {
 // ================= Einstellungen =================
 let SET = { style: 'klar', finger: false, pressure: true, smooth: 0.5, theme: 'auto', paper: 'lined', tool: 'pen', color: '#16181d', size: 1, colors: ['#16181d', '#1f6feb', '#d93f3f', '#1f9d55', '#ff9f1a'], hlColor: '#ffe14d' };
 async function saveSet() { await S.put('kv', { id: 'settings', v: SET }); }
-function applyTheme() { document.documentElement.dataset.theme = SET.theme === 'auto' ? '' : SET.theme; document.documentElement.dataset.style = SET.style || 'klar'; }
+// Hintergründe: [Name, Grundfarbe hell/dunkel, optionale Verlaufsebenen]. Stil (Glas, Ente) ändert nur die Oberfläche, nie den Hintergrund.
+const BG = {
+  std: ['Standard', 'light-dark(#f2f2f7,#000000)'],
+  weiss: ['Weiß', 'light-dark(#ffffff,#121214)'],
+  stein: ['Stein', 'light-dark(#e6e7eb,#1c1c1e)'],
+  graphit: ['Graphit', 'light-dark(#d2d5dc,#2a2c31)'],
+  creme: ['Creme', 'light-dark(#faf3e2,#18140d)'],
+  pfirsich: ['Pfirsich', 'light-dark(#fde8db,#1b110b)'],
+  rose: ['Rosé', 'light-dark(#fbe6ee,#1a0e13)'],
+  lavendel: ['Lavendel', 'light-dark(#ebe7fb,#120f1e)'],
+  himmel: ['Himmel', 'light-dark(#e0edfb,#09121c)'],
+  mint: ['Mint', 'light-dark(#e1f3e9,#0a1411)'],
+  nebel: ['Nebel', 'light-dark(#e9edf6,#101218)', 'linear-gradient(160deg,light-dark(#f7f8fc,#0a0b0f),light-dark(#dde4f3,#1a1f2e))'],
+  morgen: ['Morgen', 'light-dark(#fdeee8,#17110f)', 'linear-gradient(160deg,light-dark(#fff7ec,#130f0b),light-dark(#fbe0ec,#1f1224))'],
+  verlauf: ['Farbverlauf', 'light-dark(#d9e4fb,#060818)', 'radial-gradient(48% 42% at 8% 10%,light-dark(#6fa8ff,#2a4fc9),transparent 72%),radial-gradient(42% 38% at 94% 8%,light-dark(#ff9ccf,#a3338f),transparent 72%),radial-gradient(50% 46% at 78% 98%,light-dark(#72e6b0,#13846f),transparent 72%),radial-gradient(38% 38% at 2% 94%,light-dark(#ffd070,#b07a1c),transparent 72%),radial-gradient(30% 30% at 50% 45%,light-dark(rgba(255,255,255,.55),rgba(120,130,255,.14)),transparent 70%)']
+};
+const bgCss = k => { const b = BG[k] || BG.std; return b[2] ? b[2] + ',' + b[1] : b[1]; };
+function applyTheme() {
+  const h = document.documentElement, b = BG[SET.bg] || BG.std;
+  h.dataset.theme = SET.theme === 'auto' ? '' : SET.theme; h.dataset.style = SET.style || 'klar';
+  h.style.setProperty('--page', b[1]); h.style.setProperty('--pagebg', bgCss(SET.bg));
+}
 
 // ================= Bibliothek =================
 let folders = [], metas = [], curFolder = 'all';
@@ -646,7 +666,7 @@ function bboxOf(st) {
 // ================= Seiten anzeigen =================
 const PAPERS = { blank: 'Blanko', lined: 'Liniert', grid: 'Kariert', dots: 'Punkte', cornell: 'Cornell', vocab: 'Vokabeln', math: 'Mathe', plan: 'Wochenplan' };
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const PCOL = { white: ['#ffffff', '#c9d3e3', '#e8a0a0'], night: ['#202226', '#3a3f48', '#7a4a4a'], cream: ['#fff7df', '#e5d8b0', '#e3a1a1'], mint: ['#eaf8ef', '#b9dcc5', '#e3a1a1'], sky: ['#eaf3fd', '#b7cde8', '#e3a1a1'], gray: ['#eceef2', '#c4c9d3', '#d9a0a0'] };
+const PCOL = { white: ['#ffffff', '#c9d3e3', '#e8a0a0'], night: ['#202226', '#3a3f48', '#7a4a4a'], cream: ['#fff7df', '#e5d8b0', '#e3a1a1'], mint: ['#eaf8ef', '#b9dcc5', '#e3a1a1'], sky: ['#eaf3fd', '#b7cde8', '#e3a1a1'], gray: ['#eceef2', '#c4c9d3', '#d9a0a0'], rose: ['#fdeef3', '#e6c3d0', '#e3a1a1'], lavender: ['#f1eefc', '#cfc7ea', '#e3a1a1'], peach: ['#fff0e6', '#ecd0bb', '#e3a1a1'], lemon: ['#fffbe0', '#e6dfa8', '#e3a1a1'] };
 function paperCss(el, type, color, s) {
   const [bg, ln, red] = PCOL[color] || PCOL.white;
   const ST = (note && note.paper.step) || 34, step = ST * s, g = ST * 0.7 * s;
@@ -1446,7 +1466,7 @@ function moreMenu(sec) {
   const tile = (k, ic, t) => `<button class="qt" data-a="${k}">${icon(ic)}<span>${t}</span></button>`;
   const SEC = {
     paper: back + `<h3>Papier</h3><div class="chips">${Object.entries(PAPERS).map(([k, n]) => `<button data-a="p:${k}" class="${pt === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-<div class="chips">${[['white', 'Weiß'], ['cream', 'Creme'], ['mint', 'Mint'], ['sky', 'Himmel'], ['gray', 'Grau'], ['night', 'Dunkel']].map(([k, n]) => `<button data-a="c:${k}" class="${pc === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+<div class="chips">${[['white', 'Weiß'], ['cream', 'Creme'], ['mint', 'Mint'], ['sky', 'Himmel'], ['gray', 'Grau'], ['rose', 'Rosé'], ['lavender', 'Lavendel'], ['peach', 'Pfirsich'], ['lemon', 'Zitrone'], ['night', 'Dunkel']].map(([k, n]) => `<button data-a="c:${k}" class="${pc === k ? 'on' : ''}">${n}</button>`).join('')}</div>
 <div class="chips">${[[26, 'Eng'], [34, 'Normal'], [44, 'Weit'], [56, 'Sehr weit']].map(([v, n]) => `<button data-a="ps:${v}" class="${(note.paper.step || 34) === v ? 'on' : ''}">Abstand ${n}</button>`).join('')}</div>`,
     pages: back + `<h3>Seiten</h3><button class="mi" data-a="pgs">Seitenübersicht und Namen</button><button class="mi" data-a="doc">PDF oder Bild anhängen…</button><button class="mi" data-a="addp">Seite danach einfügen</button><button class="mi" data-a="dupp">Seite duplizieren</button>${clip ? '<button class="mi" data-a="paste">Kopiertes einfügen</button>' : ''}<button class="mi red" data-a="delp">Diese Seite löschen</button>`,
     rec: back + `<h3>Aufnahmen</h3><div id="audList"><p class="note">Lädt…</p></div>`,
@@ -1908,8 +1928,9 @@ async function settingsSheet() {
   <label class="mi">Stift halten = gerade Linie / saubere Form<input type="checkbox" data-k="hold" ${SET.hold !== false ? 'checked' : ''}></label>
   <label class="mi">Lasso-Blase (Auswahl schwebt nach oben rechts)<input type="checkbox" data-k="bubble" ${SET.bubble !== false ? 'checked' : ''}></label>
   <h3>Glättung</h3><div class="chips">${[[0.2, 'Wenig'], [0.5, 'Normal'], [0.8, 'Stark']].map(([v, n]) => `<button data-a="sm:${v}" class="${SET.smooth === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-  <h3>Stil</h3><div class="chips">${[['klar', 'Standard'], ['glas', 'Glas'], ['ente', 'Ente']].map(([v, n]) => `<button data-a="st:${v}" class="${(SET.style || 'klar') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h3>Stil (nur die Oberfläche)</h3><div class="chips">${[['klar', 'Standard'], ['glas', 'Glas'], ['ente', 'Ente']].map(([v, n]) => `<button data-a="st:${v}" class="${(SET.style || 'klar') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
   <h3>Hell oder dunkel</h3><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, n]) => `<button data-a="th:${v}" class="${SET.theme === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+  <h3>Hintergrund</h3><div class="chips">${Object.entries(BG).map(([k, b]) => `<button data-a="bg:${k}" class="${SET.bg === k ? 'on' : ''}"><i class="dot" style="background:${bgCss(k)}"></i>${b[0]}</button>`).join('')}</div>
   <h3>Küken</h3><button class="mi" data-a="chk">Küken ${CH.hidden ? 'zeigen' : 'verstecken'}</button>
   <h3>Sperre</h3><button class="mi" data-a="lock">App-Sperre mit Face ID: ${SET.lock ? 'an (ausschalten)' : 'aus (einschalten)'}</button>
   <h3>KI-Chat</h3><button class="mi" data-a="aik">Schlüssel ${aiKey ? 'ändern oder entfernen' : 'eintragen'}</button>
@@ -1922,6 +1943,7 @@ async function settingsSheet() {
     if (a.startsWith('sm:')) { SET.smooth = +a.slice(3); saveSet(); settingsSheet(); }
     if (a.startsWith('st:')) { SET.style = a.slice(3); saveSet(); applyTheme(); settingsSheet(); }
     if (a.startsWith('th:')) { SET.theme = a.slice(3); saveSet(); applyTheme(); settingsSheet(); }
+    if (a.startsWith('bg:')) { SET.bg = a.slice(3); saveSet(); applyTheme(); const m = $('#modal .sheetx>div'), t = m ? m.scrollTop : 0; settingsSheet().then(() => { const m2 = $('#modal .sheetx>div'); if (m2) m2.scrollTop = t; }); }
     if (a === 'aik') { closeSheet(); aiEditKey = true; if (note) openAI(); else toast('Öffne eine Notiz und tippe auf die Sprechblase.'); }
     if (a === 'bak') { closeSheet(); backup(); }
     if (a === 'imp') { closeSheet(); $('#fileBak').click(); }
@@ -2329,6 +2351,7 @@ async function chickInit() { $('#chick .cbody').innerHTML = CHICK_SVG; try { con
 (async () => {
   try { await DB.open(); } catch (e) { MEM = true; }
   try { const s = await S.get('kv', 'settings'); if (s) SET = { ...SET, ...s.v }; } catch (e) {}
+  if (!SET.bg) SET.bg = SET.style === 'glas' ? 'verlauf' : 'std';      // wer Glas hatte, behält den Farbverlauf
   applyTheme();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   await aiLoadKey();
