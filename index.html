@@ -64,6 +64,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <button class="fold addf" id="addFolder">+ Fach hinzufügen</button>
     <div class="sh">Lernen</div>
     <button class="fold" id="openCards"><span>Karteikarten</span><span id="cardCount"></span></button>
+    <button class="fold" id="openCal"><span>Kalender</span><span id="calCount"></span></button>
     <button class="fold" id="openPlan"><span>Planer</span><span id="planCount"></span></button>
     <button class="fold" id="openStats"><span>Lernstatistik</span><span id="streakCount"></span></button>
     <div style="flex:1"></div>
@@ -172,6 +173,13 @@ button.on .sw{box-shadow:0 0 0 2px var(--acc)}
 <style>
 .duck{display:none}
 .sheetx>div.wide{width:min(780px,100%)}
+.calh{display:flex;align-items:center;gap:6px;padding:6px 14px}.calh b{flex:1;text-align:center;font-size:18px;text-transform:capitalize}.calh button{min-width:40px;border-radius:12px;font-size:22px}.calh .calt{font-size:15px;color:var(--acc);padding:0 12px}
+.calw{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 14px;color:var(--mute);font-size:12px;text-align:center}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:4px 14px 8px}
+.cc{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:54px;padding:6px 0 0;border-radius:12px;min-width:0}.cc b{font-weight:500;font-size:16px}.cc.out{opacity:.38}
+.cc span{display:flex;gap:3px;height:6px}.bul,.cc i{display:inline-block;width:6px;height:6px;border-radius:50%}.ex{background:#e0443a}.tk{background:#2d7ff9}.ev{background:#f29d00}
+.cc.today b{color:#fff;background:var(--acc);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;margin-top:-3px}
+.cc.sel{background:var(--acc2);box-shadow:inset 0 0 0 1.5px var(--acc)}.plr .bul{flex:none;margin:0 10px 0 2px}
 @keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-10px) rotate(-6deg)}70%{transform:translateY(0) rotate(4deg)}100%{transform:none}}
 html[data-style=glas]{--bg:light-dark(#d9e4fb,#060818);--panel:light-dark(rgba(255,255,255,.24),rgba(70,78,120,.26));--line:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.2));--acc:#0a84ff;--acc2:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.16));--mute:light-dark(#4a566e,#b4bdd2);--g1:light-dark(#6fa8ff,#2a4fc9);--g2:light-dark(#ff9ccf,#a3338f);--g3:light-dark(#72e6b0,#13846f);--g4:light-dark(#ffd070,#b07a1c);--glow:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.28));--gl:linear-gradient(135deg,light-dark(rgba(255,255,255,.62),rgba(255,255,255,.2)) 0%,light-dark(rgba(255,255,255,.1),rgba(255,255,255,.04)) 40%,rgba(255,255,255,0) 62%,light-dark(rgba(255,255,255,.28),rgba(255,255,255,.08)) 100%)}
 html[data-style=glas] #side,html[data-style=glas] #tb,html[data-style=glas] #title,html[data-style=glas] #ai,html[data-style=glas] #pageInfo,html[data-style=glas] .sheetx>div,html[data-style=glas] #selMenu,html[data-style=glas] #dock,html[data-style=glas] #focus,html[data-style=glas] #bak,html[data-style=glas] #rev>div,html[data-style=glas] .rc,html[data-style=glas] #cpop{background-color:var(--panel);background-image:var(--gl);-webkit-backdrop-filter:blur(44px) saturate(230%) brightness(1.04);backdrop-filter:blur(44px) saturate(230%) brightness(1.04);border:1px solid var(--line);box-shadow:inset 0 1.5px 0 var(--glow),inset 0 -1px 0 rgba(255,255,255,.22),inset 0 0 30px rgba(255,255,255,.14),0 22px 54px rgba(25,35,100,.24),0 2px 6px rgba(25,35,100,.1)}
@@ -382,6 +390,7 @@ const IC = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   mind: '<circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="20" r="2"/><path d="M10 10 6.5 7.5M14 10l3.5-2.5M12 15v3"/>',
   cards: '<rect x="3.5" y="8" width="13" height="10" rx="2"/><path d="M7 5h11a2 2 0 0 1 2 2v9"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1"/>',
   plan: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
   stats: '<path d="M5 20v-8M12 20V5M19 20v-11"/>',
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
@@ -482,7 +491,7 @@ function renderLib() {
     : `<div class="empty"><span class="duck big">${DUCK}</span>${q ? 'Nichts gefunden.' : 'Noch keine Notizen hier. Tippe auf „Neue Notiz“.'}</div>`;
   const rc = $('#recent'), top3 = metas.filter(m => !m.trashed).sort((a, b) => b.updated - a.updated).slice(0, 3);
   if (!q && curFolder === 'all' && top3.length >= 2) { rc.classList.remove('hide'); rc.innerHTML = top3.map(m => `<button class="rc" data-n="${m.id}"><div class="th" style="background-image:url('${m.thumb || ''}')"></div><b>${esc(m.title)}</b><small>Zuletzt bearbeitet</small></button>`).join(''); } else rc.classList.add('hide');
-  if (typeof updateCards === 'function') { updateCards().catch(() => {}); updateBak().catch(() => {}); updatePlan().catch(() => {}); updateStreak(); }
+  if (typeof updateCards === 'function') { updateCards().catch(() => {}); updateBak().catch(() => {}); updatePlan().catch(() => {}); updateCal().catch(() => {}); updateStreak(); }
 }
 $('#folders').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { curFolder = b.dataset.f; renderLib(); } };
 $('#search').oninput = renderLib;
@@ -497,7 +506,7 @@ $('#addFolder').onclick = () => promptSheet('Neues Fach', '', async name => {
 });
 $('#newNote').onclick = () => newNoteSheet();
 $('#importDoc').onclick = () => $('#fileDoc').click();
-[['#openCards', 'cards'], ['#openPlan', 'plan'], ['#openStats', 'stats'], ['#openTrash', 'trash'], ['#openSettings', 'gear']].forEach(([q, ic]) => $(q).insertAdjacentHTML('afterbegin', icon(ic)));
+[['#openCards', 'cards'], ['#openCal', 'cal'], ['#openPlan', 'plan'], ['#openStats', 'stats'], ['#openTrash', 'trash'], ['#openSettings', 'gear']].forEach(([q, ic]) => $(q).insertAdjacentHTML('afterbegin', icon(ic)));
 $('#libMore').innerHTML = icon('more');
 $('#libMore').onclick = () => sheet(`<button class="mi" data-a="imp"><span>PDF oder Bild importieren</span>${icon('imp')}</button><button class="mi" data-a="scn"><span>Foto scannen</span>${icon('scan')}</button>`, a => { if (a === 'imp') { closeSheet(); $('#importDoc').click(); } if (a === 'scn') { closeSheet(); $('#scanDoc').click(); } }, 'pop');
 $('#pageInfo').onclick = () => { if (note) pagesSheet(); };
@@ -1814,6 +1823,43 @@ async function updatePlan() {
   const e = $('#planCount'); if (e) e.textContent = txt;
 }
 $('#openPlan').onclick = planSheet;
+
+// ================= Kalender =================
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const CAL = { y: 0, m: 0, sel: '' };
+async function calSheet() {
+  if (!CAL.sel) { const t = todayD(); CAL.y = t.getFullYear(); CAL.m = t.getMonth(); CAL.sel = ymd(t); }
+  const tasks = (await kvGet('tasks', [])), exams = await kvGet('exams', []), evs = await kvGet('events', []);
+  const fn = id => (folders.find(f => f.id === id) || {}).name || '';
+  const first = new Date(CAL.y, CAL.m, 1), off = (first.getDay() + 6) % 7, start = new Date(CAL.y, CAL.m, 1 - off), today = ymd(todayD());
+  const dots = d => (exams.some(e => e.date === d) ? '<i class="ex"></i>' : '') + (tasks.some(t => !t.done && t.due === d) ? '<i class="tk"></i>' : '') + (evs.some(e => e.date === d) ? '<i class="ev"></i>' : '');
+  let cells = '';
+  for (let i = 0; i < 42; i++) { const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), k = ymd(d); cells += `<button data-a="cd:${k}" class="cc${d.getMonth() !== CAL.m ? ' out' : ''}${k === today ? ' today' : ''}${k === CAL.sel ? ' sel' : ''}"><b>${d.getDate()}</b><span>${dots(k)}</span></button>`; }
+  const sd = new Date(CAL.sel + 'T12:00'), dayEx = exams.filter(e => e.date === CAL.sel), dayTk = tasks.filter(t => t.due === CAL.sel), dayEv = evs.filter(e => e.date === CAL.sel).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const row = (cls, txt, sub, btn) => `<div class="plr"><i class="${cls} bul"></i><span>${txt}${sub ? '<small>' + sub + '</small>' : ''}</span>${btn || ''}</div>`;
+  sheet(`<div class="calh"><button data-a="cm:-1" aria-label="Vorheriger Monat">‹</button><b>${first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</b><button data-a="cm:1" aria-label="Nächster Monat">›</button><button data-a="ct" class="calt">Heute</button></div>
+  <div class="calw">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<span>${x}</span>`).join('')}</div><div class="calg">${cells}</div>
+  <h3>${sd.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+  ${dayEx.map(e => row('ex', '<b>Klausur</b> ' + esc(fn(e.folderId)) + ' ' + esc(e.topic), '', '')).join('')}
+  ${dayTk.map(t => row('tk', (t.done ? '<s>' + esc(t.text) + '</s>' : esc(t.text)), esc(fn(t.folderId)), t.done ? '' : `<button data-a="ctk:${t.id}" aria-label="Erledigt">☐</button>`)).join('')}
+  ${dayEv.map(e => row('ev', esc(e.text), e.time || '', `<button data-a="cdel:${e.id}" aria-label="Löschen">✕</button>`)).join('')}
+  ${dayEx.length + dayTk.length + dayEv.length ? '' : '<p class="note">Nichts an diesem Tag.</p>'}
+  <div class="cdl"><input id="cT" placeholder="Neuer Termin"><input id="cH" type="time"><button data-a="cadd" style="border:1px solid var(--line)">+</button></div>
+  <p class="note"><i class="ex bul"></i> Klausur &nbsp; <i class="tk bul"></i> Aufgabe &nbsp; <i class="ev bul"></i> Termin. Klausuren und Aufgaben legst du im Planer an.</p>`, async a => {
+    if (!a) return;
+    if (a.startsWith('cd:')) CAL.sel = a.slice(3);
+    if (a.startsWith('cm:')) { const d = new Date(CAL.y, CAL.m + +a.slice(3), 1); CAL.y = d.getFullYear(); CAL.m = d.getMonth(); }
+    if (a === 'ct') { const t = todayD(); CAL.y = t.getFullYear(); CAL.m = t.getMonth(); CAL.sel = ymd(t); }
+    if (a === 'cadd') { const t = $('#cT').value.trim(); if (!t) { toast('Wie heißt der Termin?'); return; } evs.push({ id: uid(), text: t, date: CAL.sel, time: $('#cH').value }); await kvSet('events', evs); updateCal(); }
+    if (a.startsWith('cdel:')) { await kvSet('events', evs.filter(x => x.id !== a.slice(5))); updateCal(); }
+    if (a.startsWith('ctk:')) { const t = tasks.find(x => x.id === a.slice(4)); if (t) { t.done = true; await kvSet('tasks', tasks); toast('Erledigt!'); updatePlan(); } }
+    calSheet();
+  }, true);
+}
+async function updateCal() {
+  const t = ymd(todayD()), n = (await kvGet('events', [])).filter(e => e.date === t).length, e = $('#calCount'); if (e) e.textContent = n ? n + ' heute' : '';
+}
+$('#openCal').onclick = () => { CAL.sel = ''; calSheet(); };
 
 // ================= Lernstatistik =================
 async function statsSheet() {
