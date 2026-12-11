@@ -2705,6 +2705,8 @@ let chicks = [], ckRaf = 0, ckLast = 0, ckSaveT = 0, ckIdleT = performance.now()
 const ckSave = () => { clearTimeout(ckSaveT); ckSaveT = setTimeout(() => { const c = chicks[0]; if (c && Number.isFinite(c.x)) { CK.fx = c.x / innerWidth; CK.fy = c.y / innerHeight; } kvSet('chick', { ...CK }); }, 500); };
 const ckPhys = () => CKP[CK.phys] || CKP.normal;
 const edOpen = () => !!note && !$('#ed').classList.contains('hide');
+const ckInkOn = () => CK.mode === 'walk';                // nur „Spazieren“ benutzt deine Linien; „Frei“ und „Nur werfen“ ignorieren die Seite
+const ckRoams = () => CK.mode === 'walk' || CK.mode === 'frei';
 // ---- Gelaende: deine Tinte (und Bilder) als grobes Raster in Bildschirmpunkten ----
 const CELL = 4;
 let tMask = null, tW = 0, tH = 0, tDirty = true, tBuilt = 0, tCv = null, viewMoveT = 0, lastV = null;
@@ -2728,7 +2730,7 @@ function buildTerrain() {
   for (let i = 0; i < M.length; i++) M[i] = d[i * 4 + 3] > 50 ? 1 : 0;
   tMask = M;
 }
-function occ(X, Y) { if (!tMask) return 0; const cx = Math.floor(X / CELL), cy = Math.floor(Y / CELL); return cx >= 0 && cy >= 0 && cx < tW && cy < tH ? tMask[cy * tW + cx] : 0; }
+function occ(X, Y) { if (!tMask || !ckInkOn()) return 0; const cx = Math.floor(X / CELL), cy = Math.floor(Y / CELL); return cx >= 0 && cy >= 0 && cx < tW && cy < tH ? tMask[cy * tW + cx] : 0; }
 function refreshBoxes() {
   ckBoxT = performance.now(); const L = [];
   const add = (el, kind) => { if (!el) return; const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom < 0 || r.top > innerHeight) return; L.push({ l: r.left, r: r.right, t: r.top, b: r.bottom, kind }); };
@@ -2741,7 +2743,7 @@ function groundUnder(x, fy, up, down, wide) {
   let best = null; const take = (y, type) => { if (y < fy - up || y > fy + down) return; if (!best || Math.abs(y - fy) < Math.abs(best.y - fy) - 0.5) best = { y, type }; };
   take(innerHeight - 3, 'floor');
   for (const b of ckBoxes) if (x >= b.l - 2 && x <= b.r + 2 && b.t > 70) take(b.t, b.kind);
-  if (tMask) for (const X of wide ? [x - wide, x, x + wide] : [x]) {
+  if (tMask && ckInkOn()) for (const X of wide ? [x - wide, x, x + wide] : [x]) {
     const cx = Math.floor(X / CELL); if (cx < 0 || cx >= tW) continue;
     const y0 = Math.max(1, Math.floor((fy - up) / CELL)), y1 = Math.min(tH - 1, Math.floor((fy + down) / CELL));
     for (let cy = y0; cy <= y1; cy++) if (tMask[cy * tW + cx] && !tMask[(cy - 1) * tW + cx]) take(cy * CELL, 'ink');
@@ -2773,7 +2775,7 @@ function ckWake() { if (!ckRaf && !CK.hidden && chicks.length && !document.hidde
 function ckLoop(now) {
   ckRaf = 0; if (document.hidden || CK.hidden || !chicks.length) return;
   const dt = ckLast ? Math.min(1 / 30, (now - ckLast) / 1000) : 1 / 60; ckLast = now;
-  if (edOpen()) {                                         // Seite scrollt/zoomt: wer auf deiner Tinte steht, faehrt mit
+  if (edOpen() && ckInkOn()) {                            // Seite scrollt/zoomt: wer auf deiner Tinte steht, faehrt mit (nur beim Spazieren)
     if (lastV && (lastV.tx !== tx || lastV.ty !== ty || lastV.z !== z)) {
       for (const c of chicks) if (c.ride && c.st !== 'air' && c.st !== 'held') { const fx = (c.x - lastV.tx) / lastV.z * z + tx, fy = (c.y + c.r - lastV.ty) / lastV.z * z + ty; c.x = fx; c.y = fy - c.r; if (c.y > innerHeight + c.r || c.y < -c.r * 3) { c.y = -c.r; c.st = 'air'; c.ride = false; c.vy = 200; } }
       viewMoveT = now; tDirty = true;
@@ -2784,12 +2786,13 @@ function ckLoop(now) {
     if (gt !== ckGridTop) { for (const c of chicks) if (c.gt === 'card' && c.st !== 'air' && c.st !== 'held') c.y -= gt - ckGridTop; ckGridTop = gt; ckBoxT = 0; }
   }
   if (now - ckBoxT > 400) refreshBoxes();
-  if (tDirty && now - viewMoveT > 160 && now - tBuilt > 110 && !gesture && !mom && !cur && !penBusy(220)) buildTerrain();
-  const settled = now - viewMoveT > 200 && !tDirty;
+  if (!ckInkOn()) { tDirty = false; lastV = null; }
+  else if (tDirty && now - viewMoveT > 160 && now - tBuilt > 110 && !gesture && !mom && !cur && !penBusy(220)) buildTerrain();
+  const settled = !ckInkOn() || (now - viewMoveT > 200 && !tDirty);
   for (const c of chicks) stepChick(c, dt, now, settled);
   collideChicks();
   for (const c of chicks) drawChick(c, now);
-  const busy = CK.mode === 'walk' || chicks.some(c => c.st === 'air' || c.st === 'held' || c.sq || c.a || c.dizzyT || c.peckTo > now) || tDirty;
+  const busy = ckRoams() || chicks.some(c => c.st === 'air' || c.st === 'held' || c.sq || c.a || c.dizzyT || c.peckTo > now) || tDirty;
   if (busy) ckRaf = requestAnimationFrame(ckLoop);
 }
 function stepChick(c, dt, now, settled) {
@@ -2815,7 +2818,7 @@ function airStep(c, dt) {
 function land(c) {
   const g = groundUnder(c.x, c.y + c.r, 12, 12, c.r * 0.3); if (!g) { c.slowT = 0; return; }
   c.y = g.y - c.r; c.gt = g.type; c.ride = g.type === 'ink'; c.vx = c.vy = 0; c.av = 0; c.slowT = 0; c.flip = false;
-  c.st = CK.mode === 'walk' ? 'stand' : 'rest'; c.next = performance.now() + 500 + Math.random() * 1300;
+  c.st = ckRoams() ? 'stand' : 'rest'; c.next = performance.now() + 500 + Math.random() * 1300;
   if (c === chicks[0]) ckSave();
 }
 function fall(c) { c.st = 'air'; c.ride = false; c.vx = c.face * 40; c.vy = 0; }
@@ -2827,7 +2830,7 @@ function collide(c, P) {
     const qx = Math.max(b.l, Math.min(c.x, b.r)), qy = Math.max(b.t, Math.min(c.y, b.b)), dx = c.x - qx, dy = c.y - qy, dd = Math.hypot(dx, dy);
     if (dd < r) { if (dd > 0.01) hit(c, dx / dd, dy / dd, r - dd, e); else hit(c, 0, -1, r + (c.y - b.t), e); }
   }
-  if (tMask) {                                            // an deinen Strichen abprallen
+  if (tMask && ckInkOn()) {                               // an deinen Strichen abprallen
     let nx = 0, ny = 0, k = 0;
     for (let j = 0; j < 16; j++) { const an = j * Math.PI / 8, cs = Math.cos(an), sn = Math.sin(an); if (occ(c.x + cs * r * 0.9, c.y + sn * r * 0.9)) { nx -= cs; ny -= sn; k++; } }
     if (k >= 15) { c.y -= CELL; return; }
@@ -2889,8 +2892,9 @@ function release(c, G2) {
 // ---- Am Boden: aufrichten, Boden halten, Verhalten ----
 function groundStep(c, dt, now, settled) {
   c.a = normAng(c.a); c.a += -c.a * Math.min(1, 9 * dt); if (Math.abs(c.a) < 0.003) c.a = 0;
-  if (CK.mode === 'walk' && c.st === 'rest') { c.st = 'stand'; c.next = now + 600; }
-  if (CK.mode !== 'walk' && c.st !== 'rest') c.st = 'rest';
+  if (ckRoams() && c.st === 'rest') { c.st = 'stand'; c.next = now + 600; }
+  if (!ckRoams() && c.st !== 'rest') c.st = 'rest';
+  if (!ckInkOn()) c.ride = false;
   if (settled || !c.ride) {
     const g = groundUnder(c.x, c.y + c.r, 6, 10, c.r * 0.35);
     if (!g) { fall(c); return; }
@@ -3019,7 +3023,7 @@ function bindChick(c) {
 // Stift oder Finger kommt nah: Platz machen bzw. aufwachen
 function ckNotice(x, y) {
   ckIdleT = performance.now();
-  if (CK.mode !== 'walk') return;
+  if (!ckRoams()) return;
   for (const c of chicks) {
     if (c.st === 'air' || c.st === 'held') continue;
     const d = Math.hypot(c.x - x, c.y - y);
@@ -3033,15 +3037,15 @@ function ckInk(x, y) {                                    // neue Linie in der N
 function chickSheet() {
   const on = (a, b) => a === b ? 'on' : '';
   sheet(`<h3>Küken-Design</h3><div class="ckgrid">${Object.entries(CKD).map(([k, d]) => `<button data-a="ckd:${k}" class="ckd ${on(CK.design, k)}"><span class="ckpv">${ckSVG(k)}</span><span>${d.n}</span></button>`).join('')}</div>
-  <h3>Verhalten</h3><div class="seg"><button data-a="ckm:walk" class="${on(CK.mode, 'walk')}">Spazieren</button><button data-a="ckm:still" class="${on(CK.mode, 'still')}">Nur werfen</button></div>
+  <h3>Verhalten</h3><div class="seg"><button data-a="ckm:walk" class="${on(CK.mode, 'walk')}">Spazieren</button><button data-a="ckm:frei" class="${on(CK.mode, 'frei')}">Frei</button><button data-a="ckm:still" class="${on(CK.mode, 'still')}">Nur werfen</button></div>
   <h3>Physik</h3><div class="seg">${[['normal', 'Normal'], ['krass', 'Krass'], ['mond', 'Mond']].map(([v, n]) => `<button data-a="ckp:${v}" class="${on(CK.phys, v)}">${n}</button>`).join('')}</div>
   <h3>Anzahl</h3><div class="seg">${[1, 2, 3].map(v => `<button data-a="ckn:${v}" class="${on(CK.count || 1, v)}">${v}</button>`).join('')}</div>
   <label class="mi">Piepsen<input type="checkbox" id="ckSnd" ${CK.sound ? 'checked' : ''}></label>
   <button class="mi" data-a="ckh:1">${CK.hidden ? 'Küken zeigen' : 'Küken verstecken'}</button>
-  <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben und macht Platz, wenn du daneben schreibst. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
+  <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben, fährt beim Scrollen mit und macht Platz, wenn du daneben schreibst. Frei: läuft und hüpft auf dem Bildschirm, Scrollen und Zoomen sind ihm egal. Nur werfen: bleibt liegen, wo es landet, auch beim Scrollen. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
     if (!a) return; const [k, v] = a.split(':');
     if (k === 'ckd') { CK.design = v; ckBuild(true); }
-    if (k === 'ckm') { CK.mode = v; for (const c of chicks) if (c.st !== 'air' && c.st !== 'held') { c.st = v === 'walk' ? 'stand' : 'rest'; c.next = 0; } }
+    if (k === 'ckm') { CK.mode = v; tDirty = true; for (const c of chicks) { c.ride = false; if (c.st !== 'air' && c.st !== 'held') { c.st = ckRoams() ? 'stand' : 'rest'; c.next = 0; } } }
     if (k === 'ckp') CK.phys = v;
     if (k === 'ckn') { CK.count = +v; ckBuild(true); }
     if (k === 'ckh') { CK.hidden = !CK.hidden; ckBuild(); }
