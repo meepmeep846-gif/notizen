@@ -226,9 +226,50 @@ html[data-style=ente] #search,html[data-style=ente] #aiIn{border:2px solid var(-
 </style>
 <style>
 #recent{display:flex;gap:14px;padding:12px 18px 0;overflow-x:auto}.rc{flex:0 0 auto;width:210px;text-align:left;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}.rc .th{height:120px;background-size:cover;background-position:top}.rc b{display:block;padding:8px 12px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc small{display:block;padding:0 12px 10px;color:var(--mute)}
-#chick{position:fixed;left:0;top:0;z-index:36;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;will-change:transform}
-#chick .cbody{width:68px;height:68px;transform:rotate(var(--rot,0deg)) scale(var(--sc,1));transition:transform .18s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 6px 8px rgba(0,0,0,.18))}
-#chick.fly .cbody,#chick.drag .cbody{transition:none}#chick.drag{cursor:grabbing}
+#chicks{position:fixed;left:0;top:0;width:0;height:0;z-index:36;pointer-events:none}
+.chk{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform}
+.chk .cq,.chk .cr{position:absolute;inset:0;transform-origin:50% 52%}
+.chk svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 96%;filter:drop-shadow(0 5px 6px rgba(0,0,0,.2))}
+.chk.held{cursor:grabbing}
+.ck-leg{transform-box:fill-box;transform-origin:50% 0}
+.ck-wing{transform-box:fill-box}.ck-wingL{transform-origin:100% 20%}.ck-wingR{transform-origin:0 20%}
+.ck-eyes{transform-box:fill-box;transform-origin:50% 50%;transition:transform .07s}
+.ck-face{transform:translateX(3px);transition:transform .3s var(--spring)}.chk.left .ck-face{transform:translateX(-3px)}
+.ck-tail{transform-origin:50% 0;animation:cktail .26s ease-in-out infinite alternate}.chk.left .ck-tail{transform:scaleX(-1)}
+@keyframes cktail{to{transform:rotate(-7deg)}}
+.chk.left .ck-tail{animation:none}
+.ck-eyesX,.ck-eyesZ{opacity:0}
+.chk.blink .ck-eyes{transform:scaleY(.1)}
+.chk.walk .ck-legL{animation:ckleg .3s ease-in-out infinite alternate}.chk.walk .ck-legR{animation:ckleg .3s ease-in-out infinite alternate-reverse}
+@keyframes ckleg{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+.chk.walk svg{animation:ckbob .15s ease-in-out infinite alternate}@keyframes ckbob{to{transform:translateY(-2.5px)}}
+.chk.walk.waddle svg{animation:ckwad .32s ease-in-out infinite alternate}@keyframes ckwad{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.chk.air .ck-wingL{animation:ckflapL .12s ease-in-out infinite alternate}.chk.air .ck-wingR{animation:ckflapR .12s ease-in-out infinite alternate}
+@keyframes ckflapL{to{transform:rotate(42deg)}}@keyframes ckflapR{to{transform:rotate(-42deg)}}
+.chk.held .ck-leg{animation:ckkick .15s ease-in-out infinite alternate}.chk.held .ck-legR{animation-direction:alternate-reverse}
+@keyframes ckkick{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
+.chk.dizzy .ck-eyes,.chk.sleep .ck-eyes,.chk.dizzy .ck-glass,.chk.sleep .ck-glass{opacity:0}.chk.dizzy .ck-eyesX,.chk.sleep .ck-eyesZ{opacity:1}
+.chk.peck svg{animation:ckpeck .55s ease-in-out}.chk.peck.left svg{animation-name:ckpeckL}
+@keyframes ckpeck{30%,75%{transform:rotate(28deg)}52%{transform:rotate(16deg)}}@keyframes ckpeckL{30%,75%{transform:rotate(-28deg)}52%{transform:rotate(-16deg)}}
+.chk.sleep svg{animation:ckbreath 2.4s ease-in-out infinite}@keyframes ckbreath{50%{transform:scale(1.04,.95)}}
+.cfx{position:absolute;inset:0;pointer-events:none}
+.ckstars{position:absolute;left:50%;top:-4%;width:70%;height:30%;margin-left:-35%;display:none;transform:scaleY(.38)}
+.chk.dizzy .ckstars{display:block}
+.ckorb{position:absolute;inset:0;animation:ckorb .8s linear infinite}
+.ckorb i{position:absolute;left:50%;top:50%;font-style:normal;color:#ffc400;font-size:15px;line-height:1;text-shadow:0 0 4px rgba(255,190,0,.7);margin:-8px 0 0 -7px}
+.ckorb i:nth-child(1){transform:translateX(-160%)}.ckorb i:nth-child(2){transform:translate(80%,-140%)}.ckorb i:nth-child(3){transform:translate(80%,140%)}
+@keyframes ckorb{to{transform:rotate(360deg)}}
+.ckz{position:absolute;right:-8%;top:-10%;font:800 15px/1 ui-rounded,-apple-system,system-ui,sans-serif;color:var(--acc);display:none}
+.ckz span{font-size:11px;margin-left:2px;vertical-align:8px}
+.chk.sleep .ckz{display:block;animation:ckzz 1.8s ease-in-out infinite}@keyframes ckzz{0%{opacity:0;transform:translate(0,6px)}40%{opacity:1}100%{opacity:0;transform:translate(10px,-14px)}}
+.ckfeather{position:absolute;width:9px;height:16px;border-radius:50% 50% 50% 50%/70% 70% 30% 30%;background:linear-gradient(#fff6c8,#ffd23d);box-shadow:0 1px 2px rgba(0,0,0,.15);pointer-events:none}
+.ckheart{position:absolute;font-style:normal;color:#ff4f7b;font-size:20px;line-height:1;pointer-events:none;text-shadow:0 2px 6px rgba(255,60,110,.4)}
+.ckgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 14px 4px}
+.ckd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;background:rgba(118,118,128,.1);min-height:96px;font-size:13px;font-weight:600}
+.ckd.on{background:var(--acc2);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.ckpv{width:54px;height:54px;display:block}.ckpv svg{width:100%;height:100%;display:block}
+.ckd:not(.on):hover .ckpv{animation:ckwad .3s ease-in-out 2 alternate}
+@media (prefers-reduced-motion:reduce){.chk *{animation:none!important}}
 #mmpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(74px + env(safe-area-inset-top));z-index:30;background:#8b5cf6;color:#fff;padding:8px 16px;border-radius:999px;font-weight:700}
 .mml{position:absolute;inset:0;pointer-events:none;z-index:2}.mml svg{position:absolute;inset:0;width:100%;height:100%}
 .mmn{position:absolute;transform:translate(-50%,-50%);padding:.3em .85em;border:3px solid var(--c);background:#fff;color:#16181d;border-radius:999px;font-weight:600;pointer-events:auto;white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -363,7 +404,7 @@ body{letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
 .bubring{position:fixed;width:90px;height:90px;border-radius:50%;border:2px solid var(--acc);box-shadow:0 0 30px color-mix(in srgb,var(--acc) 50%,transparent),inset 0 0 20px color-mix(in srgb,var(--acc) 30%,transparent);pointer-events:none;z-index:32}
 @media (prefers-reduced-motion:reduce){#bubble .bobw{animation:none}}
 </style>
-<div id="chick" class="hide"><div class="cbody"></div></div>
+<div id="chicks"></div>
 <div id="mmpill" class="hide">Mindmap-Modus · Fertig</div>
 <div id="lock" class="hide"><div><span class="duck big"></span><h2>Notizen sind gesperrt</h2><button id="unlockBtn">Mit Face ID entsperren</button></div></div>
 <div id="modal"></div>
@@ -505,6 +546,7 @@ function renderLib() {
     : `<div class="empty"><span class="duck big">${DUCK}</span>${EMPTY_ART}<b>${q ? 'Nichts gefunden' : 'Noch keine Notizen'}</b><span>${q ? 'Versuch ein anderes Wort.' : 'Tippe auf „Neue Notiz“ und schreib los.'}</span></div>`;
   const rc = $('#recent'), top3 = metas.filter(m => !m.trashed).sort((a, b) => b.updated - a.updated).slice(0, 3);
   if (!q && curFolder === 'all' && top3.length >= 2) { rc.classList.remove('hide'); rc.innerHTML = top3.map(m => `<button class="rc" data-n="${m.id}"><div class="th" style="background-image:url('${m.thumb || ''}')"></div><b>${esc(m.title)}</b><small>Zuletzt bearbeitet</small></button>`).join(''); } else rc.classList.add('hide');
+  ckBoxT = 0;
   if (typeof updateCards === 'function') { updateCards().catch(() => {}); updateBak().catch(() => {}); updatePlan().catch(() => {}); updateCal().catch(() => {}); updateStreak(); }
 }
 $('#folders').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { curFolder = b.dataset.f; renderLib(); } };
@@ -760,7 +802,7 @@ function layout() {
     layoutPageObjects(i);
   });
   sheetEl.style.height = pageTop(pageEls.length) + 'px';
-  ovR = null; const ov = $('#ov'), d = dpr(); ov.width = innerWidth * d; ov.height = innerHeight * d; ov.style.width = innerWidth + 'px'; ov.style.height = innerHeight + 'px'; detc.width = ov.width; detc.height = ov.height; detc.style.width = innerWidth + 'px'; detc.style.height = innerHeight + 'px';
+  ovR = null; terrainDirty(); const ov = $('#ov'), d = dpr(); ov.width = innerWidth * d; ov.height = innerHeight * d; ov.style.width = innerWidth + 'px'; ov.style.height = innerHeight + 'px'; detc.width = ov.width; detc.height = ov.height; detc.style.width = innerWidth + 'px'; detc.style.height = innerHeight + 'px';
   clampView(); applyView(); renderVisible(true);
 }
 function buildPages() {
@@ -814,6 +856,7 @@ function renderPage(i) {
   drawHlLayer(ctx, p.strokes.filter(st => st.tool === 'hl' && !(hide && hide.has(st.id))), w, h, [k * s, 0, 0, k * s, 0, 0]);
   for (const st of p.strokes) if (st.tool !== 'hl' && !(hide && hide.has(st.id))) drawStroke(ctx, st);
   detHide(); detSchedule();                              // Scharf-Ebene ist jetzt veraltet: Seite zeigen, spaeter neu scharf zeichnen
+  terrainDirty();                                        // Kueken-Gelaende neu
 }
 let hlScratch = null;
 function drawHlLayer(ctx, list, w, h, tf) {            // Marker deckend auf Zwischenebene, dann einmal transparent: ueberlappende Striche werden nicht dunkler
@@ -858,7 +901,7 @@ function clampView() {
   if (sw <= innerWidth - padL) tx = padL + (innerWidth - padL - sw) / 2; else tx = Math.min(20 + padL + OVER, Math.max(innerWidth - sw - 20 - OVER, tx));
   ty = Math.min(0, Math.max(Math.min(0, innerHeight - sh - 40), ty));
 }
-function applyView() { $('#sheet').style.transform = `translate(${tx}px,${ty}px) scale(${z})`; if (foil.type) renderFoil(); if (sel && !$('#selMenu').classList.contains('hide')) placeSelMenu(); detHide(); detSchedule(200); }
+function applyView() { $('#sheet').style.transform = `translate(${tx}px,${ty}px) scale(${z})`; ckWake(); if (foil.type) renderFoil(); if (sel && !$('#selMenu').classList.contains('hide')) placeSelMenu(); detHide(); detSchedule(200); }
 // Scharf-Ebene: im Ruhezustand wird die Tinte exakt in Bildschirmaufloesung gezeichnet (wie beim Schreiben), nicht aus der skalierten Seiten-Canvas
 const detc = $('#det'), dctx = detc.getContext('2d');
 let detOn = false, detT = 0;
@@ -1058,7 +1101,7 @@ function vpDown(e) {
   e.preventDefault();
   const now = performance.now();
   if (e.pointerType === 'pen') {
-    penSeen = true; penDown = true; penDownT = now; ignored.delete(e.pointerId); mom = null;
+    penSeen = true; penDown = true; penDownT = now; ignored.delete(e.pointerId); mom = null; ckNotice(e.clientX, e.clientY);
     if (hov) { hov = null; clearTimeout(hovT); }
     if (cur) { if (cur.touch) cancelCur(); else finishCur(null); }                 // Rest eines Strichs, dessen Abheben nie ankam
     for (const [id, p] of [...ptrs]) if (p.t === 'pen') ptrs.delete(id);
@@ -1174,6 +1217,7 @@ function finishCur(e) {                 // laufenden Strich / Auswahl abschliess
     if (e && e.type === 'pointerup' && !c.frozen && !c.straight) tailPoint(c, e);
     c.st.pts = new Float32Array(c.pts); delete c.st.live; delete c.st.bb; if (rec) { c.st.rt = Date.now() - recT0; c.st.ra = recId; }
     note.pages[c.i].strokes.push(c.st); commitStroke(c.i, c.st); markDirty(c.i); maybeAddPage(c.i);
+    { const P = c.st.pts, n = P.length; if (n) { const [sx, sy] = pageToScreen(c.i, P[n - 3], P[n - 2]); ckInk(sx, sy); } }
   } else if (c.kind === 'erase') { if (c.removed) markDirty(c.i); else hist.pop(); }
   else if (c.kind === 'lasso') { makeSel(c.i, c.poly); if (sel && SET.bubble !== false) bubbleOpen(); }
   else if (c.kind === 'shape') {
@@ -2243,14 +2287,14 @@ async function settingsSheet() {
   <h3>Stil (nur die Oberfläche)</h3><div class="chips">${[['klar', 'Standard'], ['glas', 'Glas'], ['ente', 'Ente']].map(([v, n]) => `<button data-a="st:${v}" class="${(SET.style || 'klar') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
   <h3>Hell oder dunkel</h3><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, n]) => `<button data-a="th:${v}" class="${SET.theme === v ? 'on' : ''}">${n}</button>`).join('')}</div>
   <h3>Hintergrund</h3><div class="chips">${Object.entries(BG).map(([k, b]) => `<button data-a="bg:${k}" class="${SET.bg === k ? 'on' : ''}"><i class="dot" style="background:${bgCss(k)}"></i>${b[0]}</button>`).join('')}</div>
-  <h3>Küken</h3><button class="mi" data-a="chk">Küken ${CH.hidden ? 'zeigen' : 'verstecken'}</button>
+  <h3>Küken</h3><button class="mi" data-a="chk"><span>Design, Verhalten, Physik</span><span class="chev">${CK.hidden ? 'versteckt  ' : esc((CKD[CK.design] || {}).n || '') + '  '}›</span></button>
   <h3>Sperre</h3><button class="mi" data-a="lock">App-Sperre mit Face ID: ${SET.lock ? 'an (ausschalten)' : 'aus (einschalten)'}</button>
   <h3>KI-Chat</h3><button class="mi" data-a="aik">Schlüssel ${aiKey ? 'ändern oder entfernen' : 'eintragen'}</button>
   <h3>Speicher</h3><p class="note">${MEM ? 'Achtung: Dieser Browser erlaubt kein dauerhaftes Speichern. Nutze die installierte App.' : 'Alles bleibt auf diesem Gerät.'} ${est}${pers ? ', dauerhaft geschützt.' : ''}</p>
   <button class="mi" data-a="bak">Sicherung aller Notizen erstellen</button><button class="mi" data-a="imp">Sicherung einspielen</button>
   <p class="note">Gesten: kurz mit zwei Fingern tippen = rückgängig, mit drei = wiederholen. Beim Schreiben kurz halten = gerade Linie. Auswahl: runden Griff oben ziehen = drehen, Ecke = Größe, zwei Finger auf der Auswahl = drehen und skalieren.</p>`, a => {
     if (!a) return;
-    if (a === 'chk') { CH.hidden = !CH.hidden; chickSave(); chickShow(); settingsSheet(); }
+    if (a === 'chk') chickSheet();
     if (a === 'lock') { if (SET.lock) { SET.lock = ''; saveSet(); settingsSheet(); } else lockEnable().then(settingsSheet); }
     if (a.startsWith('sm:')) { SET.smooth = +a.slice(3); saveSet(); settingsSheet(); }
     if (a.startsWith('st:')) { SET.style = a.slice(3); saveSet(); applyTheme(); settingsSheet(); }
@@ -2289,14 +2333,14 @@ $('#fileBak').addEventListener('change', async e => {
 // ================= Oeffnen / Schliessen =================
 async function openNote(id) {
   const n = await loadNote(id); if (!n) return;
-  note = n; hist = []; fut = []; sel = null; cur = null; selDrag = null; gesture = null; mom = null; hov = null; covTap = null; ptrs.clear(); ignored.clear(); ovR = null; $('#meas').classList.add('hide');
+  note = n; hist = []; fut = []; sel = null; cur = null; selDrag = null; gesture = null; mom = null; hov = null; covTap = null; ptrs.clear(); ignored.clear(); ovR = null; $('#meas').classList.add('hide'); ckBoxT = 0; terrainDirty();
   $('#lib').classList.add('hide'); $('#ed').classList.remove('hide');
   $('#titleIn').value = note.title;
   buildPages(); renderTb(); updateTextPointer();
   z = 1; ty = 0; layout(); clampView(); applyView(); renderVisible(true);
 }
 $('#titleIn').addEventListener('change', () => { note.title = $('#titleIn').value.trim() || 'Notiz'; markDirty(); });
-$('#back').onclick = async () => { closeAI(); clearSel(); bubbleClose(true); forceThumb = true; flushThumb(); endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); };
+$('#back').onclick = async () => { closeAI(); clearSel(); bubbleClose(true); forceThumb = true; flushThumb(); endTextEdit(); await saveNote(); note = null; $('#ed').classList.add('hide'); $('#lib').classList.remove('hide'); pageEls = []; $('#sheet').innerHTML = ''; renderLib(); ckBoxT = 0; terrainDirty(); };
 let rsT = 0;
 window.addEventListener('resize', () => { if (!note) return; clearTimeout(rsT); rsT = setTimeout(layout, 120); });
 document.addEventListener('keydown', e => {
@@ -2624,46 +2668,395 @@ async function lockAsk() {
 $('#unlockBtn').onclick = lockAsk;
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (SET.lock && hiddenAt && Date.now() - hiddenAt > 45000) { lockShow(); lockAsk(); } });
-// ================= Kueken (nur Werfen) =================
-const CHICK_SVG = `<svg viewBox="0 0 100 100" width="100%" height="100%"><defs><radialGradient id="cg" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#ffec8f"/><stop offset="1" stop-color="#ffc42e"/></radialGradient><linearGradient id="cb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa63a"/><stop offset="1" stop-color="#f08717"/></linearGradient></defs><path d="M40 86v8m-4 0h8M60 86v8m-4 0h8" stroke="#f08c1a" stroke-width="4" stroke-linecap="round" fill="none"/><ellipse cx="50" cy="56" rx="38" ry="34" fill="url(#cg)"/><path d="M43 24c1-7 5-10 8-12 0 4 1 6 3 8 1-3 3-5 6-6-1 5-1 8 0 11z" fill="#ffd23d"/><ellipse cx="16" cy="60" rx="8.5" ry="14" fill="#fbbb2a" transform="rotate(14 16 60)"/><ellipse cx="84" cy="60" rx="8.5" ry="14" fill="#fbbb2a" transform="rotate(-14 84 60)"/><circle cx="36" cy="50" r="5" fill="#26262c"/><circle cx="64" cy="50" r="5" fill="#26262c"/><circle cx="37.6" cy="48.4" r="1.7" fill="#fff"/><circle cx="65.6" cy="48.4" r="1.7" fill="#fff"/><ellipse cx="26" cy="62" rx="6" ry="4" fill="#ff9d8a" opacity=".6"/><ellipse cx="74" cy="62" rx="6" ry="4" fill="#ff9d8a" opacity=".6"/><path d="M43.5 57h13l-6.5 9.5z" fill="url(#cb)"/></svg>`;
-const CH = { fx: .9, fy: .8, hidden: false }, CR = 34;
-let chX = 0, chY = 0, chRot = 0, chPh = null, chRaf = 0, chDrag = false, chSaveT = 0;
-const chickSave = () => { clearTimeout(chSaveT); chSaveT = setTimeout(() => kvSet('chick', { fx: CH.fx, fy: CH.fy, hidden: CH.hidden }), 300); };
-function chickDraw() { const c = $('#chick'); c.style.transform = `translate3d(${chX}px,${chY}px,0) translate(-50%,-50%)`; c.style.setProperty('--rot', chRot + 'deg'); c.style.setProperty('--sc', chDrag ? 1.1 : 1); }
-function chickShow() { const c = $('#chick'); c.classList.toggle('hide', !!CH.hidden); if (!CH.hidden) chickDraw(); }
-function chickClamp() { chX = Math.max(CR, Math.min(innerWidth - CR, chX)); chY = Math.max(CR, Math.min(innerHeight - CR - 2, chY)); }
-function physStep(t) {
-  const P = chPh; if (!P) return; const dt = Math.min(.033, (t - P.last) / 1000); P.last = t; const r = CR, W2 = innerWidth, H2 = innerHeight - 2;
-  P.vy += 2300 * dt; chX += P.vx * dt; chY += P.vy * dt; chRot += P.vx * dt * 0.5;
-  if (chX < r) { chX = r; P.vx = -P.vx * .65; } if (chX > W2 - r) { chX = W2 - r; P.vx = -P.vx * .65; } if (chY < r) { chY = r; P.vy = -P.vy * .5; }
-  let floor = false; if (chY > H2 - r) { chY = H2 - r; if (Math.abs(P.vy) > 140) P.vy = -P.vy * .55; else P.vy = 0; P.vx *= .86; floor = true; }
-  chickDraw();
-  if (floor && Math.abs(P.vy) < 5 && Math.abs(P.vx) < 20) { chPh = null; $('#chick').classList.remove('fly'); chRot = 0; chickDraw(); CH.fx = chX / innerWidth; CH.fy = chY / innerHeight; chickSave(); return; }
-  chRaf = requestAnimationFrame(physStep);
+// ================= Kueken: Physik, Designs, Spazieren auf deinen Linien =================
+// Kreis-Physik mit Quetschen/Strecken, Rollen, Pendel beim Festhalten, Kollision mit Tinte, Bildern und Bedienleisten.
+const CKD = {
+  klassisch: { n: 'Klassisch', S: 68, bounce: .62, mass: 1, walk: 55, hop: 1, soft: 1 },
+  moppel: { n: 'Moppel', S: 90, bounce: .3, mass: 3, walk: 30, hop: .75, soft: 1.8, waddle: 1, heavy: 1 },
+  mini: { n: 'Mini', S: 46, bounce: .8, mass: .45, walk: 95, hop: 1.35, soft: .8 },
+  cool: { n: 'Cool', S: 68, bounce: .6, mass: 1, walk: 62, hop: 1.05, soft: 1 },
+  ninja: { n: 'Ninja', S: 66, bounce: .5, mass: .9, walk: 88, hop: 1.4, soft: .9, flip: 1 },
+  ente: { n: 'Ente', S: 70, bounce: .55, mass: 1.2, walk: 46, hop: .9, soft: 1.1, waddle: 1 },
+};
+const CKP = { normal: { g: 2600, b: 1, t: 1.05, drag: .1 }, krass: { g: 3100, b: 1.22, t: 1.4, drag: .04 }, mond: { g: 620, b: 1.12, t: .8, drag: .02 } };
+function ckSVG(k) {
+  const leg = (x, y1, y2, w = 4) => `<g class="ck-leg ck-leg${x < 50 ? 'L' : 'R'}"><path d="M${x} ${y1}V${y2}m-4.5 0h9" stroke="#f08c1a" stroke-width="${w}" stroke-linecap="round" fill="none"/></g>`;
+  const webLeg = x => `<g class="ck-leg ck-leg${x < 50 ? 'L' : 'R'}"><path d="M${x} 85v7" stroke="#ff9f2e" stroke-width="4" stroke-linecap="round"/><path d="M${x - 6.5} 96l6.5-5 6.5 5z" fill="#ff9f2e" stroke="#ff9f2e" stroke-width="1.5" stroke-linejoin="round"/></g>`;
+  const eyes = (y, dx, r = 5, col = '#26262c') => `<g class="ck-eyes"><circle cx="${50 - dx}" cy="${y}" r="${r}" fill="${col}"/><circle cx="${50 + dx}" cy="${y}" r="${r}" fill="${col}"/><circle cx="${50 - dx + r * .32}" cy="${y - r * .32}" r="${r * .34}" fill="#fff"/><circle cx="${50 + dx + r * .32}" cy="${y - r * .32}" r="${r * .34}" fill="#fff"/></g>`;
+  const eyesX = (y, dx, col = '#26262c') => `<g class="ck-eyesX" stroke="${col}" stroke-width="2.6" stroke-linecap="round">${[-dx, dx].map(o => `<path d="M${50 + o - 4} ${y - 4}l8 8M${50 + o + 4} ${y - 4}l-8 8"/>`).join('')}</g>`;
+  const eyesZ = (y, dx, col = '#26262c') => `<g class="ck-eyesZ" stroke="${col}" stroke-width="2.6" stroke-linecap="round" fill="none">${[-dx, dx].map(o => `<path d="M${50 + o - 5} ${y}q5 4 10 0"/>`).join('')}</g>`;
+  const wings = (x1, x2, y, rx, ry, c) => `<g class="ck-wing ck-wingL"><ellipse cx="${x1}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" transform="rotate(14 ${x1} ${y})"/></g><g class="ck-wing ck-wingR"><ellipse cx="${x2}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" transform="rotate(-14 ${x2} ${y})"/></g>`;
+  const cheeks = (y, dx, rx = 6) => `<ellipse cx="${50 - dx}" cy="${y}" rx="${rx}" ry="${rx * .66}" fill="#ff9d8a" opacity=".6"/><ellipse cx="${50 + dx}" cy="${y}" rx="${rx}" ry="${rx * .66}" fill="#ff9d8a" opacity=".6"/>`;
+  const beak = y => `<path d="M43.5 ${y}h13l-6.5 9.5z" fill="#f59b2b"/>`;
+  const grad = (a, b) => `<radialGradient id="cg-${k}" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+  const tuft = (y = 24) => `<path d="M43 ${y}c1-7 5-10 8-12 0 4 1 6 3 8 1-3 3-5 6-6-1 5-1 8 0 11z" fill="#ffd23d"/>`;
+  const body = (cy = 56, rx = 38, ry = 34) => `<ellipse cx="50" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#cg-${k})"/>`;
+  const wrap = (defs, inner) => `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>${defs}</defs>${inner}</svg>`;
+  const std = (extraFace = '', er = 5) => leg(40, 86, 94) + leg(60, 86, 94) + body() + tuft() + wings(16, 84, 60, 8.5, 14, '#fbbb2a') + `<g class="ck-face">${eyes(50, 14, er)}${extraFace}${eyesX(50, 14)}${eyesZ(50, 14)}${cheeks(62, 24)}${beak(57)}</g>`;
+  if (k === 'moppel') return wrap(grad('#ffeb94', '#ffb51c'), leg(37, 89, 95, 4.6) + leg(63, 89, 95, 4.6) + body(60, 46, 37) + `<ellipse cx="50" cy="71" rx="28" ry="17" fill="#fff5c4" opacity=".8"/>` + tuft(28) + wings(6, 94, 64, 6, 10, '#f5aa18') + `<g class="ck-face">${eyes(52, 15, 4.4)}${eyesX(52, 15)}${eyesZ(52, 15)}${cheeks(62, 28, 8.5)}${beak(56)}<path d="M40 70q10 5 20 0" stroke="#e9a414" stroke-width="2" fill="none" stroke-linecap="round" opacity=".55"/></g>`);
+  if (k === 'mini') return wrap(grad('#fff09a', '#ffc93a'), std('', 6.6).replace(tuft(), `<path d="M41 24c0-6 3-10 6-11 0 4 1 6 3 8 1-4 3-7 6-8-1 4 0 7 1 9 2-3 4-4 6-4-2 3-2 5-2 7z" fill="#ffd23d"/>`));
+  if (k === 'cool') return wrap(grad('#ffec8f', '#ffc42e'), std(`<g class="ck-glass"><rect x="23" y="43" width="23" height="14" rx="6" fill="#16161a"/><rect x="54" y="43" width="23" height="14" rx="6" fill="#16161a"/><path d="M45 48h10" stroke="#16161a" stroke-width="3"/><path d="M28 47l7-2M59 47l7-2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/></g>`));
+  if (k === 'ninja') return wrap(grad('#ffec8f', '#ffc42e'), leg(40, 86, 94) + leg(60, 86, 94) + body() + `<g class="ck-tail"><path d="M18 33q-9 0-14-7M18 34q-11 4-15-1" stroke="#e23b3b" stroke-width="3.6" fill="none" stroke-linecap="round"/></g>` + wings(16, 84, 62, 8.5, 14, '#fbbb2a') + `<path d="M17 33q33-12 66 0" stroke="#e23b3b" stroke-width="5.5" fill="none" stroke-linecap="round"/><g class="ck-face"><rect x="16" y="41" width="68" height="18" rx="9" fill="#26262c"/><g class="ck-eyes"><ellipse cx="36" cy="50" rx="7.5" ry="4.6" fill="#fff"/><ellipse cx="64" cy="50" rx="7.5" ry="4.6" fill="#fff"/><circle cx="38" cy="50" r="2.8" fill="#26262c"/><circle cx="66" cy="50" r="2.8" fill="#26262c"/></g>${eyesX(50, 14, '#fff')}${eyesZ(50, 14, '#fff')}${cheeks(65, 24)}${beak(60)}</g>`);
+  if (k === 'ente') return wrap(grad('#fffbe6', '#ffe27a'), webLeg(40) + webLeg(60) + body(55, 37, 34) + `<path d="M50 23c-1-6 4-9 7-6s-1 6-4 4" stroke="#f3c94a" stroke-width="3" fill="none" stroke-linecap="round"/>` + wings(16, 84, 60, 8.5, 14, '#f8dc6a') + `<g class="ck-face">${eyes(47, 13)}${eyesX(47, 13)}${eyesZ(47, 13)}${cheeks(58, 24)}<ellipse cx="50" cy="60" rx="14" ry="6" fill="#ff9f2e"/><path d="M38 59.5q12 4 24 0" stroke="#de7a12" stroke-width="1.4" fill="none"/></g>`);
+  return wrap(grad('#ffec8f', '#ffc42e'), std());
 }
-(() => {
-  const c = $('#chick'); let g = null;
-  c.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'pen' && note && !$('#ed').classList.contains('hide')) { vpDown(e); return; }      // mit dem Stift schreibt man einfach durch
-    e.preventDefault(); e.stopPropagation(); try { c.setPointerCapture(e.pointerId); } catch (er) {} cancelAnimationFrame(chRaf); chPh = null;
-    chDrag = true; c.classList.add('drag'); c.classList.remove('fly'); chickDraw();
-    g = { id: e.pointerId, ox: chX - e.clientX, oy: chY - e.clientY, s: [[performance.now(), e.clientX, e.clientY]] };
+const CK = { fx: .9, fy: .8, hidden: false, design: 'klassisch', mode: 'walk', phys: 'normal', count: 1, sound: false };
+let chicks = [], ckRaf = 0, ckLast = 0, ckSaveT = 0, ckIdleT = performance.now(), ckBoxes = [], ckBoxT = 0, ckGridTop = 0, ckAC = null;
+const ckSave = () => { clearTimeout(ckSaveT); ckSaveT = setTimeout(() => { const c = chicks[0]; if (c && Number.isFinite(c.x)) { CK.fx = c.x / innerWidth; CK.fy = c.y / innerHeight; } kvSet('chick', { ...CK }); }, 500); };
+const ckPhys = () => CKP[CK.phys] || CKP.normal;
+const edOpen = () => !!note && !$('#ed').classList.contains('hide');
+// ---- Gelaende: deine Tinte (und Bilder) als grobes Raster in Bildschirmpunkten ----
+const CELL = 4;
+let tMask = null, tW = 0, tH = 0, tDirty = true, tBuilt = 0, tCv = null, viewMoveT = 0, lastV = null;
+function terrainDirty() { tDirty = true; ckWake(); }
+function buildTerrain() {
+  tDirty = false; tBuilt = performance.now();
+  if (!edOpen()) { tMask = null; return; }
+  tW = Math.ceil(innerWidth / CELL); tH = Math.ceil(innerHeight / CELL);
+  const c = tCv || (tCv = document.createElement('canvas')); if (c.width !== tW || c.height !== tH) { c.width = tW; c.height = tH; }
+  const x = c.getContext('2d', { willReadFrequently: true }); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, tW, tH);
+  const s = W / PW, ph = PH * s * z; x.fillStyle = '#000'; x.strokeStyle = '#000';
+  note.pages.forEach((p, i) => {
+    const top = ty + pageTop(i) * z; if (top > innerHeight || top + ph < 0) return;
+    const k = z * s / CELL; x.setTransform(k, 0, 0, k, tx / CELL, top / CELL); x.lineWidth = 1.2 / k;
+    x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
+    for (const m of p.images) { const q = imgQuad(m); x.beginPath(); q.forEach(([a, b], j) => j ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); }
+    for (const st of p.strokes) { if (st.tool === 'hl') continue; const g = strokeGeo(st); if (g.body) { x.fill(g.body); x.stroke(g.body); } else if (g.dot) { x.beginPath(); x.arc(g.dot[0], g.dot[1], g.dot[2] + 0.6 / k, 0, 7); x.fill(); } }
+    x.restore();
   });
-  c.addEventListener('pointermove', e => {
-    if (!g || g.id !== e.pointerId) return; chX = e.clientX + g.ox; chY = e.clientY + g.oy; chickClamp();
-    const l = g.s[g.s.length - 1]; chRot = Math.max(-22, Math.min(22, (e.clientX - l[1]) * 1.1)); g.s.push([performance.now(), e.clientX, e.clientY]); if (g.s.length > 12) g.s.shift(); chickDraw();
+  const d = x.getImageData(0, 0, tW, tH).data, M = tMask && tMask.length === tW * tH ? tMask : new Uint8Array(tW * tH);
+  for (let i = 0; i < M.length; i++) M[i] = d[i * 4 + 3] > 50 ? 1 : 0;
+  tMask = M;
+}
+function occ(X, Y) { if (!tMask) return 0; const cx = Math.floor(X / CELL), cy = Math.floor(Y / CELL); return cx >= 0 && cy >= 0 && cx < tW && cy < tH ? tMask[cy * tW + cx] : 0; }
+function refreshBoxes() {
+  ckBoxT = performance.now(); const L = [];
+  const add = (el, kind) => { if (!el) return; const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom < 0 || r.top > innerHeight) return; L.push({ l: r.left, r: r.right, t: r.top, b: r.bottom, kind }); };
+  if (edOpen()) { add($('#tb'), 'ui'); add($('#title'), 'ui'); add($('#pageInfo'), 'ui'); add($('#focus'), 'ui'); }
+  else if (!$('#lib').classList.contains('hide')) { document.querySelectorAll('#grid .nb .th, #recent:not(.hide) .rc').forEach(e => add(e, 'card')); add($('#newNote'), 'ui'); }
+  ckBoxes = L;
+}
+// Boden unter den Fuessen suchen: Tinte, Oberkanten von Leisten/Karten, Bildschirmrand. Liefert die Flaeche, die fy am naechsten liegt.
+function groundUnder(x, fy, up, down, wide) {
+  let best = null; const take = (y, type) => { if (y < fy - up || y > fy + down) return; if (!best || Math.abs(y - fy) < Math.abs(best.y - fy) - 0.5) best = { y, type }; };
+  take(innerHeight - 3, 'floor');
+  for (const b of ckBoxes) if (x >= b.l - 2 && x <= b.r + 2 && b.t > 70) take(b.t, b.kind);
+  if (tMask) for (const X of wide ? [x - wide, x, x + wide] : [x]) {
+    const cx = Math.floor(X / CELL); if (cx < 0 || cx >= tW) continue;
+    const y0 = Math.max(1, Math.floor((fy - up) / CELL)), y1 = Math.min(tH - 1, Math.floor((fy + down) / CELL));
+    for (let cy = y0; cy <= y1; cy++) if (tMask[cy * tW + cx] && !tMask[(cy - 1) * tW + cx]) take(cy * CELL, 'ink');
+  }
+  return best;
+}
+// ---- Kueken anlegen ----
+function mkChick(x, y) {
+  const d = CKD[CK.design] || CKD.klassisch, S = d.S, el = document.createElement('div');
+  el.style.width = el.style.height = S + 'px';
+  el.innerHTML = `<div class="cq"><div class="cr">${ckSVG(CK.design in CKD ? CK.design : 'klassisch')}</div></div><div class="cfx"><div class="ckstars"><div class="ckorb"><i>★</i><i>★</i><i>★</i></div></div><div class="ckz">z<span>z</span></div></div>`;
+  $('#chicks').appendChild(el);
+  const c = { el, d, S, r: S * 0.46, x, y, vx: (Math.random() - .5) * 120, vy: 0, a: 0, av: 0, sq: 0, sqv: 0, sqA: -Math.PI / 2, st: 'air', face: Math.random() < .5 ? 1 : -1, next: 0, gt: '', ride: false, cls: '', blinkAt: performance.now() + 1500 + Math.random() * 3000, blinkTo: 0, peckTo: 0, dizzyT: 0, chirpT: 0, taps: [] };
+  c.q = el.querySelector('.cq'); c.rot = el.querySelector('.cr');
+  bindChick(c); return c;
+}
+function ckBuild(keep) {
+  const old = chicks; $('#chicks').innerHTML = ''; chicks = [];
+  if (CK.hidden) { ckSave(); return; }
+  const n = Math.max(1, Math.min(3, CK.count || 1));
+  for (let i = 0; i < n; i++) {
+    const o = keep && old[i], x = o ? o.x : Math.max(50, Math.min(innerWidth - 50, CK.fx * innerWidth - i * 70)), y = o ? o.y : Math.max(50, Math.min(innerHeight - 60, CK.fy * innerHeight - i * 30));
+    chicks.push(mkChick(x, y));
+  }
+  ckWake();
+}
+function ckWake() { if (!ckRaf && !CK.hidden && chicks.length && !document.hidden) { ckLast = 0; ckRaf = requestAnimationFrame(ckLoop); } }
+// ---- Hauptschleife ----
+function ckLoop(now) {
+  ckRaf = 0; if (document.hidden || CK.hidden || !chicks.length) return;
+  const dt = ckLast ? Math.min(1 / 30, (now - ckLast) / 1000) : 1 / 60; ckLast = now;
+  if (edOpen()) {                                         // Seite scrollt/zoomt: wer auf deiner Tinte steht, faehrt mit
+    if (lastV && (lastV.tx !== tx || lastV.ty !== ty || lastV.z !== z)) {
+      for (const c of chicks) if (c.ride && c.st !== 'air' && c.st !== 'held') { const fx = (c.x - lastV.tx) / lastV.z * z + tx, fy = (c.y + c.r - lastV.ty) / lastV.z * z + ty; c.x = fx; c.y = fy - c.r; if (c.y > innerHeight + c.r || c.y < -c.r * 3) { c.y = -c.r; c.st = 'air'; c.ride = false; c.vy = 200; } }
+      viewMoveT = now; tDirty = true;
+    }
+    lastV = { tx, ty, z };
+  } else {
+    lastV = null; const g = $('#grid'), gt = g ? g.scrollTop : 0;
+    if (gt !== ckGridTop) { for (const c of chicks) if (c.gt === 'card' && c.st !== 'air' && c.st !== 'held') c.y -= gt - ckGridTop; ckGridTop = gt; ckBoxT = 0; }
+  }
+  if (now - ckBoxT > 400) refreshBoxes();
+  if (tDirty && now - viewMoveT > 160 && now - tBuilt > 110 && !gesture && !mom && !cur && !penBusy(220)) buildTerrain();
+  const settled = now - viewMoveT > 200 && !tDirty;
+  for (const c of chicks) stepChick(c, dt, now, settled);
+  collideChicks();
+  for (const c of chicks) drawChick(c, now);
+  const busy = CK.mode === 'walk' || chicks.some(c => c.st === 'air' || c.st === 'held' || c.sq || c.a || c.dizzyT || c.peckTo > now) || tDirty;
+  if (busy) ckRaf = requestAnimationFrame(ckLoop);
+}
+function stepChick(c, dt, now, settled) {
+  c.sqv += (-170 * c.sq - 12 * c.sqv) * dt; c.sq += c.sqv * dt;                  // Feder: Quetschen und Zurueckfedern
+  if (c.sq > 0.5) { c.sq = 0.5; c.sqv = 0; } if (c.sq < -0.3) { c.sq = -0.3; c.sqv = 0; }
+  if (Math.abs(c.sq) < 0.003 && Math.abs(c.sqv) < 0.05) { c.sq = 0; c.sqv = 0; }
+  if (c.dizzyT && now > c.dizzyT) c.dizzyT = 0;
+  if (now > c.blinkAt) { c.blinkTo = now + 130; c.blinkAt = now + 2200 + Math.random() * 4000; }
+  if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || c.y > innerHeight + 300) { c.x = innerWidth / 2; c.y = -c.r; c.vx = 0; c.vy = 0; c.st = 'air'; }
+  if (c.st === 'held') holdStep(c, dt, now);
+  else if (c.st === 'air') airStep(c, dt);
+  else groundStep(c, dt, now, settled);
+}
+function airStep(c, dt) {
+  const P = ckPhys(); c.vy += P.g * dt; const dr = 1 - P.drag * dt; c.vx *= dr; c.vy *= dr;
+  const sp = Math.hypot(c.vx, c.vy), n = Math.min(28, Math.max(1, Math.ceil(sp * dt / 5)));
+  c.contact = null;
+  for (let k = 0; k < n; k++) { c.x += c.vx * dt / n; c.y += c.vy * dt / n; collide(c, P); }
+  c.a += c.av * dt; if (!c.flip) c.av *= 1 - 0.5 * dt;
+  if (Math.abs(c.vy) < 140 && Math.abs(c.vx) < 170 && groundUnder(c.x, c.y + c.r, 4, 7, c.r * 0.3)) c.slowT = (c.slowT || 0) + dt; else c.slowT = 0;
+  if (c.slowT > 0.08) land(c);
+}
+function land(c) {
+  const g = groundUnder(c.x, c.y + c.r, 12, 12, c.r * 0.3); if (!g) { c.slowT = 0; return; }
+  c.y = g.y - c.r; c.gt = g.type; c.ride = g.type === 'ink'; c.vx = c.vy = 0; c.av = 0; c.slowT = 0; c.flip = false;
+  c.st = CK.mode === 'walk' ? 'stand' : 'rest'; c.next = performance.now() + 500 + Math.random() * 1300;
+  if (c === chicks[0]) ckSave();
+}
+function fall(c) { c.st = 'air'; c.ride = false; c.vx = c.face * 40; c.vy = 0; }
+function collide(c, P) {
+  const r = c.r, e = Math.min(0.93, c.d.bounce * P.b), H = innerHeight - 3;
+  if (c.x < r) hit(c, 1, 0, r - c.x, e); else if (c.x > innerWidth - r) hit(c, -1, 0, c.x - (innerWidth - r), e);
+  if (c.y < r) hit(c, 0, 1, r - c.y, e); else if (c.y > H - r) hit(c, 0, -1, c.y - (H - r), e);
+  for (const b of ckBoxes) {
+    const qx = Math.max(b.l, Math.min(c.x, b.r)), qy = Math.max(b.t, Math.min(c.y, b.b)), dx = c.x - qx, dy = c.y - qy, dd = Math.hypot(dx, dy);
+    if (dd < r) { if (dd > 0.01) hit(c, dx / dd, dy / dd, r - dd, e); else hit(c, 0, -1, r + (c.y - b.t), e); }
+  }
+  if (tMask) {                                            // an deinen Strichen abprallen
+    let nx = 0, ny = 0, k = 0;
+    for (let j = 0; j < 16; j++) { const an = j * Math.PI / 8, cs = Math.cos(an), sn = Math.sin(an); if (occ(c.x + cs * r * 0.9, c.y + sn * r * 0.9)) { nx -= cs; ny -= sn; k++; } }
+    if (k >= 15) { c.y -= CELL; return; }
+    if (k) { const L = Math.hypot(nx, ny); if (L > 0.01) { nx /= L; ny /= L; let pen = 0; while (pen < r && inkTouch(c)) { c.x += nx; c.y += ny; pen++; } hit(c, nx, ny, 0, e * 0.92); } }
+  }
+}
+function inkTouch(c) { for (let j = 0; j < 16; j++) { const an = j * Math.PI / 8; if (occ(c.x + Math.cos(an) * c.r * 0.9, c.y + Math.sin(an) * c.r * 0.9)) return true; } return false; }
+function hit(c, nx, ny, pen, e) {
+  c.x += nx * pen; c.y += ny * pen; c.contact = { nx, ny };
+  const vn = c.vx * nx + c.vy * ny; if (vn >= 0) return;
+  const tx2 = -ny, ty2 = nx, vt = c.vx * tx2 + c.vy * ty2, imp = -vn, bn = imp < 110 ? 0 : imp * e, vt2 = vt * (ny < -0.5 ? 0.86 : 0.95);
+  c.vx = nx * bn + tx2 * vt2; c.vy = ny * bn + ty2 * vt2;
+  c.flip = false;
+  if (ny < -0.5) c.av = c.av * 0.4 + (c.vx / c.r) * 0.6;    // rollt ueber den Boden
+  else c.av += vt / c.r * 0.35;
+  if (imp > 260) impact(c, imp, nx, ny);
+}
+function impact(c, imp, nx, ny) {
+  const now = performance.now(); if (now - (c.impT || 0) < 70) return; c.impT = now;
+  c.sqA = Math.atan2(ny, nx); c.sqv += Math.min(7.5, imp * 0.0034 * c.d.soft);
+  const lim = (c.d.heavy ? 1250 : 1750) / (CK.phys === 'krass' ? 1.3 : 1);
+  if (imp > lim) { c.dizzyT = now + 1900; feathers(c, Math.min(9, 3 + (imp / 600 | 0))); chirp(c, 0.7); if (c.d.heavy) shake(imp); }
+  else if (imp > 950) feathers(c, 2);
+  if (imp > 520) chirp(c, 1.45 - Math.min(0.5, imp / 4000));
+}
+function collideChicks() {
+  for (let i = 0; i < chicks.length; i++) for (let j = i + 1; j < chicks.length; j++) {
+    const a = chicks[i], b = chicks[j], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy), R = a.r + b.r;
+    if (dd >= R || dd < 0.01) continue;
+    const nx = dx / dd, ny = dy / dd, ov = R - dd, ma = a.st === 'held' ? 1e6 : a.d.mass, mb = b.st === 'held' ? 1e6 : b.d.mass;
+    a.x -= nx * ov * mb / (ma + mb); a.y -= ny * ov * mb / (ma + mb); b.x += nx * ov * ma / (ma + mb); b.y += ny * ov * ma / (ma + mb);
+    const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv >= -40) continue;
+    const J = -1.75 * rv / (1 / ma + 1 / mb);
+    a.vx -= J / ma * nx; a.vy -= J / ma * ny; b.vx += J / mb * nx; b.vy += J / mb * ny;
+    for (const c of [a, b]) if (c.st !== 'held' && c.st !== 'air' && -rv > 140) { c.st = 'air'; c.ride = false; }
+    if (-rv > 300) { impact(a, -rv, -nx, -ny); impact(b, -rv, nx, ny); }
+  }
+}
+// ---- Festhalten: haengt wie ein Pendel am Finger ----
+function grab(c, fx, fy) {
+  const dx = c.x - fx, dy = c.y - fy, L = Math.max(14, Math.min(c.r * 1.1, Math.hypot(dx, dy))), th = Math.atan2(dx, dy);
+  c.st = 'held'; c.ride = false; c.hold = { fx, fy, vx: 0, vy: 0, pvx: 0, pvy: 0, L, th, th0: th, a0: c.a, om: 0, lt: performance.now() };
+  chirp(c, 1.3); ckWake();
+}
+function holdStep(c, dt, now) {
+  const h = c.hold, G = ckPhys().g; if (!h) { c.st = 'air'; return; }
+  if (now - h.lt > 60) { h.vx *= 0.75; h.vy *= 0.75; }
+  const ax = Math.max(-25000, Math.min(25000, (h.vx - h.pvx) / dt)), ay = Math.max(-25000, Math.min(25000, (h.vy - h.pvy) / dt)); h.pvx = h.vx; h.pvy = h.vy;
+  h.om += ((-ax * Math.cos(h.th) - (G - ay) * Math.sin(h.th)) / h.L) * dt; h.om *= Math.exp(-2.4 * dt); h.th += h.om * dt;
+  c.x = h.fx + h.L * Math.sin(h.th); c.y = h.fy + h.L * Math.cos(h.th); c.a = h.a0 - (h.th - h.th0); c.vx = h.vx; c.vy = h.vy;
+}
+function release(c, G2) {
+  const now = performance.now(), h = c.hold, S = G2.s.filter(q => now - q[0] < 100), a = S[0] || G2.s[0], b = G2.s[G2.s.length - 1], dt = Math.max(0.016, (b[0] - a[0]) / 1000), P = ckPhys();
+  let vx = (b[1] - a[1]) / dt + h.L * h.om * Math.cos(h.th), vy = (b[2] - a[2]) / dt - h.L * h.om * Math.sin(h.th);
+  vx *= P.t; vy *= P.t; const sp = Math.hypot(vx, vy), mx = 5200; if (sp > mx) { vx *= mx / sp; vy *= mx / sp; }
+  c.vx = vx; c.vy = vy; c.av = h.om * 0.8 + vx / 700; c.st = 'air'; c.hold = null; c.flip = false; ckIdleT = now;
+  if (sp > 1600) chirp(c, 1.6);
+}
+// ---- Am Boden: aufrichten, Boden halten, Verhalten ----
+function groundStep(c, dt, now, settled) {
+  c.a = normAng(c.a); c.a += -c.a * Math.min(1, 9 * dt); if (Math.abs(c.a) < 0.003) c.a = 0;
+  if (CK.mode === 'walk' && c.st === 'rest') { c.st = 'stand'; c.next = now + 600; }
+  if (CK.mode !== 'walk' && c.st !== 'rest') c.st = 'rest';
+  if (settled || !c.ride) {
+    const g = groundUnder(c.x, c.y + c.r, 6, 10, c.r * 0.35);
+    if (!g) { fall(c); return; }
+    c.y += (g.y - c.r - c.y) * Math.min(1, 18 * dt); c.gt = g.type; c.ride = g.type === 'ink';
+  }
+  if (c.st !== 'rest') think(c, dt, now, settled);
+}
+function think(c, dt, now, settled) {
+  const d = c.d;
+  if (c.st === 'sleep') { if (now - ckIdleT < 1200) { c.st = 'stand'; c.next = now + 500; joyHop(c, 0.6); } return; }
+  if (!settled) return;                                   // waehrend die Seite faehrt: stillhalten
+  if (c.st === 'walk') {
+    const nx = c.x + c.face * d.walk * dt;
+    if (nx < c.r + 2 || nx > innerWidth - c.r - 2) { c.face *= -1; return; }
+    const o = chicks.find(o => o !== c && o.st !== 'air' && Math.abs(o.x - nx) < (o.r + c.r) * 0.95 && Math.abs(o.y + o.r - c.y - c.r) < c.r * 1.5 && Math.sign(o.x - c.x) === c.face);
+    if (o) { hop(c, c.face * (o.r * 2 + c.r * 1.6 + 16), -o.r * 0.5); return; }       // ueber das andere Kueken springen
+    const g = groundUnder(nx, c.y + c.r, c.r * 0.45, c.r * 0.6, c.r * 0.25);
+    if (g) { c.x = nx; c.y += (g.y - c.r - c.y) * 0.5; c.gt = g.type; c.ride = g.type === 'ink'; }
+    else { const t = findTarget(c, true); if (t) hop(c, t.x - c.x, t.y - c.y - c.r); else if (Math.random() < 0.4) { c.x = nx; fall(c); } else c.face *= -1; }      // Kante oder hoher Buchstabe: huepfen
+    if (now > c.next && c.st === 'walk') { c.st = 'stand'; c.next = now + 400 + Math.random() * 1600; }
+    return;
+  }
+  if (now < c.next) return;
+  const r = Math.random();
+  if (now - ckIdleT > 45000 && r < 0.5) { c.st = 'sleep'; return; }
+  if (c.goal && now - c.goal.t < 6000) { const t = findTarget(c, false, c.goal.x); c.goal = null; if (t) { hop(c, t.x - c.x, t.y - c.y - c.r); return; } }
+  if (r < 0.42) { c.st = 'walk'; if (Math.random() < 0.35) c.face *= -1; c.next = now + 1200 + Math.random() * 3200; }
+  else if (r < 0.7) { const t = findTarget(c); if (t) hop(c, t.x - c.x, t.y - c.y - c.r); else joyHop(c); }
+  else if (r < 0.8) joyHop(c);
+  else if (r < 0.9 && c.gt === 'ink') { c.peckTo = now + 560; c.next = now + 800; }
+  else { c.face *= -1; c.next = now + 400 + Math.random() * 900; }
+}
+function findTarget(c, fwd, gx) {                       // Landeplatz suchen, am liebsten auf deinen Linien
+  let best = null; const foot = c.y + c.r;
+  for (let k = 0; k < 18; k++) {
+    let x;
+    if (gx != null && k < 9) x = gx + (Math.random() - .5) * 80;
+    else { const dir = fwd ? c.face : (Math.random() < 0.6 ? c.face : -c.face); x = c.x + dir * (c.r * 0.9 + Math.random() * 190 * c.d.hop); }
+    if (x < c.r + 2 || x > innerWidth - c.r - 2 || Math.abs(x - c.x) < c.r * 0.6) continue;
+    const g = groundUnder(x, foot, 170 * c.d.hop, 180, c.r * 0.25); if (!g) continue;
+    if (occ(x, g.y - c.r) || occ(x, g.y - c.r * 1.7) || g.y - 2 * c.r < 0) continue;       // oben drueber muss Platz sein
+    const dx = x - c.x, dy = g.y - foot, sc = (g.type === 'ink' ? 2.2 : 0) - Math.abs(dx) / 260 - Math.max(0, dy) / 400 + Math.random() * 0.8 + (gx != null ? 2 - Math.abs(x - gx) / 60 : 0);
+    if (!best || sc > best.sc) best = { x, y: g.y, sc };
+  }
+  return best;
+}
+function hop(c, dx, dy) {
+  const P = ckPhys(), dist = Math.hypot(dx, dy); let T = Math.max(0.32, Math.min(0.85, 0.3 + dist / 650)) * (CK.phys === 'mond' ? 1.7 : 1);
+  c.vx = dx / T; c.vy = (dy - 0.5 * P.g * T * T) / T; if (c.vy > -160) c.vy = -160;
+  c.face = dx >= 0 ? 1 : -1; c.st = 'air'; c.ride = false; c.sqA = -Math.PI / 2; c.sqv -= 2.4;
+  c.flip = !!c.d.flip; c.av = c.flip ? c.face * 2 * Math.PI / T : 0; chirp(c, 1.15);
+}
+function joyHop(c, k = 1) { const h = (24 + Math.random() * 30) * c.d.hop * k; c.vy = -Math.sqrt(2 * ckPhys().g * h); c.vx = 0; c.st = 'air'; c.ride = false; c.sqA = -Math.PI / 2; c.sqv -= 2; if (c.d.flip && Math.random() < .5) { c.flip = true; c.av = c.face * 2 * Math.PI / (2 * -c.vy / ckPhys().g); } }
+// ---- Darstellung ----
+function drawChick(c, now) {
+  const S = c.S; c.el.style.transform = `translate3d(${c.x - S / 2}px,${c.y - S * 0.52}px,0)`;
+  let q = '';
+  if (c.sq) { const A = c.sqA * 180 / Math.PI; q = `translate(${-Math.cos(c.sqA) * c.r * c.sq * 0.9}px,${-Math.sin(c.sqA) * c.r * c.sq * 0.9}px) rotate(${A}deg) scale(${1 - c.sq},${1 + c.sq * 0.6}) rotate(${-A}deg)`; }
+  else if (c.st === 'air') { const sp = Math.hypot(c.vx, c.vy); if (sp > 500) { const k = Math.min(0.24, (sp - 500) / 9000), A = Math.atan2(c.vy, c.vx) * 180 / Math.PI; q = `rotate(${A}deg) scale(${1 + k},${1 - k * 0.7}) rotate(${-A}deg)`; } }
+  c.q.style.transform = q; c.rot.style.transform = c.a ? `rotate(${c.a}rad)` : '';
+  const cls = 'chk' + (c.d.waddle ? ' waddle' : '') + (c.st === 'walk' ? ' walk' : '') + (c.st === 'air' || c.st === 'held' ? ' air' : '') + (c.st === 'held' ? ' held' : '') + (c.st === 'sleep' ? ' sleep' : '') + (c.dizzyT ? ' dizzy' : '') + (now < c.blinkTo ? ' blink' : '') + (now < c.peckTo ? ' peck' : '') + (c.face < 0 ? ' left' : '');
+  if (cls !== c.cls) { c.el.className = cls; c.cls = cls; }
+}
+function feathers(c, n) {
+  if (reduced()) return;
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('i'); f.className = 'ckfeather'; f.style.left = c.x + 'px'; f.style.top = c.y + 'px'; $('#chicks').appendChild(f);
+    const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70, r0 = Math.random() * 360;
+    f.animate([{ transform: `translate(-50%,-50%) rotate(${r0}deg)`, opacity: 1 }, { transform: `translate(${Math.cos(a) * d - 4}px,${Math.sin(a) * d - 20}px) rotate(${r0 + 200}deg)`, opacity: .9, offset: .45 }, { transform: `translate(${Math.cos(a) * d * 1.3}px,${Math.sin(a) * d + 60}px) rotate(${r0 + 420}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 500, easing: 'ease-out' }).onfinish = () => f.remove();
+  }
+}
+function hearts(c) {
+  if (reduced()) return;
+  for (let i = 0; i < 3; i++) {
+    const h = document.createElement('i'); h.className = 'ckheart'; h.textContent = '♥'; h.style.left = c.x + 'px'; h.style.top = c.y - c.r + 'px'; $('#chicks').appendChild(h);
+    const dx = (i - 1) * 22 + (Math.random() - .5) * 10;
+    h.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 0 }, { transform: `translate(calc(-50% + ${dx * .5}px),-24px) scale(1.15)`, opacity: 1, offset: .3 }, { transform: `translate(calc(-50% + ${dx}px),-70px) scale(.9)`, opacity: 0 }], { duration: 900, delay: i * 90, easing: 'ease-out', fill: 'backwards' }).onfinish = () => h.remove();
+  }
+}
+function shake(imp) {
+  if (reduced() || penBusy(400) || cur) return;
+  const t = edOpen() ? $('#vp') : $('#lib'), a = Math.min(9, imp / 260);
+  t.animate([{ transform: 'none' }, { transform: `translate(${-a}px,${a * .6}px)` }, { transform: `translate(${a * .8}px,${-a * .5}px)` }, { transform: `translate(${-a * .4}px,${a * .3}px)` }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+}
+function chirp(c, p = 1) {
+  if (!CK.sound) return; const now = performance.now(); if (now - (c.chirpT || 0) < 160) return; c.chirpT = now;
+  try {
+    ckAC = ckAC || new (window.AudioContext || window.webkitAudioContext)(); if (ckAC.state === 'suspended') ckAC.resume();
+    const t = ckAC.currentTime, base = 2300 / Math.sqrt(c.d.mass) * p;
+    for (let k = 0; k < 2; k++) { const o = ckAC.createOscillator(), g = ckAC.createGain(), t0 = t + k * 0.09; o.type = 'sine'; o.frequency.setValueAtTime(base * 0.8, t0); o.frequency.exponentialRampToValueAtTime(base * 1.25, t0 + 0.045); o.frequency.exponentialRampToValueAtTime(base * 0.92, t0 + 0.08); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.1, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.085); o.connect(g); g.connect(ckAC.destination); o.start(t0); o.stop(t0 + 0.09); }
+  } catch (_) {}
+}
+// ---- Beruehren ----
+function tapChick(c) {
+  const now = performance.now(); ckIdleT = now;
+  if (c.st === 'sleep') { c.st = 'stand'; joyHop(c, 1.4); c.dizzyT = 0; chirp(c, 1.6); return; }
+  c.taps = c.taps.filter(t => now - t < 900); c.taps.push(now);
+  if (c.st === 'air') { c.vy -= 500; c.av += c.face * 6; return; }            // in der Luft nochmal anstupsen
+  if (c.taps.length >= 3) { c.taps = []; const v = -Math.sqrt(2 * ckPhys().g * 150 * c.d.hop); c.vy = v; c.vx = 0; c.av = c.face * 2 * Math.PI / (2 * -v / ckPhys().g); c.flip = true; c.st = 'air'; c.ride = false; chirp(c, 1.8); hearts(c); }   // dreimal: Salto
+  else { joyHop(c, 1.1); hearts(c); chirp(c, 1.3); }
+  ckWake();
+}
+function bindChick(c) {
+  const el = c.el; let g = null;
+  el.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'pen' && edOpen()) { vpDown(e); return; }                  // mit dem Stift schreibt man einfach durch
+    e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    const now = performance.now(); ckIdleT = now; ckWake();
+    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: now, s: [[now, e.clientX, e.clientY]], held: false };
+    g.lp = setTimeout(() => { if (g && !g.held) { g = null; chickSheet(); } }, 560);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!g || g.id !== e.pointerId) return; const now = performance.now();
+    g.s.push([now, e.clientX, e.clientY]); if (g.s.length > 16) g.s.shift();
+    if (!g.held && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 6) { g.held = true; clearTimeout(g.lp); grab(c, g.x0, g.y0); }
+    if (g.held && c.hold) { const h = c.hold, dt = Math.max(0.004, (now - h.lt) / 1000); h.vx += ((e.clientX - h.fx) / dt - h.vx) * 0.45; h.vy += ((e.clientY - h.fy) / dt - h.vy) * 0.45; h.fx = e.clientX; h.fy = e.clientY; h.lt = now; }
   });
   const up = e => {
-    if (!g || g.id !== e.pointerId) return; const G = g; g = null; chDrag = false; c.classList.remove('drag'); chRot = 0;
-    const now = performance.now(), rec = G.s.filter(q => now - q[0] < 140), a = rec[0] || G.s[0], b = G.s[G.s.length - 1], dt = Math.max(16, b[0] - a[0]) / 1000;
-    let vx = (b[1] - a[1]) / dt * 1.1, vy = (b[2] - a[2]) / dt * 1.1; const sp = Math.hypot(vx, vy); if (sp > 3600) { vx *= 3600 / sp; vy *= 3600 / sp; }
-    if (sp > 380) { c.classList.add('fly'); chPh = { vx, vy, last: performance.now() }; cancelAnimationFrame(chRaf); chRaf = requestAnimationFrame(physStep); }
-    else { CH.fx = chX / innerWidth; CH.fy = chY / innerHeight; chickDraw(); chickSave(); }
+    if (!g || g.id !== e.pointerId) return; clearTimeout(g.lp); const G2 = g; g = null;
+    if (G2.held && c.hold) release(c, G2); else if (e.type === 'pointerup' && performance.now() - G2.t0 < 450) tapChick(c);
+    ckWake();
   };
-  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  addEventListener('resize', () => { if (CH.hidden) return; chX = CH.fx * innerWidth; chY = CH.fy * innerHeight; chickClamp(); chickDraw(); });
-})();
-async function chickInit() { $('#chick .cbody').innerHTML = CHICK_SVG; try { const r = await kvGet('chick', null); if (r) { CH.fx = r.fx; CH.fy = r.fy; CH.hidden = !!r.hidden; } } catch (e) {} chX = CH.fx * innerWidth; chY = CH.fy * innerHeight; chickClamp(); chickShow(); }
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  for (const t of ['touchstart', 'touchmove']) el.addEventListener(t, e => e.preventDefault(), { passive: false });
+}
+// Stift oder Finger kommt nah: Platz machen bzw. aufwachen
+function ckNotice(x, y) {
+  ckIdleT = performance.now();
+  if (CK.mode !== 'walk') return;
+  for (const c of chicks) {
+    if (c.st === 'air' || c.st === 'held') continue;
+    const d = Math.hypot(c.x - x, c.y - y);
+    if (d < c.r + 75) { const dir = c.x >= x ? 1 : -1; c.face = dir; hop(c, dir * (110 + Math.random() * 60), -10); ckWake(); }
+  }
+}
+function ckInk(x, y) {                                    // neue Linie in der Naehe: neugierig hinhuepfen
+  terrainDirty(); if (CK.mode !== 'walk') return;
+  for (const c of chicks) if ((c.st === 'stand' || c.st === 'walk') && Math.hypot(c.x - x, c.y - y) < 320 && Math.random() < 0.5) { c.goal = { x, t: performance.now() }; c.st = 'stand'; c.next = performance.now() + 700 + Math.random() * 900; }
+}
+function chickSheet() {
+  const on = (a, b) => a === b ? 'on' : '';
+  sheet(`<h3>Küken-Design</h3><div class="ckgrid">${Object.entries(CKD).map(([k, d]) => `<button data-a="ckd:${k}" class="ckd ${on(CK.design, k)}"><span class="ckpv">${ckSVG(k)}</span><span>${d.n}</span></button>`).join('')}</div>
+  <h3>Verhalten</h3><div class="seg"><button data-a="ckm:walk" class="${on(CK.mode, 'walk')}">Spazieren</button><button data-a="ckm:still" class="${on(CK.mode, 'still')}">Nur werfen</button></div>
+  <h3>Physik</h3><div class="seg">${[['normal', 'Normal'], ['krass', 'Krass'], ['mond', 'Mond']].map(([v, n]) => `<button data-a="ckp:${v}" class="${on(CK.phys, v)}">${n}</button>`).join('')}</div>
+  <h3>Anzahl</h3><div class="seg">${[1, 2, 3].map(v => `<button data-a="ckn:${v}" class="${on(CK.count || 1, v)}">${v}</button>`).join('')}</div>
+  <label class="mi">Piepsen<input type="checkbox" id="ckSnd" ${CK.sound ? 'checked' : ''}></label>
+  <button class="mi" data-a="ckh:1">${CK.hidden ? 'Küken zeigen' : 'Küken verstecken'}</button>
+  <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben und macht Platz, wenn du daneben schreibst. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
+    if (!a) return; const [k, v] = a.split(':');
+    if (k === 'ckd') { CK.design = v; ckBuild(true); }
+    if (k === 'ckm') { CK.mode = v; for (const c of chicks) if (c.st !== 'air' && c.st !== 'held') { c.st = v === 'walk' ? 'stand' : 'rest'; c.next = 0; } }
+    if (k === 'ckp') CK.phys = v;
+    if (k === 'ckn') { CK.count = +v; ckBuild(true); }
+    if (k === 'ckh') { CK.hidden = !CK.hidden; ckBuild(); }
+    ckSave(); ckWake(); chickSheet();
+  });
+  $('#ckSnd').onchange = e => { CK.sound = e.target.checked; ckSave(); if (CK.sound && chicks[0]) { chicks[0].chirpT = 0; chirp(chicks[0], 1.3); } };
+}
+addEventListener('resize', () => { for (const c of chicks) { c.x = Math.max(c.r, Math.min(innerWidth - c.r, c.x)); c.y = Math.min(innerHeight - c.r - 3, c.y); if (c.st !== 'held') { c.st = 'air'; c.ride = false; } } ckBoxT = 0; terrainDirty(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ckWake(); });
+addEventListener('pointerdown', () => { ckIdleT = performance.now(); }, true);
+async function chickInit() {
+  try { const r = await kvGet('chick', null); if (r) Object.assign(CK, r); } catch (e) {}
+  if (!(CK.design in CKD)) CK.design = 'klassisch';
+  ckBuild();
+}
 // ================= Start =================
 (async () => {
   try { await DB.open(); } catch (e) { MEM = true; }
