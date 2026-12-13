@@ -57,7 +57,11 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .empty{grid-column:1/-1;color:var(--mute);padding:56px 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}.empty b{color:var(--ink);font-size:19px;font-weight:600;letter-spacing:-.01em}.empty span:last-child{font-size:15px}
 .emptyart{width:150px;height:118px;margin-bottom:6px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.08));animation:artin .6s var(--spring)}html[data-style=ente] .emptyart{display:none}
 @keyframes artin{from{opacity:0;transform:translateY(10px) scale(.94)}}
-@media (max-width:700px){#lib{grid-template-columns:1fr}#side{display:none}}
+#sideBtn{display:none}
+@media (max-width:700px){#lib{grid-template-columns:1fr}#side{display:none}#sideBtn{display:grid}
+#side.open{display:block;position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);z-index:45;overflow:auto;background:var(--panel);box-shadow:0 0 0 100vmax rgba(0,0,0,.28),0 10px 40px rgba(0,0,0,.25);animation:sidein .25s ease-out}
+html #libbar{flex-wrap:wrap;padding:14px 14px 4px}html #libbar h2{font-size:26px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html #search{order:5;width:100%;flex:1 1 100%}}
+@keyframes sidein{from{transform:translateX(-100%)}}
 </style>
 <div id="lib">
   <nav id="side" aria-label="Fächer">
@@ -76,7 +80,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   </nav>
   <section id="main">
     <div id="libbar">
-      <h2 id="libTitle">Alle Notizen</h2>
+      <button id="sideBtn" class="rbtn" aria-label="Fächer und Lernen" title="Fächer und Lernen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h2 id="libTitle">Alle Notizen</h2>
       <input id="search" type="search" placeholder="Suchen" aria-label="Notizen durchsuchen">
       <button class="newbtn" id="newNote">Neue Notiz</button><button id="libMore" class="rbtn" aria-label="Importieren" title="Importieren"></button>
       <button id="importDoc" class="hide">PDF oder Bild</button><button id="scanDoc" class="hide">Scan</button>
@@ -336,7 +340,17 @@ body{letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
 #tb{background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:0;border-radius:22px;padding:5px 6px;gap:1px;box-shadow:0 0 0 .5px var(--line),0 8px 30px rgba(0,0,0,.14)}
 #tb .sep{height:22px;margin:0 6px;background:var(--line)}
 #tb button{border-radius:14px;min-width:46px}
-#tb button.on{background:var(--acc2);color:var(--acc);animation:tbpop .38s var(--spring)}
+#tb button.on{background:transparent;color:var(--acc)}
+#tb button[data-t] .i{transition:transform .32s var(--spring),color .2s}
+#tb button[data-t].on .i{transform:translateY(-1px) scale(1.08)}
+#tb button[data-t].hov .i{transform:scale(1.22)}
+#tb button.hov{color:var(--acc)}#tb:has(.hov) button.on:not(.hov){color:inherit}
+#tb .tbpill{position:absolute;left:0;top:5px;bottom:5px;width:46px;border-radius:14px;background:var(--acc2);pointer-events:none;z-index:0;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--acc) 25%,transparent);transition:transform .42s var(--spring),width .42s var(--spring),opacity .2s;will-change:transform}
+#tb{touch-action:none}
+#tb .tbpill.drag{transition:transform .16s cubic-bezier(.3,.7,.2,1),width .16s cubic-bezier(.3,.7,.2,1)}
+#tb .tbpill.drag{box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--acc) 35%,transparent),0 4px 14px color-mix(in srgb,var(--acc) 22%,transparent)}
+#tb>button,#tb>.sep{position:relative;z-index:1}
+html[data-style=glas] #tb .tbpill{background:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.16))}
 @keyframes tbpop{0%{transform:scale(.82)}55%{transform:scale(1.1)}100%{transform:scale(1)}}
 #tb .sw{width:24px;height:24px;border:2px solid var(--panel);box-shadow:0 0 0 1.5px var(--line),0 2px 6px rgba(0,0,0,.2)}
 #title,#pageInfo,#selMenu,#focus{background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:0;box-shadow:0 0 0 .5px var(--line),0 6px 22px rgba(0,0,0,.12)}
@@ -552,6 +566,9 @@ function renderLib() {
 $('#folders').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { curFolder = b.dataset.f; renderLib(); } };
 $('#search').oninput = renderLib;
 let pressT = 0, pressFired = 0, pressXY = null;
+$('#sideBtn').onclick = e => { e.stopPropagation(); $('#side').classList.add('open'); };
+$('#side').addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => $('#side').classList.remove('open'), 0); });
+document.addEventListener('pointerdown', e => { const s = $('#side'); if (s.classList.contains('open') && !s.contains(e.target)) s.classList.remove('open'); }, true);
 $('#grid').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; if (Date.now() - pressFired < 700) return; openNote(b.dataset.n); });
 $('#grid').addEventListener('pointerdown', e => { const b = e.target.closest('[data-n]'); if (!b) return; pressXY = [e.clientX, e.clientY]; pressT = setTimeout(() => { pressFired = Date.now(); if (navigator.vibrate) navigator.vibrate(8); noteMenu(b.dataset.n); }, 520); });
 $('#grid').addEventListener('pointermove', e => { if (pressXY && Math.hypot(e.clientX - pressXY[0], e.clientY - pressXY[1]) > 10) { clearTimeout(pressT); pressXY = null; } });
@@ -990,6 +1007,16 @@ function pageToScreen(i, x, y) { const s = W / PW; return [tx + x * s * z, ty + 
 const TOOLS = [['pen', 'Stift'], ['hl', 'Marker'], ['er', 'Radierer'], ['lasso', 'Auswahl'], ['text', 'Text'], ['shape', 'Form'], ['img', 'Bild']];
 const SIZES = { pen: [2.2, 4, 7.5], hl: [14, 22, 34], er: [10, 22, 44], shape: [2.2, 4, 7.5] };
 let shapeKind = 'line';
+let tbPillAt = null;
+function placeTbPill(btn, instant) {
+  const tb = $('#tb'); let p = tb.querySelector('.tbpill');
+  if (!p) { p = document.createElement('i'); p.className = 'tbpill'; tb.prepend(p); }
+  if (!btn) { p.style.opacity = 0; return; }
+  const x = btn.offsetLeft, w = btn.offsetWidth;
+  if (instant || !tbPillAt) { p.style.transition = 'none'; p.style.transform = `translateX(${x}px)`; p.style.width = w + 'px'; p.offsetWidth; p.style.transition = ''; }
+  else { p.style.transition = 'none'; p.style.transform = `translateX(${tbPillAt[0]}px)`; p.style.width = tbPillAt[1] + 'px'; p.offsetWidth; p.style.transition = ''; p.style.transform = `translateX(${x}px)`; p.style.width = w + 'px'; }
+  p.style.opacity = 1; tbPillAt = [x, w];
+}
 function renderTb() {
   { const pl = $('#mmpill'); if (pl) pl.classList.toggle('hide', SET.tool !== 'mm'); document.body.classList.toggle('mmmode', SET.tool === 'mm'); }
   const t = SET.tool, col = t === 'hl' ? SET.hlColor : SET.color, er = t === 'er';
@@ -999,9 +1026,35 @@ function renderTb() {
     `<button data-u="style" aria-label="Farbe und Stärke" title="Farbe und Stärke"><span class="sw" style="background:${er ? 'transparent' : col};${er ? 'border:2px solid var(--mute)' : ''}"></span></button>` +
     '<span class="sep"></span>' +
     `<button data-u="undo" aria-label="Rückgängig" title="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen" title="Wiederholen">${icon('redo')}</button><button data-u="more" aria-label="Mehr" title="Mehr">${icon('more')}</button>`;
+  const on = $('#tb button[data-t].on'); if (on && on.offsetWidth) placeTbPill(on); else { tbPillAt = null; requestAnimationFrame(() => { const o = $('#tb button[data-t].on'); if (o && o.offsetWidth) placeTbPill(o, true); }); }
 }
+// Ueber die Werkzeuge wischen: die Pille gleitet mit, beim Loslassen ist das Werkzeug gewaehlt
+let tbSwipe = null, tbSwipeEnd = 0;
+$('#tb').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button[data-t]'); if (!b || e.button > 0) return;
+  tbSwipe = { id: e.pointerId, x0: e.clientX, moved: false, cur: b };
+});
+$('#tb').addEventListener('pointermove', e => {
+  const s = tbSwipe; if (!s || s.id !== e.pointerId) return;
+  if (!s.moved && Math.abs(e.clientX - s.x0) < 8) return;
+  if (!s.moved) try { $('#tb').setPointerCapture(e.pointerId); } catch (_) {}      // erst beim Wischen festhalten, damit normales Tippen ein Klick bleibt
+  s.moved = true; const tb = $('#tb'), p = tb.querySelector('.tbpill'); if (p) p.classList.add('drag');
+  const tools = [...tb.querySelectorAll('button[data-t]')], r0 = tools[0].getBoundingClientRect(), r1 = tools[tools.length - 1].getBoundingClientRect();
+  const x = Math.max(r0.left + 2, Math.min(r1.right - 2, e.clientX));
+  const b = tools.find(t => { const r = t.getBoundingClientRect(); return x >= r.left && x <= r.right; }) || s.cur;
+  if (b !== s.cur || !tb.querySelector('.hov')) { tools.forEach(t => t.classList.toggle('hov', t === b)); s.cur = b; placeTbPill(b); if (navigator.vibrate) navigator.vibrate(3); }
+});
+const tbSwipeStop = e => {
+  const s = tbSwipe; if (!s || s.id !== e.pointerId) return; tbSwipe = null;
+  const tb = $('#tb'), p = tb.querySelector('.tbpill'); if (p) p.classList.remove('drag'); tb.querySelectorAll('.hov').forEach(t => t.classList.remove('hov'));
+  if (!s.moved) return;
+  tbSwipeEnd = performance.now();
+  if (e.type === 'pointerup' && s.cur && s.cur.dataset.t !== SET.tool) s.cur.click(); else { const o = tb.querySelector('button[data-t].on'); if (o) placeTbPill(o); }
+};
+$('#tb').addEventListener('pointerup', tbSwipeStop); $('#tb').addEventListener('pointercancel', tbSwipeStop);
 $('#tb').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (e.isTrusted && performance.now() - tbSwipeEnd < 350) return;            // Klick nach dem Wischen ignorieren
   if (b.dataset.t) {
     const k = b.dataset.t;
     if (k === 'img') { $('#fileImg').click(); return; }
@@ -1291,7 +1344,10 @@ function cancelCur() {
   if (cur && (cur.kind === 'stroke' || cur.kind === 'shape' || cur.kind === 'erase')) { const sn = hist.pop(); if (cur.kind === 'erase' && cur.removed && sn) { cur = null; restore(sn); } }
   cur = null; reqDraw();
 }
-function maybeAddPage(i) { if (i === note.pages.length - 1) { const st = note.pages[i].strokes; const last = st[st.length - 1]; if (last && bboxOf(last)[3] > PH * 0.82) addPage(); } }
+// Immer eine leere Seite am Ende bereithalten: man muss beim Schreiben nie selbst Seiten anlegen
+const pageBlank = p => !p.strokes.length && !p.texts.length && !p.images.length && !(p.covers || []).length && !p.bg && !p.mm;
+function ensureSpare() { if (!note || !note.pages.length) return; if (!pageBlank(note.pages[note.pages.length - 1])) addPage(); }
+function maybeAddPage() { ensureSpare(); }
 
 // Haelt man den Stift am Ende still, wird eine geschlossene Kritzelform zur sauberen Form
 function recognizeShape(P) {
@@ -1664,7 +1720,7 @@ function pasteClip(i, off) {
   p.strokes.push(...ns);
   const nt = clip.texts.map(t => ({ ...t, id: uid(), x: t.x + off, y: t.y + off })); p.texts.push(...nt);
   const nm = clip.images.map(m => ({ ...m, id: uid(), x: m.x + off, y: m.y + off })); p.images.push(...nm);
-  layoutPageObjects(i); markDirty(i);
+  layoutPageObjects(i); markDirty(i); ensureSpare();
   const tids = nt.map(t => t.id), iids = nm.map(m => m.id), box = contentBox(i, ids, tids, iids); if (!box) return;
   sel = { page: i, ids, strokes: ns, texts: tids, imgs: iids, box, t: ID_T() };
   renderPage(i); showSelMenu(); reqDraw();
@@ -1753,7 +1809,7 @@ function bubPullEnd(e, g) {
     ps.strokes = ps.strokes.filter(st => !sel.ids.has(st.id)); ps.texts = ps.texts.filter(t => !sel.texts.includes(t.id)); ps.images = ps.images.filter(m => !sel.imgs.includes(m.id));
     pd.strokes.push(...S.map(st => { const P = new Float32Array(st.pts); for (let k = 0; k < P.length; k += 3) { P[k] += dx; P[k + 1] += dy; } return { ...st, pts: P, bb: undefined }; }));
     pd.texts.push(...T.map(t => ({ ...t, x: t.x + dx, y: t.y + dy }))); pd.images.push(...I.map(m => ({ ...m, x: m.x + dx, y: m.y + dy })));
-    sel = null; hideSelMenu(); layoutPageObjects(src); layoutPageObjects(dst); renderPage(src); renderPage(dst); markDirty(src); markDirty(dst); reqDraw();
+    sel = null; hideSelMenu(); layoutPageObjects(src); layoutPageObjects(dst); renderPage(src); renderPage(dst); markDirty(src); markDirty(dst); reqDraw(); ensureSpare();
   }
   if (navigator.vibrate) navigator.vibrate(10);
   if (gEl) { if (reduced()) gEl.remove(); else gEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-out', fill: 'forwards' }).onfinish = () => gEl.remove(); }
@@ -1795,7 +1851,7 @@ function textAt(hit, e) {
   const found = p.texts.find(t => { const [lx, ly] = textLocal(t, hit.x, hit.y); return lx >= -6 && lx <= t.w + 6 && ly >= -6 && ly <= Math.max(t.size * 1.4, textH(hit.i, t)) + 6; });
   endTextEdit();
   let t = found;
-  if (!t) { pushHist(hit.i); t = { id: uid(), x: hit.x, y: hit.y - 18, w: Math.min(600, PW - hit.x - 30), size: [26, 34, 46][SET.size], color: SET.color, text: '' }; p.texts.push(t); el.appendChild(textEl(t, W / PW)); }
+  if (!t) { pushHist(hit.i); t = { id: uid(), x: Math.max(10, Math.min(hit.x, PW - 250)), y: hit.y - 18, w: Math.max(220, Math.min(600, PW - hit.x - 30)), size: [26, 34, 46][SET.size], color: SET.color, text: '' }; p.texts.push(t); el.appendChild(textEl(t, W / PW)); }
   else pushHist(hit.i);
   const te = el.querySelector(`.txt[data-id="${t.id}"]`);
   te.contentEditable = 'true'; te.classList.add('edit'); editing = { i: hit.i, t, el: te };
@@ -1809,7 +1865,7 @@ function endTextEdit() {
   const p = note.pages[i];
   if (!t.text.trim()) { p.texts = p.texts.filter(x => x.id !== t.id); el.remove(); }
   try { el.blur(); } catch (e) {}
-  markDirty(i);
+  markDirty(i); if (i === note.pages.length - 1) setTimeout(ensureSpare, 0);
 }
 
 // ================= Bilder einfuegen =================
@@ -1825,7 +1881,7 @@ $('#fileImg').addEventListener('change', async e => {
     const hit = toPage(innerWidth / 2, innerHeight / 2) || { i: 0 };
     const w = 600, h = w * c.height / c.width;
     pushHist(hit.i); note.pages[hit.i].images.push({ id: uid(), blob: id, x: (PW - w) / 2, y: Math.max(60, Math.min(PH - h - 60, (hit.y || 300) - h / 2)), w, h });
-    layoutPageObjects(hit.i); markDirty(hit.i); toast('Bild eingefügt. Mit „Auswahl“ verschieben.');
+    layoutPageObjects(hit.i); markDirty(hit.i); ensureSpare(); toast('Bild eingefügt. Mit „Auswahl“ verschieben.');
   } catch (err) { toast('Bild konnte nicht geladen werden.'); }
 });
 
@@ -1985,7 +2041,7 @@ async function exportPdf() {
   const add = d => { const b = typeof d === 'string' ? enc.encode(d) : d; chunks.push(b); pos += b.length; };
   const obj = (n, body) => { offs[n] = pos; add(`${n} 0 obj\n`); if (Array.isArray(body)) body.forEach(add); else add(body); add('\nendobj\n'); };
   add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-  const N = note.pages.length, kids = [];
+  const N = note.pages.length - (note.pages.length > 1 && pageBlank(note.pages[note.pages.length - 1]) ? 1 : 0), kids = [];      // leere Reserveseite nicht exportieren
   for (let i = 0; i < N; i++) kids.push(`${3 + i * 3} 0 R`);
   obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
   obj(2, `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`);
@@ -2400,6 +2456,7 @@ async function openNote(id) {
   note = n; hist = []; fut = []; sel = null; cur = null; selDrag = null; gesture = null; mom = null; hov = null; covTap = null; ptrs.clear(); ignored.clear(); ovR = null; $('#meas').classList.add('hide'); ckBoxT = 0; terrainDirty();
   $('#lib').classList.add('hide'); $('#ed').classList.remove('hide');
   $('#titleIn').value = note.title;
+  if (!pageBlank(note.pages[note.pages.length - 1])) note.pages.push(newPage());       // leere Reserveseite am Ende
   buildPages(); renderTb(); updateTextPointer();
   z = 1; ty = 0; layout(); clampView(); applyView(); renderVisible(true);
 }
@@ -2742,6 +2799,8 @@ const CKD = {
   ninja: { n: 'Ninja', S: 66, bounce: .5, mass: .9, walk: 88, hop: 1.4, soft: .9, flip: 1 },
   ente: { n: 'Ente', S: 70, bounce: .55, mass: 1.2, walk: 46, hop: .9, soft: 1.1, waddle: 1 },
 };
+// sichtbare Flaeche (beim Verkleinern, Split View, Bühnenmanager kleiner als das Fenster)
+const VW = () => Math.round(window.visualViewport ? visualViewport.width : innerWidth), VH = () => Math.round(window.visualViewport ? visualViewport.height : innerHeight);
 const CKP = { normal: { g: 2600, b: 1, t: 1.05, drag: .1 }, krass: { g: 3100, b: 1.22, t: 1.4, drag: .04 }, mond: { g: 620, b: 1.12, t: .8, drag: .02 } };
 function ckSVG(k) {
   const leg = (x, y1, y2, w = 4) => `<g class="ck-leg ck-leg${x < 50 ? 'L' : 'R'}"><path d="M${x} ${y1}V${y2}m-4.5 0h9" stroke="#f08c1a" stroke-width="${w}" stroke-linecap="round" fill="none"/></g>`;
@@ -2766,7 +2825,7 @@ function ckSVG(k) {
 }
 const CK = { fx: .9, fy: .8, hidden: false, design: 'klassisch', mode: 'walk', phys: 'normal', count: 1, sound: false };
 let chicks = [], ckRaf = 0, ckLast = 0, ckSaveT = 0, ckIdleT = performance.now(), ckBoxes = [], ckBoxT = 0, ckGridTop = 0, ckAC = null;
-const ckSave = () => { clearTimeout(ckSaveT); ckSaveT = setTimeout(() => { const c = chicks[0]; if (c && Number.isFinite(c.x)) { CK.fx = c.x / innerWidth; CK.fy = c.y / innerHeight; } kvSet('chick', { ...CK }); }, 500); };
+const ckSave = () => { clearTimeout(ckSaveT); ckSaveT = setTimeout(() => { const c = chicks[0]; if (c && Number.isFinite(c.x)) { CK.fx = c.x / VW(); CK.fy = c.y / VH(); } kvSet('chick', { ...CK }); }, 500); };
 const ckPhys = () => CKP[CK.phys] || CKP.normal;
 const edOpen = () => !!note && !$('#ed').classList.contains('hide');
 const ckInkOn = () => CK.mode === 'walk';                // nur „Spazieren“ benutzt deine Linien; „Frei“ und „Nur werfen“ ignorieren die Seite
@@ -2778,12 +2837,12 @@ function terrainDirty() { tDirty = true; ckWake(); }
 function buildTerrain() {
   tDirty = false; tBuilt = performance.now();
   if (!edOpen()) { tMask = null; return; }
-  tW = Math.ceil(innerWidth / CELL); tH = Math.ceil(innerHeight / CELL);
+  tW = Math.ceil(VW() / CELL); tH = Math.ceil(VH() / CELL);
   const c = tCv || (tCv = document.createElement('canvas')); if (c.width !== tW || c.height !== tH) { c.width = tW; c.height = tH; }
   const x = c.getContext('2d', { willReadFrequently: true }); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, tW, tH);
   const s = W / PW, ph = PH * s * z; x.fillStyle = '#000'; x.strokeStyle = '#000';
   note.pages.forEach((p, i) => {
-    const top = ty + pageTop(i) * z; if (top > innerHeight || top + ph < 0) return;
+    const top = ty + pageTop(i) * z; if (top > VH() || top + ph < 0) return;
     const k = z * s / CELL; x.setTransform(k, 0, 0, k, tx / CELL, top / CELL); x.lineWidth = 1.2 / k;
     x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
     for (const m of p.images) { const q = imgQuad(m); x.beginPath(); q.forEach(([a, b], j) => j ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); }
@@ -2797,7 +2856,7 @@ function buildTerrain() {
 function occ(X, Y) { if (!tMask || !ckInkOn()) return 0; const cx = Math.floor(X / CELL), cy = Math.floor(Y / CELL); return cx >= 0 && cy >= 0 && cx < tW && cy < tH ? tMask[cy * tW + cx] : 0; }
 function refreshBoxes() {
   ckBoxT = performance.now(); const L = [];
-  const add = (el, kind) => { if (!el) return; const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom < 0 || r.top > innerHeight) return; L.push({ l: r.left, r: r.right, t: r.top, b: r.bottom, kind }); };
+  const add = (el, kind) => { if (!el) return; const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom < 0 || r.top > VH()) return; L.push({ l: r.left, r: r.right, t: r.top, b: r.bottom, kind }); };
   if (edOpen()) { add($('#tb'), 'ui'); add($('#title'), 'ui'); add($('#pageInfo'), 'ui'); add($('#focus'), 'ui'); }
   else if (!$('#lib').classList.contains('hide')) { document.querySelectorAll('#grid .nb .th, #recent:not(.hide) .rc').forEach(e => add(e, 'card')); add($('#newNote'), 'ui'); }
   ckBoxes = L;
@@ -2805,7 +2864,7 @@ function refreshBoxes() {
 // Boden unter den Fuessen suchen: Tinte, Oberkanten von Leisten/Karten, Bildschirmrand. Liefert die Flaeche, die fy am naechsten liegt.
 function groundUnder(x, fy, up, down, wide) {
   let best = null; const take = (y, type) => { if (y < fy - up || y > fy + down) return; if (!best || Math.abs(y - fy) < Math.abs(best.y - fy) - 0.5) best = { y, type }; };
-  take(innerHeight - 3, 'floor');
+  take(VH() - 3, 'floor');
   for (const b of ckBoxes) if (x >= b.l - 2 && x <= b.r + 2 && b.t > 70) take(b.t, b.kind);
   if (tMask && ckInkOn()) for (const X of wide ? [x - wide, x, x + wide] : [x]) {
     const cx = Math.floor(X / CELL); if (cx < 0 || cx >= tW) continue;
@@ -2829,7 +2888,7 @@ function ckBuild(keep) {
   if (CK.hidden) { ckSave(); return; }
   const n = Math.max(1, Math.min(3, CK.count || 1));
   for (let i = 0; i < n; i++) {
-    const o = keep && old[i], x = o ? o.x : Math.max(50, Math.min(innerWidth - 50, CK.fx * innerWidth - i * 70)), y = o ? o.y : Math.max(50, Math.min(innerHeight - 60, CK.fy * innerHeight - i * 30));
+    const o = keep && old[i], x = o ? o.x : Math.max(50, Math.min(VW() - 50, CK.fx * VW() - i * 70)), y = o ? o.y : Math.max(50, Math.min(VH() - 60, CK.fy * VH() - i * 30));
     chicks.push(mkChick(x, y));
   }
   ckWake();
@@ -2841,7 +2900,7 @@ function ckLoop(now) {
   const dt = ckLast ? Math.min(1 / 30, (now - ckLast) / 1000) : 1 / 60; ckLast = now;
   if (edOpen() && ckInkOn()) {                            // Seite scrollt/zoomt: wer auf deiner Tinte steht, faehrt mit (nur beim Spazieren)
     if (lastV && (lastV.tx !== tx || lastV.ty !== ty || lastV.z !== z)) {
-      for (const c of chicks) if (c.ride && c.st !== 'air' && c.st !== 'held') { const fx = (c.x - lastV.tx) / lastV.z * z + tx, fy = (c.y + c.r - lastV.ty) / lastV.z * z + ty; c.x = fx; c.y = fy - c.r; if (c.y > innerHeight + c.r || c.y < -c.r * 3) { c.y = -c.r; c.st = 'air'; c.ride = false; c.vy = 200; } }
+      for (const c of chicks) if (c.ride && c.st !== 'air' && c.st !== 'held') { const fx = (c.x - lastV.tx) / lastV.z * z + tx, fy = (c.y + c.r - lastV.ty) / lastV.z * z + ty; c.x = fx; c.y = fy - c.r; ckUnstick(c); }
       viewMoveT = now; tDirty = true;
     }
     lastV = { tx, ty, z };
@@ -2859,16 +2918,23 @@ function ckLoop(now) {
   const busy = ckRoams() || chicks.some(c => c.st === 'air' || c.st === 'held' || c.sq || c.a || c.dizzyT || c.peckTo > now) || tDirty;
   if (busy) ckRaf = requestAnimationFrame(ckLoop);
 }
+function ckUnstick(c) {                                 // nie halb verdeckt am Rand haengen bleiben
+  const r = c.r, W2 = VW(), H2 = VH() - 3;
+  if (c.x < r) { c.x = r; } else if (c.x > W2 - r) { c.x = W2 - r; }
+  if (c.y > H2 - r + 1) { c.y = H2 - r; if (c.st !== 'held' && c.ride) { c.st = 'air'; c.ride = false; c.vy = -650; c.vx = (W2 / 2 - c.x) * 0.4; } }
+  else if (c.y < r - 1) { c.y = r; if (c.st !== 'held') { c.st = 'air'; c.ride = false; c.vy = 80; } }
+}
 function stepChick(c, dt, now, settled) {
   c.sqv += (-170 * c.sq - 12 * c.sqv) * dt; c.sq += c.sqv * dt;                  // Feder: Quetschen und Zurueckfedern
   if (c.sq > 0.5) { c.sq = 0.5; c.sqv = 0; } if (c.sq < -0.3) { c.sq = -0.3; c.sqv = 0; }
   if (Math.abs(c.sq) < 0.003 && Math.abs(c.sqv) < 0.05) { c.sq = 0; c.sqv = 0; }
   if (c.dizzyT && now > c.dizzyT) c.dizzyT = 0;
   if (now > c.blinkAt) { c.blinkTo = now + 130; c.blinkAt = now + 2200 + Math.random() * 4000; }
-  if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || c.y > innerHeight + 300) { c.x = innerWidth / 2; c.y = -c.r; c.vx = 0; c.vy = 0; c.st = 'air'; }
+  if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || c.y > VH() + 300) { c.x = VW() / 2; c.y = -c.r; c.vx = 0; c.vy = 0; c.st = 'air'; }
   if (c.st === 'held') holdStep(c, dt, now);
   else if (c.st === 'air') airStep(c, dt);
   else groundStep(c, dt, now, settled);
+  if (c.st !== 'held') ckUnstick(c);
 }
 function airStep(c, dt) {
   const P = ckPhys(); c.vy += P.g * dt; const dr = 1 - P.drag * dt; c.vx *= dr; c.vy *= dr;
@@ -2887,8 +2953,8 @@ function land(c) {
 }
 function fall(c) { c.st = 'air'; c.ride = false; c.vx = c.face * 40; c.vy = 0; }
 function collide(c, P) {
-  const r = c.r, e = Math.min(0.93, c.d.bounce * P.b), H = innerHeight - 3;
-  if (c.x < r) hit(c, 1, 0, r - c.x, e); else if (c.x > innerWidth - r) hit(c, -1, 0, c.x - (innerWidth - r), e);
+  const r = c.r, e = Math.min(0.93, c.d.bounce * P.b), H = VH() - 3;
+  if (c.x < r) hit(c, 1, 0, r - c.x, e); else if (c.x > VW() - r) hit(c, -1, 0, c.x - (VW() - r), e);
   if (c.y < r) hit(c, 0, 1, r - c.y, e); else if (c.y > H - r) hit(c, 0, -1, c.y - (H - r), e);
   for (const b of ckBoxes) {
     const qx = Math.max(b.l, Math.min(c.x, b.r)), qy = Math.max(b.t, Math.min(c.y, b.b)), dx = c.x - qx, dy = c.y - qy, dd = Math.hypot(dx, dy);
@@ -2972,7 +3038,7 @@ function think(c, dt, now, settled) {
   if (!settled) return;                                   // waehrend die Seite faehrt: stillhalten
   if (c.st === 'walk') {
     const nx = c.x + c.face * d.walk * dt;
-    if (nx < c.r + 2 || nx > innerWidth - c.r - 2) { c.face *= -1; return; }
+    if (nx < c.r + 2 || nx > VW() - c.r - 2) { c.face *= -1; return; }
     const o = chicks.find(o => o !== c && o.st !== 'air' && Math.abs(o.x - nx) < (o.r + c.r) * 0.95 && Math.abs(o.y + o.r - c.y - c.r) < c.r * 1.5 && Math.sign(o.x - c.x) === c.face);
     if (o) { hop(c, c.face * (o.r * 2 + c.r * 1.6 + 16), -o.r * 0.5); return; }       // ueber das andere Kueken springen
     const g = groundUnder(nx, c.y + c.r, c.r * 0.45, c.r * 0.6, c.r * 0.25);
@@ -2993,20 +3059,21 @@ function think(c, dt, now, settled) {
 }
 function findTarget(c, fwd, gx) {                       // Landeplatz suchen, am liebsten auf deinen Linien
   let best = null; const foot = c.y + c.r;
-  for (let k = 0; k < 18; k++) {
+  for (let k = 0; k < 26; k++) {
     let x;
     if (gx != null && k < 9) x = gx + (Math.random() - .5) * 80;
-    else { const dir = fwd ? c.face : (Math.random() < 0.6 ? c.face : -c.face); x = c.x + dir * (c.r * 0.9 + Math.random() * 190 * c.d.hop); }
-    if (x < c.r + 2 || x > innerWidth - c.r - 2 || Math.abs(x - c.x) < c.r * 0.6) continue;
-    const g = groundUnder(x, foot, 170 * c.d.hop, 180, c.r * 0.25); if (!g) continue;
+    else { const dir = fwd ? c.face : (Math.random() < 0.6 ? c.face : -c.face); x = k > 18 ? c.r + Math.random() * (VW() - 2 * c.r) : c.x + dir * (c.r * 0.9 + Math.random() * 320 * c.d.hop); }
+    if (x < c.r + 2 || x > VW() - c.r - 2 || Math.abs(x - c.x) < c.r * 0.6) continue;
+    const g = groundUnder(x, foot, 300 * c.d.hop, 260, c.r * 0.25); if (!g) continue;
+    if (Math.abs(x - c.x) > 420 * c.d.hop) continue;
     if (occ(x, g.y - c.r) || occ(x, g.y - c.r * 1.7) || g.y - 2 * c.r < 0) continue;       // oben drueber muss Platz sein
-    const dx = x - c.x, dy = g.y - foot, sc = (g.type === 'ink' ? 2.2 : 0) - Math.abs(dx) / 260 - Math.max(0, dy) / 400 + Math.random() * 0.8 + (gx != null ? 2 - Math.abs(x - gx) / 60 : 0);
+    const dx = x - c.x, dy = g.y - foot, sc = (g.type === 'ink' ? 3 : 0) + (g.type === 'floor' ? -0.8 : 0) - Math.abs(dx) / 420 - Math.max(0, dy) / 500 + Math.random() * 0.8 + (gx != null ? 2 - Math.abs(x - gx) / 60 : 0);
     if (!best || sc > best.sc) best = { x, y: g.y, sc };
   }
   return best;
 }
 function hop(c, dx, dy) {
-  const P = ckPhys(), dist = Math.hypot(dx, dy); let T = Math.max(0.32, Math.min(0.85, 0.3 + dist / 650)) * (CK.phys === 'mond' ? 1.7 : 1);
+  const P = ckPhys(), dist = Math.hypot(dx, dy); let T = Math.max(0.32, Math.min(1.05, 0.3 + dist / 650)) * (CK.phys === 'mond' ? 1.7 : 1);
   c.vx = dx / T; c.vy = (dy - 0.5 * P.g * T * T) / T; if (c.vy > -160) c.vy = -160;
   c.face = dx >= 0 ? 1 : -1; c.st = 'air'; c.ride = false; c.sqA = -Math.PI / 2; c.sqv -= 2.4;
   c.flip = !!c.d.flip; c.av = c.flip ? c.face * 2 * Math.PI / T : 0; chirp(c, 1.15);
@@ -3117,7 +3184,9 @@ function chickSheet() {
   });
   $('#ckSnd').onchange = e => { CK.sound = e.target.checked; ckSave(); if (CK.sound && chicks[0]) { chicks[0].chirpT = 0; chirp(chicks[0], 1.3); } };
 }
-addEventListener('resize', () => { for (const c of chicks) { c.x = Math.max(c.r, Math.min(innerWidth - c.r, c.x)); c.y = Math.min(innerHeight - c.r - 3, c.y); if (c.st !== 'held') { c.st = 'air'; c.ride = false; } } ckBoxT = 0; terrainDirty(); });
+addEventListener('resize', () => { const o = $('#tb button[data-t].on'); if (o && o.offsetWidth) placeTbPill(o, true); });
+const ckResize = () => { for (const c of chicks) { c.x = Math.max(c.r, Math.min(VW() - c.r, c.x)); c.y = Math.max(c.r, Math.min(VH() - c.r - 3, c.y)); if (c.st !== 'held') { c.st = 'air'; c.ride = false; } } ckBoxT = 0; terrainDirty(); };
+addEventListener('resize', ckResize); if (window.visualViewport) visualViewport.addEventListener('resize', ckResize);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ckWake(); });
 addEventListener('pointerdown', () => { ckIdleT = performance.now(); }, true);
 async function chickInit() {
