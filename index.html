@@ -30,6 +30,37 @@ input,textarea,select{font:inherit;color:inherit;font-size:16px}
 svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Werkzeugleiste im Stift-Look: rechts oben, runde Zurueck-Taste links */
+:root{--tfill:light-dark(#eceef3,#3a3d46);--tbg:light-dark(#fff,#2a2c33)}
+#ed #tb{left:auto;right:calc(14px + env(safe-area-inset-right));transform:none;padding:6px 8px;gap:2px;border-radius:26px;background:light-dark(rgba(255,255,255,.94),rgba(40,42,50,.9));box-shadow:0 0 0 .5px var(--line),0 10px 30px rgba(0,0,0,.1)}
+#ed #tb button{min-width:50px;height:52px;border-radius:17px;padding:0;color:var(--ink)}
+#ed #tb button.on{color:var(--ink)}
+#tb .ti{width:30px;height:30px;display:block;margin:auto;overflow:visible;transition:transform .34s var(--spring)}
+#tb .tf{fill:var(--tfill)}#tb .tfon{fill:color-mix(in srgb,var(--acc) 30%,var(--tbg));stroke:var(--acc)}#tb .tbgs{stroke:var(--tbg)}
+#tb button.on .ti{transform:translateY(-2px) scale(1.1)}#tb button.hov .ti{transform:scale(1.24)}
+#tb button:active .ti{transform:scale(.9)}
+#tb button[data-u=hand].fing{color:var(--acc)}
+#tb button[data-u=mic].rec{color:var(--danger)}#tb button[data-u=mic].rec .tf{fill:color-mix(in srgb,var(--danger) 25%,var(--tbg))}
+#ed #tb .tbpill{top:6px;bottom:6px;border-radius:17px;background:light-dark(rgba(10,124,255,.1),rgba(10,132,255,.22))}
+#ed #tb .sep{height:28px;margin:0 6px}
+#tb2{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(80px + env(safe-area-inset-top));display:flex;align-items:center;gap:2px;padding:4px 6px;border-radius:20px;background:light-dark(rgba(255,255,255,.94),rgba(40,42,50,.9));box-shadow:0 0 0 .5px var(--line),0 8px 24px rgba(0,0,0,.08);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:tb2in .3s var(--spring)}
+@keyframes tb2in{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+#tb2 button{min-width:38px;height:38px;border-radius:12px;padding:0;display:grid;place-items:center;color:var(--ink);background:transparent}
+#tb2 .cdot i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1px light-dark(rgba(0,0,0,.12),rgba(255,255,255,.25));transition:transform .3s var(--spring)}
+#tb2 .cdot.on i{transform:scale(1.12);box-shadow:0 0 0 2px var(--tbg),0 0 0 4px var(--acc)}
+#tb2 .sdot i{border-radius:50%;opacity:.55;transition:opacity .2s,transform .3s var(--spring)}#tb2 .sdot.on i{opacity:1;transform:scale(1.15)}
+#tb2 .sdot.on,#tb2 .txtb.on{background:light-dark(rgba(10,124,255,.1),rgba(10,132,255,.22))}
+#tb2 .txtb{font-size:14px;font-weight:600;padding:0 10px}
+#tb2 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+#tb2 .i{width:22px;height:22px}
+#ed #title{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;top:calc(14px + env(safe-area-inset-top));padding:0;gap:10px}
+#ed #back{width:56px;height:56px;min-width:56px;border-radius:50%;background:light-dark(rgba(255,255,255,.94),rgba(40,42,50,.9));box-shadow:0 0 0 .5px var(--line),0 8px 24px rgba(0,0,0,.1);display:grid;place-items:center;transition:transform .3s var(--spring)}
+#ed #back:active{transform:scale(.92)}#ed #back svg{width:26px;height:26px;stroke-width:1.8}
+#ed #titleIn{background:transparent;border:0;font-weight:600;font-size:16px;width:200px;color:var(--ink);padding:6px 4px}
+@media (max-width:1100px){#ed #tb button{min-width:42px;height:48px}#tb .ti{width:27px;height:27px}#tb2{top:calc(74px + env(safe-area-inset-top))}#ed #titleIn{display:none}}
+@media (max-width:760px){#ed #tb{right:8px;padding:4px;gap:0}#ed #tb button{min-width:32px;width:32px;height:42px}#tb .ti{width:24px;height:24px}#ed #tb .sep{margin:0 2px}#ed #back{width:44px;height:44px;min-width:44px}#tb2{top:calc(62px + env(safe-area-inset-top));right:8px}#tb2 button{min-width:32px}#tb2 .cdot i{width:18px;height:18px}}
+@media (max-width:480px){#ed #tb button{min-width:26px;width:26px}#tb .ti{width:21px;height:21px}#ed #back{width:38px;height:38px;min-width:38px}}
 </style>
 </head>
 <body>
@@ -150,8 +181,9 @@ html[data-style=glas] #ed #selMenu{background-color:light-dark(rgba(255,255,255,
 </style>
 <div id="ed" class="hide">
   <div id="vp"><div id="sheet"></div><canvas id="det"></canvas><canvas id="ov"></canvas></div>
-  <div id="title"><button id="back" aria-label="Zurück zur Bibliothek"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><input id="titleIn" aria-label="Titel"></div>
+  <div id="title"><button id="back" aria-label="Zurück zur Bibliothek"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><input id="titleIn" aria-label="Titel"></div>
   <div id="tb" role="toolbar" aria-label="Werkzeuge"></div>
+  <div id="tb2" role="toolbar" aria-label="Farbe und Stärke"></div>
   <div id="pageInfo"></div>
   <div id="dock"><button data-d="swap" aria-label="Stift und Radierer tauschen" title="Stift und Radierer tauschen"></button><button data-d="focus" aria-label="Fokus-Timer" title="Fokus-Timer"></button><button data-d="pages" aria-label="Seitenübersicht" title="Seitenübersicht"></button><button data-d="foil" aria-label="Lineal und Winkelmesser" title="Lineal und Winkelmesser"></button></div>
   <div id="foil" class="hide"></div>
@@ -758,7 +790,7 @@ function strokeGeo(st) {
     for (let i = 1; i < n; i++) p.lineTo(P[i * 3], P[i * 3 + 1]);
     if (n === 1) p.lineTo(P[0] + 0.1, P[1]);
     g.line = p;
-  } else if (RS && !st.fill) {                           // Rust rechnet die Kanten, JavaScript baut daraus den Pfad
+  } else if (RS && !st.fill && !st.v) {                           // Rust rechnet die Kanten, JavaScript baut daraus den Pfad
     const r = RS.outline(P, st.size, SET.pressure && !st.np);
     if (r && r.dot) g.dot = r.dot;
     else if (r) {
@@ -785,7 +817,10 @@ function strokeGeo(st) {
         const x = P[i * 3], y = P[i * 3 + 1], ia = i > 0 ? i - 1 : 0, ib = i < n - 1 ? i + 1 : n - 1;
         let dx = P[ib * 3] - P[ia * 3], dy = P[ib * 3 + 1] - P[ia * 3 + 1];
         const dd = Math.hypot(dx, dy) || 1; dx /= dd; dy /= dd;
-        let r = radiusAt(st, short ? Math.max(P[i * 3 + 2], mp * 0.85) : P[i * 3 + 2]); r = pr + (r - pr) * 0.5; pr = r;
+        let r = radiusAt(st, short ? Math.max(P[i * 3 + 2], mp * 0.85) : P[i * 3 + 2]);
+        if (st.v === 'fountain') r *= 0.32 + 1.05 * Math.abs(Math.sin(Math.atan2(dy, dx) - Math.PI / 4));   // Feder schraeg: Abstriche breit, Haarstriche fein
+        else if (st.v === 'pencil') r *= 0.8;
+        r = pr + (r - pr) * 0.5; pr = r; if (!i) g.r0 = r;
         L[i * 2] = x - dy * r; L[i * 2 + 1] = y + dx * r; R[i * 2] = x + dy * r; R[i * 2 + 1] = y - dx * r;
       }
       const p = new Path2D(), m = n * 2;
@@ -794,16 +829,27 @@ function strokeGeo(st) {
       p.lineTo(L[m - 2], L[m - 1]); p.lineTo(R[m - 2], R[m - 1]);
       for (let i = m - 4; i >= 0; i -= 2) p.quadraticCurveTo(R[i + 2], R[i + 3], (R[i + 2] + R[i]) / 2, (R[i + 3] + R[i + 1]) / 2);
       p.lineTo(R[0], R[1]); p.closePath();
-      g.body = p; g.caps = [P[0], P[1], radiusAt(st, short ? Math.max(P[2], mp * 0.85) : P[2]) * 0.98, P[(n - 1) * 3], P[(n - 1) * 3 + 1], pr * 0.98];
+      g.body = p; g.caps = [P[0], P[1], (st.v ? g.r0 : radiusAt(st, short ? Math.max(P[2], mp * 0.85) : P[2])) * 0.98, P[(n - 1) * 3], P[(n - 1) * 3 + 1], pr * 0.98];
     }
   }
   if (!st.live) GEO.set(st, g);                           // laufenden Strich nicht merken
   return g;
 }
+const GRAIN = new Map();
+function pencilFill(ctx, color) {                         // Bleistift-Koernung als Muster in der Strichfarbe
+  let pt = GRAIN.get(color);
+  if (!pt) {
+    const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'); x.fillStyle = color;
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    x.globalAlpha = 0.55; x.fillRect(0, 0, 40, 40); for (let i = 0; i < 1600; i++) { const v = rnd(); if (v < 0.6) { x.globalAlpha = 0.25 + rnd() * 0.45; x.fillRect(i % 40, (i / 40) | 0, 1, 1); } }
+    pt = ctx.createPattern(c, 'repeat'); GRAIN.set(color, pt);
+  }
+  return pt;
+}
 function drawStroke(ctx, st, opaque) {
   const P = st.pts; if (!P || !P.length) return;
   const g = strokeGeo(st);
-  ctx.fillStyle = st.color; ctx.strokeStyle = st.color;
+  ctx.fillStyle = st.v === 'pencil' ? pencilFill(ctx, st.color) : st.color; ctx.strokeStyle = st.color;
   if (g.line) { ctx.save(); ctx.globalAlpha = opaque ? 1 : 0.38; ctx.lineWidth = st.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(g.line); ctx.restore(); return; }
   if (g.fillP) { ctx.save(); ctx.globalAlpha = 0.16; ctx.fill(g.fillP); ctx.restore(); }
   if (g.dot) { ctx.beginPath(); ctx.arc(g.dot[0], g.dot[1], g.dot[2], 0, 7); ctx.fill(); return; }
@@ -1004,8 +1050,29 @@ function toPage(cx, cy) {                       // Bildschirm -> (Seite, Einheit
 function pageToScreen(i, x, y) { const s = W / PW; return [tx + x * s * z, ty + (pageTop(i) + y * s) * z]; }
 
 // ================= Werkzeugleiste =================
-const TOOLS = [['pen', 'Stift'], ['hl', 'Marker'], ['er', 'Radierer'], ['lasso', 'Auswahl'], ['text', 'Text'], ['shape', 'Form'], ['img', 'Bild']];
-const SIZES = { pen: [2.2, 4, 7.5], hl: [14, 22, 34], er: [10, 22, 44], shape: [2.2, 4, 7.5] };
+const TOOLS = [['pen', 'Kugelschreiber'], ['pencil', 'Bleistift'], ['hl', 'Marker'], ['fountain', 'Füller'], ['er', 'Radierer'], ['text', 'Text'], ['lasso', 'Auswahl']];
+const INK_TOOLS = ['pen', 'pencil', 'fountain', 'hl'];
+const SIZES = { pen: [2.2, 4, 7.5], pencil: [1.8, 3, 5], fountain: [2.8, 4.6, 7.5], hl: [14, 22, 34], er: [10, 22, 44], shape: [2.2, 4, 7.5] };
+// Werkzeug-Symbole: gefuellte Koerper, feine Kontur, Spitze in der aktuellen Farbe
+function tIcon(k) {
+  const c = esc(SET.color), hc = esc(SET.hlColor), F = 'var(--tfill)', S = 'currentColor';
+  const g = inner => `<svg class="ti" viewBox="0 0 32 32" fill="none" stroke="${S}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${inner}</svg>`;
+  const rot = inner => `<g transform="rotate(-45 16 16)">${inner}</g>`;
+  switch (k) {
+    case 'pen': return g(rot(`<rect x="9.5" y="12.6" width="19" height="6.8" rx="3.4" class="tf"/><path d="M23.5 12.6v6.8M11 12.9l-1.5-.1"/><path d="M9.6 13.6L4.2 16l5.4 2.4z" fill="${c}"/><path d="M14 12.6h7" stroke-width="2.4" opacity=".35"/>`));
+    case 'pencil': return g(rot(`<path d="M10.5 12h15.5v8H10.5z" class="tf"/><path d="M10.5 14.6H26M10.5 17.4H26"/><rect x="26" y="12" width="3.4" height="8" rx="1.6" fill="#f6b8c2"/><path d="M10.5 12L4.2 16l6.3 4z" fill="#f2dfbd"/><path d="M6.6 14.5L4.2 16l2.4 1.5z" fill="${c}" stroke-width="1.2"/>`));
+    case 'hl': return g(rot(`<rect x="12" y="11.4" width="16.5" height="9.2" rx="2.6" class="tf"/><path d="M12 13l-3.6 1v4l3.6 1z" class="tf"/><path d="M8.4 14.2L4 15.3v3.3l4.4-.6z" fill="${hc}"/><path d="M15 11.4v9.2"/>`));
+    case 'fountain': return g(rot(`<rect x="15" y="12.6" width="13.5" height="6.8" rx="3.4" class="tf"/><path d="M15 13.4h-3.4v5.2H15z" class="tf"/><path d="M11.6 13.2Q7 13.4 3.8 16q3.2 2.6 7.8 2.8z" fill="${c}"/><path d="M5 16h3.6"/><circle cx="9" cy="16" r=".9" fill="${S}" stroke="none"/>`));
+    case 'er': return g(rot(`<rect x="6" y="11" width="20" height="10" rx="3" class="tf"/><path d="M13 11v10"/><path d="M6.6 12.4c0-.8.6-1.4 1.4-1.4h5v10H8c-.8 0-1.4-.6-1.4-1.4z" fill="${S}" opacity=".14" stroke="none"/>`));
+    case 'text': return `<svg class="ti" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.5h12.5M11.2 8.5v16M21 12.5v9.2c0 1.8.9 2.7 2.7 2.7h1.3M18.5 15.6h6.4" stroke="currentColor" stroke-width="4.6"/><path d="M5 8.5h12.5M11.2 8.5v16M21 12.5v9.2c0 1.8.9 2.7 2.7 2.7h1.3M18.5 15.6h6.4" class="tbgs" stroke-width="1.7"/></svg>`;
+    case 'lasso': return g(`<path d="M9.5 9.2c3.6-3.8 11.8-4.3 15.4-.6 3.3 3.4 1.6 10-2.6 13.4-3.9 3.1-10.2 4.6-13.3 1.6-3-2.9-3.3-10.4.5-14.4z" class="tf" stroke-dasharray="2.6 2.4"/>`);
+    case 'add': return g(`<circle cx="16" cy="16" r="10.5" class="tf"/><path d="M16 11v10M11 16h10"/>`);
+    case 'mic': return g(`<rect x="12.4" y="5" width="7.2" height="13" rx="3.6" class="tf"/><path d="M8.8 14.6a7.2 7.2 0 0 0 14.4 0M16 21.8V26"/>`);
+    case 'hand': return g(`<path d="M12.6 18V8.2a1.9 1.9 0 0 1 3.8 0V15m0-1.6a1.9 1.9 0 0 1 3.8 0V16m0-1a1.9 1.9 0 0 1 3.8 0v4c0 4.6-2.9 7.6-7.3 7.6h-1.2c-2.6 0-4.1-1.1-5.4-3.2l-2.9-4.7a1.8 1.8 0 0 1 2.9-2.1l2.6 2.6" class="tf${SET.finger ? ' tfon' : ''}"/><path d="M8.6 6.4l-1.8-1.8M11 4.6l-.4-2.2M6.9 9.1l-2.3-.3" stroke-width="1.4"/>`);
+    case 'chev': return g(`<path d="M13 9l7 7-7 7" stroke-width="1.9"/>`);
+  }
+  return '';
+}
 let shapeKind = 'line';
 let tbPillAt = null;
 function placeTbPill(btn, instant) {
@@ -1019,14 +1086,27 @@ function placeTbPill(btn, instant) {
 }
 function renderTb() {
   { const pl = $('#mmpill'); if (pl) pl.classList.toggle('hide', SET.tool !== 'mm'); document.body.classList.toggle('mmmode', SET.tool === 'mm'); }
-  const t = SET.tool, col = t === 'hl' ? SET.hlColor : SET.color, er = t === 'er';
-  const tc = k => k === 'pen' ? `<i class="tc" style="background:${esc(SET.color)}"></i>` : k === 'hl' ? `<i class="tc" style="background:${esc(SET.hlColor)}"></i>` : '';
-  $('#tb').innerHTML = TOOLS.map(([k, n]) => `<button data-t="${k}" class="${t === k ? 'on' : ''}" aria-label="${n}" title="${n}">${icon(k === 'er' ? 'er' : k)}${tc(k)}</button>`).join('') +
+  const t = SET.tool;
+  $('#tb').innerHTML = TOOLS.map(([k, n]) => `<button data-t="${k}" class="${t === k ? 'on' : ''}" aria-label="${n}" title="${n}">${tIcon(k)}</button>`).join('') +
+    `<button data-u="add" class="${t === 'shape' ? 'on' : ''}" aria-label="Einfügen" title="Einfügen: Bild, Form, Seite">${tIcon('add')}</button>` +
+    `<button data-u="mic" class="${(() => { try { return rec ? 'rec' : ''; } catch (_) { return ''; } })()}" aria-label="Aufnahme" title="Aufnahme">${tIcon('mic')}</button>` +
     '<span class="sep"></span>' +
-    `<button data-u="style" aria-label="Farbe und Stärke" title="Farbe und Stärke"><span class="sw" style="background:${er ? 'transparent' : col};${er ? 'border:2px solid var(--mute)' : ''}"></span></button>` +
-    '<span class="sep"></span>' +
-    `<button data-u="undo" aria-label="Rückgängig" title="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen" title="Wiederholen">${icon('redo')}</button><button data-u="more" aria-label="Mehr" title="Mehr">${icon('more')}</button>`;
-  const on = $('#tb button[data-t].on'); if (on && on.offsetWidth) placeTbPill(on); else { tbPillAt = null; requestAnimationFrame(() => { const o = $('#tb button[data-t].on'); if (o && o.offsetWidth) placeTbPill(o, true); }); }
+    `<button data-u="hand" class="${SET.finger ? 'fing' : ''}" aria-label="Mit dem Finger zeichnen" title="Mit dem Finger zeichnen: ${SET.finger ? 'an' : 'aus'}">${tIcon('hand')}</button>` +
+    `<button data-u="more" aria-label="Mehr" title="Mehr">${tIcon('chev')}</button>`;
+  renderTb2();
+  const on = $('#tb button.on'); if (on && on.offsetWidth) placeTbPill(on); else { if (!on) placeTbPill(null); tbPillAt = null; requestAnimationFrame(() => { const o = $('#tb button.on'); if (o && o.offsetWidth) placeTbPill(o, true); }); }
+}
+// Zweite Leiste: Farben, Staerken, Rueckgaengig
+function renderTb2() {
+  const t = SET.tool, ink = INK_TOOLS.includes(t) || t === 'shape', isHl = t === 'hl', col = isHl ? SET.hlColor : SET.color;
+  const hlBase = ['#ffe14d', '#9ff0a4', '#9fd0ff', '#ffb3d1', '#ffc27a'], cols = isHl ? (hlBase.includes(col) ? hlBase : [col, ...hlBase.slice(0, 4)]) : SET.colors;
+  const sizes = (SIZES[t] || SIZES.pen), custom = SET.custom && SET.custom[t];
+  let html = '';
+  if (ink) html += cols.map(c => `<button data-c="${esc(c)}" class="cdot ${String(c).toLowerCase() === String(col).toLowerCase() ? 'on' : ''}" aria-label="Farbe"><i style="background:${esc(c)}"></i></button>`).join('') + '<span class="sep"></span>' +
+    [0, 1, 2].map(i => `<button data-s="${i}" class="sdot ${SET.size === i && !custom ? 'on' : ''}" aria-label="Stärke ${i + 1}"><i style="width:${4 + i * 4}px;height:${4 + i * 4}px;background:${isHl ? esc(col) : 'currentColor'}"></i></button>`).join('') + '<span class="sep"></span>';
+  if (t === 'er') html += `<button data-e="0" class="txtb ${SET.erPart ? '' : 'on'}">Ganz</button><button data-e="1" class="txtb ${SET.erPart ? 'on' : ''}">Genau</button><span class="sep"></span>`;
+  html += `<button data-u="undo" aria-label="Rückgängig" title="Rückgängig">${icon('undo')}</button><button data-u="redo" aria-label="Wiederholen" title="Wiederholen">${icon('redo')}</button>`;
+  $('#tb2').innerHTML = html;
 }
 // Ueber die Werkzeuge wischen: die Pille gleitet mit, beim Loslassen ist das Werkzeug gewaehlt
 let tbSwipe = null, tbSwipeEnd = 0;
@@ -1057,9 +1137,7 @@ $('#tb').addEventListener('click', e => {
   if (e.isTrusted && performance.now() - tbSwipeEnd < 350) return;            // Klick nach dem Wischen ignorieren
   if (b.dataset.t) {
     const k = b.dataset.t;
-    if (k === 'img') { $('#fileImg').click(); return; }
-    if (k === 'shape' && SET.tool === 'shape') { shapeMenu(); return; }
-    if (SET.tool === k && (k === 'pen' || k === 'hl' || k === 'er')) { styleSheet(); return; }      // nochmal tippen = Farbe und Stärke
+    if (SET.tool === k && (INK_TOOLS.includes(k) || k === 'er')) { styleSheet(); return; }      // nochmal tippen = Farbe und Stärke
     clearSel(); endTextEdit(); SET.tool = k; saveSet(); renderTb(); updateTextPointer();
     if (k === 'shape') toast('Form: ' + SHAPES[shapeKind] + '. Nochmal tippen zum Wechseln.');
   }
@@ -1067,8 +1145,30 @@ $('#tb').addEventListener('click', e => {
   if (b.dataset.s) { SET.size = +b.dataset.s; if (SET.custom) SET.custom[SET.tool] = 0; saveSet(); renderTb(); }
   if (b.dataset.u === 'style') styleSheet();
   if (b.dataset.u === 'undo') undo(); if (b.dataset.u === 'redo') redo();
-  if (b.dataset.u === 'more') moreMenu(); if (b.dataset.u === 'mic') toggleRec(); if (b.dataset.u === 'ai') toggleAI();
+  if (b.dataset.u === 'more') moreMenu(); if (b.dataset.u === 'mic') { toggleRec(); setTimeout(renderTb, 300); } if (b.dataset.u === 'ai') toggleAI();
+  if (b.dataset.u === 'hand') { SET.finger = !SET.finger; saveSet(); renderTb(); toast(SET.finger ? 'Mit dem Finger zeichnen: an' : 'Finger scrollt, nur der Stift zeichnet'); }
+  if (b.dataset.u === 'add') addMenu();
 });
+$('#tb2').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.c) { if (SET.tool === 'hl') SET.hlColor = b.dataset.c; else SET.color = b.dataset.c; saveSet(); renderTb(); if (sel) recolorSel(b.dataset.c); }
+  if (b.dataset.s) { SET.size = +b.dataset.s; if (SET.custom) SET.custom[SET.tool] = 0; saveSet(); renderTb(); }
+  if (b.dataset.e) { SET.erPart = b.dataset.e === '1'; saveSet(); renderTb(); }
+  if (b.dataset.u === 'undo') undo(); if (b.dataset.u === 'redo') redo();
+});
+function addMenu() {
+  clearSel(); endTextEdit();
+  sheet(`<h3>Einfügen</h3>
+  <button class="mi" data-a="img"><span>Bild oder Foto</span><span class="chev">›</span></button>
+  <button class="mi" data-a="shape"><span>Form zeichnen (${esc(SHAPES[shapeKind])})</span><span class="chev">›</span></button>
+  <button class="mi" data-a="shapes"><span>Andere Form wählen</span><span class="chev">›</span></button>
+  <button class="mi" data-a="page"><span>Neue Seite nach dieser</span><span class="chev">›</span></button>`, a => {
+    if (a === 'img') { closeSheet(); $('#fileImg').click(); }
+    if (a === 'shape') { closeSheet(); SET.tool = 'shape'; saveSet(); renderTb(); updateTextPointer(); }
+    if (a === 'shapes') { closeSheet(); SET.tool = 'shape'; saveSet(); renderTb(); updateTextPointer(); shapeMenu(); }
+    if (a === 'page') { closeSheet(); const i = curPageIndex(); addPage(i + 1); toast('Seite eingefügt'); }
+  });
+}
 function styleSheet() {
   const t = SET.tool, isEr = t === 'er', isHl = t === 'hl', col = isHl ? SET.hlColor : SET.color, max = isEr ? 90 : isHl ? 70 : 36, nm = (TOOLS.find(x => x[0] === t) || [0, 'Stift'])[1];
   const base = ['#ffe14d', '#9ff0a4', '#9fd0ff', '#ffb3d1', '#ffc27a'], cols = isHl ? (base.includes(col) ? base : [col, ...base.slice(0, 4)]) : SET.colors, cur = curSize();
@@ -1198,7 +1298,7 @@ function penFeel(p, ev) {
 function toPageIn(i, cx, cy) { const s = W / PW; return { x: (cx - tx) / z / s, y: ((cy - ty) / z - pageTop(i)) / s }; }
 function penHover(e) {                                   // Apple Pencil (M2 und neuer) schwebt ueber dem Bildschirm
   penHoverT = performance.now();
-  const show = note && ['pen', 'hl', 'er'].includes(SET.tool), h = show && toPage(e.clientX, e.clientY);
+  const show = note && (INK_TOOLS.includes(SET.tool) || SET.tool === 'er'), h = show && toPage(e.clientX, e.clientY);
   hov = h ? { i: h.i, x: h.x, y: h.y } : null; reqDraw();
   clearTimeout(hovT); hovT = setTimeout(() => { if (hov) { hov = null; reqDraw(); } }, 400);
 }
@@ -1237,7 +1337,7 @@ function vpDown(e) {
     if (e.pointerType === 'touch') { textAt(hit, e); return; }
     cur = { kind: 'textTap', i: hit.i, hit, ptr: e.pointerId, x0: e.clientX, y0: e.clientY, e0: { clientX: e.clientX, clientY: e.clientY, pressure: e.pressure, pointerType: e.pointerType } }; return;
   }
-  if (tool === 'pen' || tool === 'hl') startStroke(hit.i, e, tool); else if (tool === 'er') {
+  if (INK_TOOLS.includes(tool)) startStroke(hit.i, e, tool); else if (tool === 'er') {
     pushHist(hit.i); cur = { kind: 'erase', i: hit.i, x: hit.x, y: hit.y, ptr: e.pointerId, touch: e.pointerType === 'touch', removed: 0 }; eraseAt(hit.x, hit.y); reqDraw();
   } else if (tool === 'lasso') {
     cur = { kind: 'lasso', i: hit.i, poly: [hit.x, hit.y], ptr: e.pointerId, touch: e.pointerType === 'touch' }; reqDraw();
@@ -1250,7 +1350,8 @@ function vpDown(e) {
 vp.addEventListener('pointerdown', vpDown);
 function startStroke(i, e, tool) {
   pushHist(i);
-  const st = { id: uid(), tool, color: tool === 'hl' ? SET.hlColor : SET.color, size: curSize(), pts: null, live: 1 };
+  const st = { id: uid(), tool: tool === 'hl' ? 'hl' : 'pen', color: tool === 'hl' ? SET.hlColor : SET.color, size: curSize(), pts: null, live: 1 };
+  if (tool === 'pencil' || tool === 'fountain') st.v = tool;
   cur = { kind: 'stroke', i, st, pts: [], ptr: e.pointerId, touch: e.pointerType === 'touch', still: performance.now(), sx: e.clientX, sy: e.clientY, straight: false, z0: 0 };
   cur.snap = foilNear(e); addPoint(cur, snapEv(cur, e)); st.pts = cur.pts; reqDraw();
 }
@@ -1275,22 +1376,14 @@ vp.addEventListener('pointermove', e => {
   if (cur.kind === 'stroke') {
     cur.pred = null;
     if (cur.frozen) { /* Form eingerastet */ }
-    else if (cur.straight) { const r = toPageIn(cur.i, e.clientX, e.clientY); const P = cur.pts; cur.pts = [P[0], P[1], P[2], r.x, r.y, P[2]]; }
+    else if (cur.straight) { const r = toPageIn(cur.i, e.clientX, e.clientY); const P = cur.pts, [x1, y1] = snapLine(P[0], P[1], r.x, r.y); cur.pts = [P[0], P[1], P[2], x1, y1, P[2]]; }
     else {
       for (const ev of evs) addPoint(cur, snapEv(cur, ev));
       if (!cur.snap && e.getPredictedEvents) {                            // Vorhersage: Tinte haengt weniger hinterher (nur Anzeige)
         try { const pe = e.getPredictedEvents(); if (pe && pe.length) { const lp = cur.pts[cur.pts.length - 1]; cur.pred = []; for (const q of pe.slice(-2)) { const r = toPageIn(cur.i, q.clientX, q.clientY); cur.pred.push(r.x, r.y, lp); } } } catch (_) {}
       }
       const now = performance.now();
-      if (Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy) > 3.5) { cur.sx = e.clientX; cur.sy = e.clientY; cur.still = now; cur.held = false; }
-      else if (SET.hold !== false && !cur.held && !cur.snap && now - cur.still > 650 && cur.pts.length > 12) {      // halten = gerade Linie oder saubere Form
-        cur.held = true;
-        const P = cur.pts, n = P.length, len = Math.hypot(P[n - 3] - P[0], P[n - 2] - P[1]);
-        let path = 0; for (let k = 3; k < n; k += 3) path += Math.hypot(P[k] - P[k - 3], P[k + 1] - P[k - 2]);
-        const R = recognizeShape(P);
-        if (R) { cur.straight = cur.frozen = true; cur.pts = Array.from(shapePts(R.k, ...R.box)); cur.st.np = 1; if (navigator.vibrate) navigator.vibrate(8); }
-        else if (len > 25 && path < len * 1.3) { cur.straight = true; cur.pts = [P[0], P[1], P[2], P[n - 3], P[n - 2], P[2]]; cur.st.np = 1; if (navigator.vibrate) navigator.vibrate(8); }
-      }
+      if (Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy) > 3.5) { cur.sx = e.clientX; cur.sy = e.clientY; cur.still = now; cur.held = false; armHold(); }
     }
     cur.st.pts = cur.pts; reqDraw();
   } else if (cur.kind === 'erase') {
@@ -1300,7 +1393,10 @@ vp.addEventListener('pointermove', e => {
     for (const ev of evs) { const r = toPageIn(cur.i, ev.clientX, ev.clientY), P = cur.poly; if (Math.hypot(r.x - P[P.length - 2], r.y - P[P.length - 1]) > 1.5) P.push(r.x, r.y); }
     reqDraw();
   } else if (cur.kind === 'shape') {
-    const r = toPageIn(cur.i, e.clientX, e.clientY); cur.st.pts = shapePts(shapeKind, cur.x0, cur.y0, r.x, r.y); reqDraw();
+    const r = toPageIn(cur.i, e.clientX, e.clientY); let x1 = r.x, y1 = r.y;
+    if (['line', 'arrow', 'darrow'].includes(shapeKind)) [x1, y1] = snapLine(cur.x0, cur.y0, x1, y1);            // waagrecht/senkrecht/45° rastet ein
+    else if (['rect', 'ellipse', 'diamond', 'hex', 'tri', 'rtri'].includes(shapeKind)) { const w = x1 - cur.x0, hh = y1 - cur.y0, m = Math.max(Math.abs(w), Math.abs(hh)); if (Math.abs(Math.abs(w) - Math.abs(hh)) < m * 0.08) { x1 = cur.x0 + Math.sign(w || 1) * m; y1 = cur.y0 + Math.sign(hh || 1) * m; } }   // fast quadratisch -> Quadrat/Kreis
+    cur.st.pts = shapePts(shapeKind, cur.x0, cur.y0, x1, y1); reqDraw();
     if (shapeKind === 'ruler' || shapeKind === 'line' || shapeKind === 'circle') {
       const L = Math.hypot(r.x - cur.x0, r.y - cur.y0) * 0.021; meas((shapeKind === 'circle' ? 'Radius ' : '') + L.toFixed(1).replace('.', ',') + ' cm', e);
     }
@@ -1322,7 +1418,7 @@ function tailPoint(c, e) {              // letzter echter Punkt, damit ein schne
   if (n && Math.hypot(r.x - P[n - 3], r.y - P[n - 2]) > 0.35) P.push(r.x, r.y, P[n - 1]);
 }
 function finishCur(e) {                 // laufenden Strich / Auswahl abschliessen (e = Abheb-Ereignis oder null)
-  const c = cur; if (!c) return; cur = null;
+  const c = cur; if (!c) return; cur = null; clearTimeout(c.holdT);
   if (c.kind === 'textTap') { if (e && e.type === 'pointerup') textAt(c.hit, e); return; }
   if (c.kind === 'stroke') {
     if (e && e.type === 'pointerup' && !c.frozen && !c.straight) tailPoint(c, e);
@@ -1350,24 +1446,74 @@ function ensureSpare() { if (!note || !note.pages.length) return; if (!pageBlank
 function maybeAddPage() { ensureSpare(); }
 
 // Haelt man den Stift am Ende still, wird eine geschlossene Kritzelform zur sauberen Form
+// Stift still halten: auch ohne weitere Stift-Ereignisse (das iPad schickt beim Stillhalten oft keine) per Zeitgeber pruefen
+function armHold() {
+  clearTimeout(cur.holdT); if (SET.hold === false || cur.snap) return;
+  const c = cur; c.holdT = setTimeout(() => { if (cur === c && !c.held && !c.straight) holdNow(c); }, 600);
+}
+function holdNow(c) {
+  c.held = true; const P = c.pts, n = P.length; if (n < 15) return;
+  const len = Math.hypot(P[n - 3] - P[0], P[n - 2] - P[1]);
+  let path = 0; for (let k = 3; k < n; k += 3) path += Math.hypot(P[k] - P[k - 3], P[k + 1] - P[k - 2]);
+  const R = recognizeShape(P);
+  let to = null;
+  if (R) { to = Array.from(R.pts); c.frozen = true; }
+  else if (len > 25 && path < len * 1.3) { const [x1, y1] = snapLine(P[0], P[1], P[n - 3], P[n - 2]); to = [P[0], P[1], P[2], x1, y1, P[2]]; }
+  if (!to) return;
+  c.straight = true; c.st.np = 1; morphTo(c, P.slice(), to);
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+function snapLine(x0, y0, x1, y1) {                     // fast waagrecht/senkrecht/45° -> genau
+  const a = Math.atan2(y1 - y0, x1 - x0), q = Math.PI / 4, s = Math.round(a / q) * q, L = Math.hypot(x1 - x0, y1 - y0);
+  return Math.abs(a - s) < 0.07 ? [x0 + L * Math.cos(s), y0 + L * Math.sin(s)] : [x1, y1];
+}
+function morphTo(c, from, to) {                           // weicher Uebergang vom Gekritzel zur sauberen Form
+  const N = to.length / 3, fN = from.length / 3, sample = k => { const j = Math.min(fN - 1, Math.round(k / Math.max(1, N - 1) * (fN - 1))); return [from[j * 3], from[j * 3 + 1]]; };
+  const src = []; for (let k = 0; k < N; k++) src.push(...sample(k));
+  const t0 = performance.now(), D = reduced() ? 1 : 220;
+  const step = now => {
+    if (cur !== c) return; const t = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - t, 3), out = [];
+    for (let k = 0; k < N; k++) out.push(src[k * 2] + (to[k * 3] - src[k * 2]) * e, src[k * 2 + 1] + (to[k * 3 + 1] - src[k * 2 + 1]) * e, to[k * 3 + 2]);
+    c.pts = t < 1 ? out : to; c.st.pts = c.pts; reqDraw(); if (t < 1) requestAnimationFrame(step);
+  };
+  c.pts = src.length ? to : to; requestAnimationFrame(step);
+}
 function recognizeShape(P) {
   const n = P.length / 3; if (n < 14) return null;
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9, L = 0;
   for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1]; a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); if (i) L += Math.hypot(x - P[i * 3 - 3], y - P[i * 3 - 2]); }
-  const w = c - a, h = d - b, diag = Math.hypot(w, h); if (w < 30 || h < 30) return null;
-  if (Math.hypot(P[0] - P[n * 3 - 3], P[1] - P[n * 3 - 2]) > diag * 0.28 || L < diag * 1.6) return null;
-  const cx = (a + c) / 2, cy = (b + d) / 2; let m = 0, m2 = 0, edge = 0, tri = 0;
-  const near = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
-  for (let i = 0; i < n; i++) {
-    const x = P[i * 3], y = P[i * 3 + 1], r = Math.hypot((x - cx) / (w / 2), (y - cy) / (h / 2)); m += r; m2 += r * r;
-    if (Math.min(x - a, c - x) < w * 0.12 || Math.min(y - b, d - y) < h * 0.12) edge++;
-    if (Math.min(near(x, y, cx, b, c, d), near(x, y, c, d, a, d), near(x, y, a, d, cx, b)) < diag * 0.09) tri++;
-  }
+  const w = c - a, h = d - b, diag = Math.hypot(w, h); if (Math.max(w, h) < 24 || Math.min(w, h) < 10) return null;
+  if (Math.hypot(P[0] - P[n * 3 - 3], P[1] - P[n * 3 - 2]) > diag * 0.3 || L < diag * 1.5) return null;    // muss geschlossen sein
+  const xs = [], ys = []; for (let i = 0; i < n; i++) { xs.push(P[i * 3]); ys.push(P[i * 3 + 1]); }
+  // Ellipse: Abstand zur Mitte gleichmaessig?
+  const cx = (a + c) / 2, cy = (b + d) / 2; let m = 0, m2 = 0;
+  for (let i = 0; i < n; i++) { const r = Math.hypot((xs[i] - cx) / (w / 2), (ys[i] - cy) / (h / 2)); m += r; m2 += r * r; }
   m /= n; const sd = Math.sqrt(Math.max(0, m2 / n - m * m));
-  if (edge / n > 0.9) return { k: 'rect', box: [a, b, c, d] };
-  if (sd / m < 0.13 && Math.abs(m - 1) < 0.2) { if (Math.abs(w - h) < 0.18 * Math.max(w, h)) { const s2 = (w + h) / 2; return { k: 'ellipse', box: [cx - s2 / 2, cy - s2 / 2, cx + s2 / 2, cy + s2 / 2] }; } return { k: 'ellipse', box: [a, b, c, d] }; }
-  if (edge / n > 0.9) return { k: 'rect', box: [a, b, c, d] };
-  if (tri / n > 0.88) return { k: 'tri', box: [a, b, c, d] };
+  // Ecken: Douglas-Peucker auf dem geschlossenen Pfad
+  const dp = (s, e, eps, out) => { let best = 0, bi = -1; const ax = xs[s], ay = ys[s], bx = xs[e], by = ys[e], dx = bx - ax, dy = by - ay, ll = Math.hypot(dx, dy) || 1;
+    for (let i = s + 1; i < e; i++) { const dd = Math.abs((xs[i] - ax) * dy - (ys[i] - ay) * dx) / ll; if (dd > best) { best = dd; bi = i; } }
+    if (best > eps) { dp(s, bi, eps, out); out.push(bi); dp(bi, e, eps, out); } };
+  let far = 0, fd = 0; for (let i = 0; i < n; i++) { const dd = Math.hypot(xs[i] - xs[0], ys[i] - ys[0]); if (dd > fd) { fd = dd; far = i; } }
+  const idx = [0]; dp(0, far, diag * 0.075, idx); idx.push(far); dp(far, n - 1, diag * 0.075, idx);
+  let V = idx.map(i => [xs[i], ys[i]]);
+  // nahe beieinander liegende Ecken zusammenfassen, Start/Ende verschmelzen
+  const merged = []; for (const v of V) { const p = merged[merged.length - 1]; if (!p || Math.hypot(v[0] - p[0], v[1] - p[1]) > diag * 0.12) merged.push(v); }
+  if (merged.length > 2 && Math.hypot(merged[0][0] - merged[merged.length - 1][0], merged[0][1] - merged[merged.length - 1][1]) < diag * 0.2) merged.pop();
+  V = merged;
+  const poly = Q => { const out = []; for (let k = 0; k < Q.length; k++) { const [x0, y0] = Q[k], [x1, y1] = Q[(k + 1) % Q.length], s = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6)); for (let t = 0; t < s; t++) out.push(x0 + (x1 - x0) * t / s, y0 + (y1 - y0) * t / s, .5); } out.push(Q[0][0], Q[0][1], .5); return new Float32Array(out); };
+  if (V.length >= 3 && V.length <= 6 && !(sd / m < 0.09 && V.length > 4)) {
+    if (V.length === 4) {                                // Viereck: fast achsenparallel -> sauberes Rechteck
+      const ang = V.map((v, k) => { const p = V[(k + 3) % 4], q = V[(k + 1) % 4], u = [p[0] - v[0], p[1] - v[1]], w2 = [q[0] - v[0], q[1] - v[1]]; return Math.abs((u[0] * w2[0] + u[1] * w2[1]) / (Math.hypot(...u) * Math.hypot(...w2) || 1)); });
+      const axis = V.every((v, k) => { const q = V[(k + 1) % 4], t = Math.abs(Math.atan2(q[1] - v[1], q[0] - v[0])) % (Math.PI / 2); return Math.min(t, Math.PI / 2 - t) < 0.2; });
+      if (ang.every(x => x < 0.25) && axis) { let A = a, B = b, C = c, D = d; if (Math.abs(w - h) < 0.08 * Math.max(w, h)) { const s2 = (w + h) / 2; C = A + s2; D = B + s2; } return { k: 'rect', pts: shapePts('rect', A, B, C, D) }; }
+    }
+    for (let it = 0; it < 2; it++) for (let k = 0; k < V.length; k++) {        // fast waagrechte/senkrechte Kanten gerade ziehen
+      const p = V[k], q = V[(k + 1) % V.length], dx = q[0] - p[0], dy = q[1] - p[1];
+      if (Math.abs(dy) < Math.abs(dx) * 0.08) { const yy = (p[1] + q[1]) / 2; p[1] = q[1] = yy; } else if (Math.abs(dx) < Math.abs(dy) * 0.08) { const xx = (p[0] + q[0]) / 2; p[0] = q[0] = xx; }
+    }
+    if (V.length === 3 || V.length === 4 || sd / m >= 0.09) return { k: 'poly' + V.length, pts: poly(V) };
+  }
+  if (sd / m < 0.16 && Math.abs(m - 1) < 0.22) { if (Math.abs(w - h) < 0.16 * Math.max(w, h)) { const s2 = (w + h) / 2; return { k: 'ellipse', pts: shapePts('ellipse', cx - s2 / 2, cy - s2 / 2, cx + s2 / 2, cy + s2 / 2) }; } return { k: 'ellipse', pts: shapePts('ellipse', a, b, c, d) }; }
   return null;
 }
 function shapePts(k, x0, y0, x1, y1) {
