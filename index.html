@@ -1122,7 +1122,7 @@ function reqDraw() { if (!rafPending) { rafPending = true; requestAnimationFrame
 
 function addPoint(e, ev) {
   const r = toPageIn(cur.i, ev.clientX, ev.clientY);
-  let p = ev.pressure; if (ev.pointerType !== 'pen') { p = 0.5; cur.st.np = 1; } else if (p > 0.01) cur.lp = p; else p = cur.lp || 0.45;
+  let p = ev.pressure; if (ev.pointerType !== 'pen') { p = 0.5; cur.st.np = 1; } else { if (p > 0.01) cur.lp = p; else p = cur.lp || 0.45; p = penFeel(p, ev); }
   const P = cur.pts, n = P.length;
   if (n) {                                                // Glaettung (Nachziehen)
     const k = 1 - SET.smooth * 0.6, lx = P[n - 3], ly = P[n - 2];
@@ -1130,6 +1130,17 @@ function addPoint(e, ev) {
     if (Math.hypot(x - lx, y - ly) < 0.35) { if (p > P[n - 1]) P[n - 1] = p; return; }
     P.push(x, y, p);
   } else P.push(r.x, r.y, p);
+}
+// Apple Pencil: eigene Druckkurve und Neigung (schraeg halten = breiter, wie ein echter Bleistift)
+const PCURVE = { weich: 0.6, normal: 1, fest: 1.6 };
+function penFeel(p, ev) {
+  let q = Math.pow(Math.min(1, Math.max(0, p)), PCURVE[SET.pcurve] || 1);
+  if (SET.tilt !== false && cur && cur.st.tool === 'pen') {
+    let alt = ev.altitudeAngle;                          // pi/2 = senkrecht, 0 = flach
+    if (alt == null && (ev.tiltX || ev.tiltY)) alt = Math.PI / 2 - Math.min(Math.PI / 2, Math.hypot(ev.tiltX, ev.tiltY) * Math.PI / 180);
+    if (alt != null && alt > 0 && alt < 0.62) q = Math.min(1, q + (0.62 - alt) / 0.62 * 0.7);
+  }
+  return q;
 }
 function toPageIn(i, cx, cy) { const s = W / PW; return { x: (cx - tx) / z / s, y: ((cy - ty) / z - pageTop(i)) / s }; }
 function penHover(e) {                                   // Apple Pencil (M2 und neuer) schwebt ueber dem Bildschirm
@@ -2328,6 +2339,9 @@ async function settingsSheet() {
   sheet(`<h3>Schreiben</h3>
   <label class="mi">Mit dem Finger zeichnen<input type="checkbox" data-k="finger" ${SET.finger ? 'checked' : ''}></label>
   <label class="mi">Druckempfindlich<input type="checkbox" data-k="pressure" ${SET.pressure ? 'checked' : ''}></label>
+  <label class="mi">Schräg halten = breiter (Bleistift-Gefühl)<input type="checkbox" data-k="tilt" ${SET.tilt !== false ? 'checked' : ''}></label>
+  <div class="mi"><span>Druck</span><div class="chips">${[['weich', 'Leicht'], ['normal', 'Normal'], ['fest', 'Fest']].map(([v, n]) => `<button data-a="pc:${v}" class="${(SET.pcurve || 'normal') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+  <p class="note">Leicht: schon wenig Druck gibt kräftige Striche. Fest: man muss stärker drücken. Squeeze, Doppeltipp und Drehen des Pencil Pro gibt Apple nur an echte App-Store-Apps weiter, nicht an Web-Apps.</p>
   <label class="mi">Zwei Finger tippen = Rückgängig<input type="checkbox" data-k="tapUndo" ${SET.tapUndo !== false ? 'checked' : ''}></label>
   <label class="mi">Stift halten = gerade Linie / saubere Form<input type="checkbox" data-k="hold" ${SET.hold !== false ? 'checked' : ''}></label>
   <label class="mi">Lasso-Blase (Auswahl schwebt nach oben rechts)<input type="checkbox" data-k="bubble" ${SET.bubble !== false ? 'checked' : ''}></label>
@@ -2345,6 +2359,7 @@ async function settingsSheet() {
     if (!a) return;
     if (a === 'chk') chickSheet();
     if (a === 'lock') { if (SET.lock) { SET.lock = ''; saveSet(); settingsSheet(); } else lockEnable().then(settingsSheet); }
+    if (a.startsWith('pc:')) { SET.pcurve = a.slice(3); saveSet(); settingsSheet(); }
     if (a.startsWith('sm:')) { SET.smooth = +a.slice(3); saveSet(); settingsSheet(); }
     if (a.startsWith('st:')) { SET.style = a.slice(3); saveSet(); applyTheme(); settingsSheet(); }
     if (a.startsWith('th:')) { SET.theme = a.slice(3); saveSet(); applyTheme(); settingsSheet(); }
