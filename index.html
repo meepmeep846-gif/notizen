@@ -61,6 +61,8 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 @media (max-width:1100px){#ed #tb button{min-width:42px;height:48px}#tb .ti{width:27px;height:27px}#tb2{top:calc(74px + env(safe-area-inset-top))}#ed #titleIn{display:none}}
 @media (max-width:760px){#ed #tb{right:8px;padding:4px;gap:0}#ed #tb button{min-width:32px;width:32px;height:42px}#tb .ti{width:24px;height:24px}#ed #tb .sep{margin:0 2px}#ed #back{width:44px;height:44px;min-width:44px}#tb2{top:calc(62px + env(safe-area-inset-top));right:8px}#tb2 button{min-width:32px}#tb2 .cdot i{width:18px;height:18px}}
 @media (max-width:480px){#ed #tb button{min-width:26px;width:26px}#tb .ti{width:21px;height:21px}#ed #back{width:38px;height:38px;min-width:38px}}
+.flowhint{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid var(--acc);pointer-events:none;z-index:20;animation:flowhint 1.4s ease-out forwards}
+@keyframes flowhint{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1)}60%{opacity:.9;transform:scale(1.05)}100%{opacity:0;transform:scale(1.6)}}
 </style>
 </head>
 <body>
@@ -1011,6 +1013,45 @@ function clampView() {
   if (sw <= innerWidth - padL) tx = padL + (innerWidth - padL - sw) / 2; else tx = Math.min(20 + padL + OVER, Math.max(innerWidth - sw - 20 - OVER, tx));
   ty = Math.min(0, Math.max(Math.min(0, innerHeight - sh - 40), ty));
 }
+// ---- Schreibfluss: Ansicht folgt beim Schreiben nach rechts, am Zeilenende geht es zum Anfang der naechsten Zeile ----
+let flowT = 0, flowAnim = 0;
+function animView(nTx, nTy, ms = 420) {
+  cancelAnimationFrame(flowAnim);
+  const tx0 = tx, ty0 = ty, t0 = performance.now(), D = reduced() ? 1 : ms;
+  const step = now => {
+    if (penDown || gesture) return;                      // Nutzer greift ein: sofort aufhoeren
+    const k = Math.min(1, (now - t0) / D), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    tx = tx0 + (nTx - tx0) * e; ty = ty0 + (nTy - ty0) * e; clampView(); applyView(); reqDraw(); updatePageInfo();
+    if (k < 1) flowAnim = requestAnimationFrame(step); else renderVisible(false);
+  };
+  flowAnim = requestAnimationFrame(step);
+}
+function flowAfter(i, st) {
+  if (SET.flow === false || !note || st.tool === 'hl') return;
+  clearTimeout(flowT);
+  const bb = bboxOf(st), s = W / PW, ST = note.paper.step || 34, top = 110;
+  flowT = setTimeout(() => {
+    if (penDown || gesture || cur || sel || !note) return;
+    const p = note.paper, left = (p.type === 'lined' || p.type === 'grid') && hasRand(p) ? randX(p.type, ST) + 12 : 40;
+    const cy = (bb[1] + bb[3]) / 2, line = Math.max(0, Math.floor((cy - top) / ST)), lineY = top + (line + 0.5) * ST;
+    const [sx, sy] = pageToScreen(i, bb[2], lineY), wide = W * z > innerWidth - padL + 2;
+    if (bb[2] > PW * 0.86) {                             // Zeilenende: naechste Zeile, an den Anfang, gleiche Hoehe auf dem Bildschirm
+      let ni = i, nY = lineY + ST; if (nY > PH - 60 && note.pages[i + 1]) { ni = i + 1; nY = top + ST * 0.5; }      // Seitenende: weiter auf der naechsten Seite
+      const [nx, ny] = pageToScreen(ni, left, nY), tgtY = Math.min(sy, innerHeight * 0.62);
+      flowHint(ni, left, nY);
+      animView(wide ? tx + (padL + 40 - nx) : tx, ty + (tgtY - ny), 520);
+    } else if (wide && sx > innerWidth * 0.68) {         // nach rechts mitwandern
+      animView(tx - (sx - innerWidth * 0.45), ty, 380);
+    } else if (sy > innerHeight * 0.78) {                // zu weit unten: etwas hochruecken
+      animView(tx, ty - (sy - innerHeight * 0.55), 420);
+    }
+  }, 650);
+}
+function flowHint(i, x, y) {                              // kurzer Hinweis, wo es weitergeht
+  const el = document.createElement('i'), [sx, sy] = pageToScreen(i, x, y);
+  el.className = 'flowhint'; el.style.left = sx + 'px'; el.style.top = sy + 'px'; $('#ed').appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
 function applyView() { $('#sheet').style.transform = `translate(${tx}px,${ty}px) scale(${z})`; ckWake(); if (foil.type) renderFoil(); if (sel && !$('#selMenu').classList.contains('hide')) placeSelMenu(); detHide(); detSchedule(200); }
 // Scharf-Ebene: im Ruhezustand wird die Tinte exakt in Bildschirmaufloesung gezeichnet (wie beim Schreiben), nicht aus der skalierten Seiten-Canvas
 const detc = $('#det'), dctx = detc.getContext('2d');
@@ -1312,7 +1353,7 @@ function vpDown(e) {
   e.preventDefault();
   const now = performance.now();
   if (e.pointerType === 'pen') {
-    penSeen = true; penDown = true; penDownT = now; ignored.delete(e.pointerId); mom = null; ckNotice(e.clientX, e.clientY);
+    penSeen = true; penDown = true; penDownT = now; ignored.delete(e.pointerId); mom = null; clearTimeout(flowT); cancelAnimationFrame(flowAnim); ckNotice(e.clientX, e.clientY);
     if (hov) { hov = null; clearTimeout(hovT); }
     if (cur) { if (cur.touch) cancelCur(); else finishCur(null); }                 // Rest eines Strichs, dessen Abheben nie ankam
     for (const [id, p] of [...ptrs]) if (p.t === 'pen') ptrs.delete(id);
@@ -1423,7 +1464,7 @@ function finishCur(e) {                 // laufenden Strich / Auswahl abschliess
   if (c.kind === 'stroke') {
     if (e && e.type === 'pointerup' && !c.frozen && !c.straight) tailPoint(c, e);
     c.st.pts = new Float32Array(c.pts); delete c.st.live; delete c.st.bb; if (rec) { c.st.rt = Date.now() - recT0; c.st.ra = recId; }
-    note.pages[c.i].strokes.push(c.st); commitStroke(c.i, c.st); markDirty(c.i); maybeAddPage(c.i);
+    note.pages[c.i].strokes.push(c.st); commitStroke(c.i, c.st); markDirty(c.i); maybeAddPage(c.i); flowAfter(c.i, c.st);
     { const P = c.st.pts, n = P.length; if (n) { const [sx, sy] = pageToScreen(c.i, P[n - 3], P[n - 2]); ckInk(sx, sy); } }
   } else if (c.kind === 'erase') { if (c.removed) markDirty(c.i); else hist.pop(); }
   else if (c.kind === 'lasso') { makeSel(c.i, c.poly); if (sel && SET.bubble !== false) bubbleOpen(); }
@@ -2541,6 +2582,7 @@ async function settingsSheet() {
   sheet(`<h3>Schreiben</h3>
   <label class="mi">Mit dem Finger zeichnen<input type="checkbox" data-k="finger" ${SET.finger ? 'checked' : ''}></label>
   <label class="mi">Druckempfindlich<input type="checkbox" data-k="pressure" ${SET.pressure ? 'checked' : ''}></label>
+  <label class="mi">Schreibfluss: Ansicht wandert mit, am Zeilenende in die nächste Zeile<input type="checkbox" data-k="flow" ${SET.flow !== false ? 'checked' : ''}></label>
   <label class="mi">Schräg halten = breiter (Bleistift-Gefühl)<input type="checkbox" data-k="tilt" ${SET.tilt !== false ? 'checked' : ''}></label>
   <div class="mi"><span>Druck</span><div class="chips">${[['weich', 'Leicht'], ['normal', 'Normal'], ['fest', 'Fest']].map(([v, n]) => `<button data-a="pc:${v}" class="${(SET.pcurve || 'normal') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
   <p class="note">Leicht: schon wenig Druck gibt kräftige Striche. Fest: man muss stärker drücken. Squeeze, Doppeltipp und Drehen des Pencil Pro gibt Apple nur an echte App-Store-Apps weiter, nicht an Web-Apps.</p>
