@@ -61,7 +61,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 @media (max-width:1100px){#ed #tb button{min-width:42px;height:48px}#tb .ti{width:27px;height:27px}#tb2{top:calc(74px + env(safe-area-inset-top))}#ed #titleIn{display:none}}
 @media (max-width:760px){#ed #tb{right:8px;padding:4px;gap:0}#ed #tb button{min-width:32px;width:32px;height:42px}#tb .ti{width:24px;height:24px}#ed #tb .sep{margin:0 2px}#ed #back{width:44px;height:44px;min-width:44px}#tb2{top:calc(62px + env(safe-area-inset-top));right:8px}#tb2 button{min-width:32px}#tb2 .cdot i{width:18px;height:18px}}
 @media (max-width:480px){#ed #tb button{min-width:26px;width:26px}#tb .ti{width:21px;height:21px}#ed #back{width:38px;height:38px;min-width:38px}}
-.flowhint{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid var(--acc);pointer-events:none;z-index:20;animation:flowhint 1.4s ease-out forwards}
+.flowhint{position:fixed;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid var(--acc);pointer-events:none;z-index:20;animation:flowhint .85s ease-out forwards}
 @keyframes flowhint{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1)}60%{opacity:.9;transform:scale(1.05)}100%{opacity:0;transform:scale(1.6)}}
 </style>
 </head>
@@ -1022,43 +1022,61 @@ function clampView() {
   ty = Math.min(0, Math.max(Math.min(0, innerHeight - sh - 40), ty));
 }
 // ---- Schreibfluss: Ansicht folgt beim Schreiben nach rechts, am Zeilenende geht es zum Anfang der naechsten Zeile ----
-let flowT = 0, flowAnim = 0;
-function animView(nTx, nTy, ms = 420) {
-  cancelAnimationFrame(flowAnim);
-  const tx0 = tx, ty0 = ty, t0 = performance.now(), D = reduced() ? 1 : ms;
+let flowT = 0, flowAnim = 0, flowPend = null, flowEdgeT = 0;
+const flowV = { x: 0, y: 0, tx: 0, ty: 0, on: false };
+function animView(nTx, nTy) {                            // weiche Feder: kein fester Ablauf, neues Ziel uebernimmt den Schwung
+  const save = [tx, ty]; tx = nTx; ty = nTy; clampView(); flowV.tx = tx; flowV.ty = ty; [tx, ty] = save;
+  if (reduced()) { tx = flowV.tx; ty = flowV.ty; applyView(); renderVisible(false); return; }
+  if (flowV.on) return; flowV.on = true; flowV.x = flowV.y = 0;
+  let last = performance.now();
   const step = now => {
-    if (penDown || gesture) return;                      // Nutzer greift ein: sofort aufhoeren
-    const k = Math.min(1, (now - t0) / D), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    tx = tx0 + (nTx - tx0) * e; ty = ty0 + (nTy - ty0) * e; clampView(); applyView(); reqDraw(); updatePageInfo();
-    if (k < 1) flowAnim = requestAnimationFrame(step); else renderVisible(false);
+    if (penDown || gesture || !note) { flowV.on = false; return; }                          // Stift oder Finger: sofort stehen bleiben
+    const dt = Math.min(0.032, (now - last) / 1000), W0 = 15; last = now;
+    for (const [p, v, t] of [['tx', 'x', 'tx'], ['ty', 'y', 'ty']]) {                       // kritisch gedaempft: schnell, ohne Nachschwingen
+      const cur = p === 'tx' ? tx : ty, d = cur - flowV[t], acc = -W0 * W0 * d - 2 * W0 * flowV[v];
+      flowV[v] += acc * dt; const nv = cur + flowV[v] * dt; if (p === 'tx') tx = nv; else ty = nv;
+    }
+    applyView(); reqDraw();
+    if (Math.abs(tx - flowV.tx) + Math.abs(ty - flowV.ty) < 0.4 && Math.abs(flowV.x) + Math.abs(flowV.y) < 8) { tx = flowV.tx; ty = flowV.ty; applyView(); flowV.on = false; updatePageInfo(); renderVisible(false); return; }
+    flowAnim = requestAnimationFrame(step);
   };
   flowAnim = requestAnimationFrame(step);
 }
+function flowStop() { clearTimeout(flowT); cancelAnimationFrame(flowAnim); flowV.on = false; }
 function flowAfter(i, st) {
   if (SET.flow === false || !note || st.tool === 'hl') return;
-  clearTimeout(flowT);
-  const bb = bboxOf(st), s = W / PW, ST = note.paper.step || 34, top = 110;
-  flowT = setTimeout(() => {
-    if (penDown || gesture || cur || sel || !note) return;
-    const p = note.paper, left = (p.type === 'lined' || p.type === 'grid') && hasRand(p) ? randX(p.type, ST) + 12 : 40;
-    const cy = (bb[1] + bb[3]) / 2, line = Math.max(0, Math.floor((cy - top) / ST)), lineY = top + (line + 0.5) * ST;
-    const [sx, sy] = pageToScreen(i, bb[2], lineY), wide = W * z > innerWidth - padL + 2;
-    if (bb[2] > PW * 0.86) {                             // Zeilenende: naechste Zeile, an den Anfang, gleiche Hoehe auf dem Bildschirm
-      let ni = i, nY = lineY + ST; if (nY > PH - 60 && note.pages[i + 1]) { ni = i + 1; nY = top + ST * 0.5; }      // Seitenende: weiter auf der naechsten Seite
-      const [nx, ny] = pageToScreen(ni, left, nY), tgtY = Math.min(sy, innerHeight * 0.62);
-      flowHint(ni, left, nY);
-      animView(wide ? tx + (padL + 40 - nx) : tx, ty + (tgtY - ny), 520);
-    } else if (wide && sx > innerWidth * 0.68) {         // nach rechts mitwandern
-      animView(tx - (sx - innerWidth * 0.45), ty, 380);
-    } else if (sy > innerHeight * 0.78) {                // zu weit unten: etwas hochruecken
-      animView(tx, ty - (sy - innerHeight * 0.55), 420);
-    }
-  }, 650);
+  clearTimeout(flowT); flowPend = null;
+  const bb = bboxOf(st), ST = note.paper.step || 34, top = 110, p = note.paper, now = performance.now();
+  const left = (p.type === 'lined' || p.type === 'grid') && hasRand(p) ? randX(p.type, ST) + 12 : 40;
+  const cy = (bb[1] + bb[3]) / 2, line = Math.max(0, Math.floor((cy - top) / ST)), lineY = top + (line + 0.5) * ST;
+  const [sx, sy] = pageToScreen(i, bb[2], lineY), wide = W * z > innerWidth - padL + 2, vis = innerWidth - padL;
+  const edge = bb[2] > PW * 0.86 || (now - flowEdgeT < 1500 && flowEdge && flowEdge.i === i && flowEdge.line === line);
+  if (bb[2] > PW * 0.86) { flowEdgeT = now; flowEdge = { i, line }; }
+  if (edge) {                                            // Zeilenende: umbrechen, sobald der Stift nach links wandert oder kurz Pause ist
+    flowPend = { i, line, lineY, left, sx, sy, wide };
+    flowT = setTimeout(flowWrap, 420);
+    return;
+  }
+  if (wide && sx > padL + vis * 0.62) animView(tx - (sx - (padL + vis * 0.42)), ty);          // sofort nach rechts mitwandern
+  else if (sy > innerHeight * 0.8) animView(tx, ty - (sy - innerHeight * 0.58));             // zu weit unten: hochruecken
+}
+let flowEdge = null;
+function flowWrap() {
+  const f = flowPend; flowPend = null; clearTimeout(flowT);
+  if (!f || penDown || gesture || cur || sel || !note) return;
+  const ST = note.paper.step || 34, top = 110;
+  let ni = f.i, nY = f.lineY + ST; if (nY > PH - 60 && note.pages[f.i + 1]) { ni = f.i + 1; nY = top + ST * 0.5; }   // Seitenende: naechste Seite
+  const [nx, ny] = pageToScreen(ni, f.left, nY);
+  let nTy = ty;
+  if (f.wide) nTy = ty + (Math.min(f.sy, innerHeight * 0.62) - ny);                         // gezoomt: Hand bleibt auf gleicher Hoehe
+  else if (ny > innerHeight * 0.72) nTy = ty - (ny - innerHeight * 0.55);                   // sonst nur, wenn es unten eng wird
+  flowEdge = null; flowHint(ni, f.left, nY);
+  animView(f.wide ? tx + (padL + 40 - nx) : tx, nTy);
 }
 function flowHint(i, x, y) {                              // kurzer Hinweis, wo es weitergeht
   const el = document.createElement('i'), [sx, sy] = pageToScreen(i, x, y);
   el.className = 'flowhint'; el.style.left = sx + 'px'; el.style.top = sy + 'px'; $('#ed').appendChild(el);
-  setTimeout(() => el.remove(), 1500);
+  setTimeout(() => el.remove(), 900);
 }
 function applyView() { $('#sheet').style.transform = `translate(${tx}px,${ty}px) scale(${z})`; ckWake(); if (foil.type) renderFoil(); if (sel && !$('#selMenu').classList.contains('hide')) placeSelMenu(); detHide(); detSchedule(200); }
 // Scharf-Ebene: im Ruhezustand wird die Tinte exakt in Bildschirmaufloesung gezeichnet (wie beim Schreiben), nicht aus der skalierten Seiten-Canvas
@@ -1347,6 +1365,7 @@ function penFeel(p, ev) {
 function toPageIn(i, cx, cy) { const s = W / PW; return { x: (cx - tx) / z / s, y: ((cy - ty) / z - pageTop(i)) / s }; }
 function penHover(e) {                                   // Apple Pencil (M2 und neuer) schwebt ueber dem Bildschirm
   penHoverT = performance.now();
+  if (flowPend && (e.clientX < flowPend.sx - 70 || e.clientY > flowPend.sy + (note.paper.step || 34) * z * (W / PW) * 0.8)) flowWrap();
   const show = note && (INK_TOOLS.includes(SET.tool) || SET.tool === 'er'), h = show && toPage(e.clientX, e.clientY);
   hov = h ? { i: h.i, x: h.x, y: h.y } : null; reqDraw();
   clearTimeout(hovT); hovT = setTimeout(() => { if (hov) { hov = null; reqDraw(); } }, 400);
@@ -1361,7 +1380,7 @@ function vpDown(e) {
   e.preventDefault();
   const now = performance.now();
   if (e.pointerType === 'pen') {
-    penSeen = true; penDown = true; penDownT = now; ignored.delete(e.pointerId); mom = null; clearTimeout(flowT); cancelAnimationFrame(flowAnim); ckNotice(e.clientX, e.clientY);
+    penSeen = true; penDown = true; penDownT = now; ignored.delete(e.pointerId); mom = null; flowStop(); flowPend = null; ckNotice(e.clientX, e.clientY);
     if (hov) { hov = null; clearTimeout(hovT); }
     if (cur) { if (cur.touch) cancelCur(); else finishCur(null); }                 // Rest eines Strichs, dessen Abheben nie ankam
     for (const [id, p] of [...ptrs]) if (p.t === 'pen') ptrs.delete(id);
