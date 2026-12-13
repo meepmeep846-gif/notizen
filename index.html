@@ -269,6 +269,14 @@ html[data-style=ente] #search,html[data-style=ente] #aiIn{border:2px solid var(-
 .chk .cq,.chk .cr{position:absolute;inset:0;transform-origin:50% 52%}
 .chk svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 96%;filter:drop-shadow(0 5px 6px rgba(0,0,0,.2))}
 .chk.held{cursor:grabbing}
+html{touch-action:pan-x pan-y}
+#chicks{transform-origin:0 0}
+.cksh{position:absolute;left:22%;width:56%;bottom:-3%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,0,.26),rgba(40,30,0,0));display:none;pointer-events:none}
+.chk.td .cksh{display:block}.chk.td svg{filter:none}
+.chk.sit svg{transform:translateY(5%) scale(1.07,.86)}.chk.sit .ck-leg{opacity:0}
+.ckbub{position:absolute;left:62%;top:-22%;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#fff;color:#333;font:800 14px/22px ui-rounded,-apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.18);display:none;transform-origin:20% 100%}
+.chk.left .ckbub{left:auto;right:62%;transform-origin:80% 100%}
+.chk.wonder .ckbub{display:block;animation:ckbub .35s var(--spring)}@keyframes ckbub{from{transform:scale(.2);opacity:0}}
 .ck-leg{transform-box:fill-box;transform-origin:50% 0}
 .ck-wing{transform-box:fill-box}.ck-wingL{transform-origin:100% 20%}.ck-wingR{transform-origin:0 20%}
 .ck-eyes{transform-box:fill-box;transform-origin:50% 50%;transition:transform .07s}
@@ -2988,7 +2996,11 @@ const CKD = {
   ente: { n: 'Ente', S: 70, bounce: .55, mass: 1.2, walk: 46, hop: .9, soft: 1.1, waddle: 1 },
 };
 // sichtbare Flaeche (beim Verkleinern, Split View, Bühnenmanager kleiner als das Fenster)
-const VW = () => Math.round(window.visualViewport ? visualViewport.width : innerWidth), VH = () => Math.round(window.visualViewport ? visualViewport.height : innerHeight);
+const VV = window.visualViewport, vvS = () => (VV && VV.scale) || 1;
+const VW = () => Math.round(VV ? VV.width * vvS() : innerWidth), VH = () => Math.round(VV ? VV.height * vvS() : innerHeight);
+const toCk = (x, y) => VV && vvS() !== 1 ? [(x - VV.offsetLeft) * vvS(), (y - VV.offsetTop) * vvS()] : [x, y];       // Bildschirm -> Kueken-Ebene
+function ckLayer() { const l = $('#chicks'); if (!l || !VV) return; const s = vvS(); l.style.transform = s === 1 && !VV.offsetLeft && !VV.offsetTop ? '' : `translate(${VV.offsetLeft}px,${VV.offsetTop}px) scale(${1 / s})`; }
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest('#vp')) e.preventDefault(); }, { passive: false });   // kein Browser-Zoom ausserhalb der Notiz
 const CKP = { normal: { g: 2600, b: 1, t: 1.05, drag: .1 }, krass: { g: 3100, b: 1.22, t: 1.4, drag: .04 }, mond: { g: 620, b: 1.12, t: .8, drag: .02 } };
 function ckSVG(k) {
   const leg = (x, y1, y2, w = 4) => `<g class="ck-leg ck-leg${x < 50 ? 'L' : 'R'}"><path d="M${x} ${y1}V${y2}m-4.5 0h9" stroke="#f08c1a" stroke-width="${w}" stroke-linecap="round" fill="none"/></g>`;
@@ -3011,13 +3023,14 @@ function ckSVG(k) {
   if (k === 'ente') return wrap(grad('#fffbe6', '#ffe27a'), webLeg(40) + webLeg(60) + body(55, 37, 34) + `<path d="M50 23c-1-6 4-9 7-6s-1 6-4 4" stroke="#f3c94a" stroke-width="3" fill="none" stroke-linecap="round"/>` + wings(16, 84, 60, 8.5, 14, '#f8dc6a') + `<g class="ck-face">${eyes(47, 13)}${eyesX(47, 13)}${eyesZ(47, 13)}${cheeks(58, 24)}<ellipse cx="50" cy="60" rx="14" ry="6" fill="#ff9f2e"/><path d="M38 59.5q12 4 24 0" stroke="#de7a12" stroke-width="1.4" fill="none"/></g>`);
   return wrap(grad('#ffec8f', '#ffc42e'), std());
 }
-const CK = { fx: .9, fy: .8, hidden: false, design: 'klassisch', mode: 'walk', phys: 'normal', count: 1, sound: false };
+const CK = { fx: .9, fy: .8, hidden: false, design: 'klassisch', mode: 'frei', td: 1, phys: 'normal', count: 1, sound: false };
 let chicks = [], ckRaf = 0, ckLast = 0, ckSaveT = 0, ckIdleT = performance.now(), ckBoxes = [], ckBoxT = 0, ckGridTop = 0, ckAC = null;
 const ckSave = () => { clearTimeout(ckSaveT); ckSaveT = setTimeout(() => { const c = chicks[0]; if (c && Number.isFinite(c.x)) { CK.fx = c.x / VW(); CK.fy = c.y / VH(); } kvSet('chick', { ...CK }); }, 500); };
 const ckPhys = () => CKP[CK.phys] || CKP.normal;
 const edOpen = () => !!note && !$('#ed').classList.contains('hide');
 const ckInkOn = () => CK.mode === 'walk';                // nur „Spazieren“ benutzt deine Linien; „Frei“ und „Nur werfen“ ignorieren die Seite
 const ckRoams = () => CK.mode === 'walk' || CK.mode === 'frei';
+const ckTD = () => CK.mode === 'frei';                    // Frei: Draufsicht, laeuft ueberall herum, Schwerkraft nur beim Huepfen
 // ---- Gelaende: deine Tinte (und Bilder) als grobes Raster in Bildschirmpunkten ----
 const CELL = 4;
 let tMask = null, tW = 0, tH = 0, tDirty = true, tBuilt = 0, tCv = null, viewMoveT = 0, lastV = null;
@@ -3044,7 +3057,7 @@ function buildTerrain() {
 function occ(X, Y) { if (!tMask || !ckInkOn()) return 0; const cx = Math.floor(X / CELL), cy = Math.floor(Y / CELL); return cx >= 0 && cy >= 0 && cx < tW && cy < tH ? tMask[cy * tW + cx] : 0; }
 function refreshBoxes() {
   ckBoxT = performance.now(); const L = [];
-  const add = (el, kind) => { if (!el) return; const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom < 0 || r.top > VH()) return; L.push({ l: r.left, r: r.right, t: r.top, b: r.bottom, kind }); };
+  const add = (el, kind) => { if (!el) return; const q = el.getBoundingClientRect(), [l, t] = toCk(q.left, q.top), [rr, b] = toCk(q.right, q.bottom), r = { left: l, right: rr, top: t, bottom: b, width: rr - l, height: b - t }; if (r.width < 6 || r.height < 6 || r.bottom < 0 || r.top > VH()) return; L.push({ l: r.left, r: r.right, t: r.top, b: r.bottom, kind }); };
   if (edOpen()) { add($('#tb'), 'ui'); add($('#title'), 'ui'); add($('#pageInfo'), 'ui'); add($('#focus'), 'ui'); }
   else if (!$('#lib').classList.contains('hide')) { document.querySelectorAll('#grid .nb .th, #recent:not(.hide) .rc').forEach(e => add(e, 'card')); add($('#newNote'), 'ui'); }
   ckBoxes = L;
@@ -3065,10 +3078,10 @@ function groundUnder(x, fy, up, down, wide) {
 function mkChick(x, y) {
   const d = CKD[CK.design] || CKD.klassisch, S = d.S, el = document.createElement('div');
   el.style.width = el.style.height = S + 'px';
-  el.innerHTML = `<div class="cq"><div class="cr">${ckSVG(CK.design in CKD ? CK.design : 'klassisch')}</div></div><div class="cfx"><div class="ckstars"><div class="ckorb"><i>★</i><i>★</i><i>★</i></div></div><div class="ckz">z<span>z</span></div></div>`;
+  el.innerHTML = `<div class="cq"><div class="cr">${ckSVG(CK.design in CKD ? CK.design : 'klassisch')}</div></div><div class="cfx"><div class="ckstars"><div class="ckorb"><i>★</i><i>★</i><i>★</i></div></div><div class="ckz">z<span>z</span></div><div class="ckbub"></div></div><div class="cksh"></div>`;
   $('#chicks').appendChild(el);
   const c = { el, d, S, r: S * 0.46, x, y, vx: (Math.random() - .5) * 120, vy: 0, a: 0, av: 0, sq: 0, sqv: 0, sqA: -Math.PI / 2, st: 'air', face: Math.random() < .5 ? 1 : -1, next: 0, gt: '', ride: false, cls: '', blinkAt: performance.now() + 1500 + Math.random() * 3000, blinkTo: 0, peckTo: 0, dizzyT: 0, chirpT: 0, taps: [] };
-  c.q = el.querySelector('.cq'); c.rot = el.querySelector('.cr');
+  c.q = el.querySelector('.cq'); c.rot = el.querySelector('.cr'); c.sh = el.querySelector('.cksh'); c.bub = el.querySelector('.ckbub'); c.h = 0; if (ckTD()) { c.st = 'stand'; c.next = performance.now() + 600; }
   bindChick(c); return c;
 }
 function ckBuild(keep) {
@@ -3118,11 +3131,12 @@ function stepChick(c, dt, now, settled) {
   if (Math.abs(c.sq) < 0.003 && Math.abs(c.sqv) < 0.05) { c.sq = 0; c.sqv = 0; }
   if (c.dizzyT && now > c.dizzyT) c.dizzyT = 0;
   if (now > c.blinkAt) { c.blinkTo = now + 130; c.blinkAt = now + 2200 + Math.random() * 4000; }
-  if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || c.y > VH() + 300) { c.x = VW() / 2; c.y = -c.r; c.vx = 0; c.vy = 0; c.st = 'air'; }
+  if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isFinite(c.h || 0) || c.y > VH() + 300) { c.x = VW() / 2; c.y = ckTD() ? VH() / 2 : -c.r; c.h = 0; c.vx = 0; c.vy = 0; c.st = ckTD() ? 'stand' : 'air'; }
   if (c.st === 'held') holdStep(c, dt, now);
+  else if (ckTD()) tdStep(c, dt, now);
   else if (c.st === 'air') airStep(c, dt);
   else groundStep(c, dt, now, settled);
-  if (c.st !== 'held') ckUnstick(c);
+  if (c.st !== 'held') { if (ckTD()) tdClamp(c); else ckUnstick(c); }
 }
 function airStep(c, dt) {
   const P = ckPhys(); c.vy += P.g * dt; const dr = 1 - P.drag * dt; c.vx *= dr; c.vy *= dr;
@@ -3179,6 +3193,13 @@ function collideChicks() {
     const a = chicks[i], b = chicks[j], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy), R = a.r + b.r;
     if (dd >= R || dd < 0.01) continue;
     const nx = dx / dd, ny = dy / dd, ov = R - dd, ma = a.st === 'held' ? 1e6 : a.d.mass, mb = b.st === 'held' ? 1e6 : b.d.mass;
+    if (ckTD()) {
+      if (Math.abs((a.h || 0) - (b.h || 0)) > a.r) continue;
+      a.x -= nx * ov * mb / (ma + mb); a.y -= ny * ov * mb / (ma + mb); b.x += nx * ov * ma / (ma + mb); b.y += ny * ov * ma / (ma + mb);
+      const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (rv < -260) for (const [c, s] of [[a, -1], [b, 1]]) if (c.st !== 'held' && c.st !== 'air') { impact(c, -rv, -s * nx, -s * ny); tdJump(c, s * nx * 90, s * ny * 90, 34); c.dizzyT = performance.now() + 900; }
+      continue;
+    }
     a.x -= nx * ov * mb / (ma + mb); a.y -= ny * ov * mb / (ma + mb); b.x += nx * ov * ma / (ma + mb); b.y += ny * ov * ma / (ma + mb);
     const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv >= -40) continue;
     const J = -1.75 * rv / (1 / ma + 1 / mb);
@@ -3189,6 +3210,7 @@ function collideChicks() {
 }
 // ---- Festhalten: haengt wie ein Pendel am Finger ----
 function grab(c, fx, fy) {
+  if (c.h) { c.y -= c.h; c.h = 0; } c.tgt = null; c.dance = 0;
   const dx = c.x - fx, dy = c.y - fy, L = Math.max(14, Math.min(c.r * 1.1, Math.hypot(dx, dy))), th = Math.atan2(dx, dy);
   c.st = 'held'; c.ride = false; c.hold = { fx, fy, vx: 0, vy: 0, pvx: 0, pvy: 0, L, th, th0: th, a0: c.a, om: 0, lt: performance.now() };
   chirp(c, 1.3); ckWake();
@@ -3206,6 +3228,10 @@ function release(c, G2) {
   vx *= P.t; vy *= P.t; const sp = Math.hypot(vx, vy), mx = 5200; if (sp > mx) { vx *= mx / sp; vy *= mx / sp; }
   c.vx = vx; c.vy = vy; c.av = h.om * 0.8 + vx / 700; c.st = 'air'; c.hold = null; c.flip = false; ckIdleT = now;
   if (sp > 1600) chirp(c, 1.6);
+  if (ckTD()) {                                           // in der Draufsicht: Wurf = Flug ueber den Boden, mit Hoehe und Schatten
+    const A = tdArea(c), H0 = Math.max(0, Math.min(46, A.b - c.y)); c.y += H0; c.h = H0;
+    c.vh = Math.max(140, Math.min(1500, -vy * 0.45 + 80)); c.vx = vx * 0.8; c.vy = vy * 0.5;
+  }
 }
 // ---- Am Boden: aufrichten, Boden halten, Verhalten ----
 function groundStep(c, dt, now, settled) {
@@ -3267,14 +3293,115 @@ function hop(c, dx, dy) {
   c.flip = !!c.d.flip; c.av = c.flip ? c.face * 2 * Math.PI / T : 0; chirp(c, 1.15);
 }
 function joyHop(c, k = 1) { const h = (24 + Math.random() * 30) * c.d.hop * k; c.vy = -Math.sqrt(2 * ckPhys().g * h); c.vx = 0; c.st = 'air'; c.ride = false; c.sqA = -Math.PI / 2; c.sqv -= 2; if (c.d.flip && Math.random() < .5) { c.flip = true; c.av = c.face * 2 * Math.PI / (2 * -c.vy / ckPhys().g); } }
+// ---- Frei (Draufsicht): ueberall herumlaufen, neugierig, verspielt ----
+let ckPen = null;
+function tdArea(c) { return { l: c.r + 4, r: VW() - c.r - 4, t: c.r + 64, b: VH() - 6 - c.r }; }
+function tdClamp(c) { const A = tdArea(c); c.x = Math.max(A.l, Math.min(A.r, c.x)); c.y = Math.max(A.t, Math.min(A.b, c.y)); if (c.h < 0) c.h = 0; }
+function tdFree(x, y, r) {                                 // Platz frei? nicht unter Leisten, nicht direkt am Stift
+  for (const b of ckBoxes) if (x > b.l - r && x < b.r + r && y > b.t - r * 1.6 && y < b.b + r) return false;
+  if (ckPen && performance.now() - ckPen.t < 4000 && Math.hypot(x - ckPen.x, y - ckPen.y) < 130) return false;
+  return true;
+}
+function wonder(c, ch) { c.bub.textContent = ch; c.wonderTo = performance.now() + 1100; c.cls = ''; }
+function tdJump(c, dx, dy, H = 50, spin = 0) {
+  const G = ckPhys().g * 0.9, vh = Math.sqrt(2 * G * Math.max(8, H)), T = 2 * vh / G;
+  c.st = 'air'; c.vh = vh; c.vx = dx / T; c.vy = dy / T; c.h = c.h || 0; c.tgt = null;
+  if (Math.abs(dx) > 2) c.face = dx > 0 ? 1 : -1;
+  c.sqA = -Math.PI / 2; c.sqv -= 2.2; c.flip = !!spin; c.av = spin ? spin * 2 * Math.PI / T : 0; chirp(c, 1.15);
+}
+function tdGo(c, x, y, o = {}) {
+  const A = tdArea(c); x = Math.max(A.l, Math.min(A.r, x)); y = Math.max(A.t, Math.min(A.b, y));
+  const d = Math.hypot(x - c.x, y - c.y); if (d < 6) return false;
+  c.tgt = { x, y, ...o }; c.st = 'walk'; c.next = performance.now() + d / (c.d.walk * (o.run ? 2.3 : 1)) * 1000 + 1500; return true;
+}
+function tdSpot(c, near) {                                 // irgendein freier Platz, auch dort, wo nichts geschrieben steht
+  const A = tdArea(c);
+  for (let k = 0; k < 24; k++) {
+    const x = near ? c.x + (Math.random() - .5) * 2 * near : A.l + Math.random() * (A.r - A.l), y = near ? c.y + (Math.random() - .5) * 1.4 * near : A.t + Math.random() * (A.b - A.t);
+    if (x < A.l || x > A.r || y < A.t || y > A.b || Math.hypot(x - c.x, y - c.y) < 50) continue;
+    if (tdFree(x, y, c.r)) return [x, y];
+  }
+  return null;
+}
+function tdStep(c, dt, now) {
+  c.h = c.h || 0;
+  if (c.st === 'air') return tdAir(c, dt, now);
+  if (c.st === 'slide') return tdSlide(c, dt, now);
+  if (c.st === 'rest') { c.st = 'stand'; c.next = now + 400; }
+  const tl = c.st === 'stand' ? (c.tilt || 0) : 0; c.a = normAng(c.a); c.a += (tl - c.a) * Math.min(1, 9 * dt); if (Math.abs(c.a) < 0.002 && !tl) c.a = 0;
+  if (c.h > 0) { c.h = Math.max(0, c.h - 300 * dt); }
+  tdThink(c, dt, now);
+}
+function tdAir(c, dt, now) {
+  const P = ckPhys(), G = P.g * 0.9, A = tdArea(c), e = Math.min(0.9, c.d.bounce * P.b), dr = 1 - P.drag * dt;
+  c.vh -= G * dt; c.h += c.vh * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= dr; c.vy *= dr;
+  const wall = (v, nx, ny) => { const im = Math.abs(v); if (im > 260) impact(c, im, nx, ny); return im * e; };
+  if (c.x < A.l) { c.x = A.l; if (c.vx < 0) { c.vx = wall(c.vx, 1, 0); c.av += c.vy / c.r * .3; } }
+  else if (c.x > A.r) { c.x = A.r; if (c.vx > 0) { c.vx = -wall(c.vx, -1, 0); c.av -= c.vy / c.r * .3; } }
+  if (c.y < A.t) { c.y = A.t; if (c.vy < 0) c.vy = wall(c.vy, 0, 1); }
+  else if (c.y > A.b) { c.y = A.b; if (c.vy > 0) c.vy = -wall(c.vy, 0, -1); }
+  if (c.y - c.h < c.r) { c.h = c.y - c.r; if (c.vh > 0) { impact(c, c.vh, 0, 1); c.vh = -c.vh * e; } }       // Bildschirmoberkante
+  c.a += c.av * dt; if (!c.flip) c.av *= 1 - 1.5 * dt;
+  if (c.h <= 0) {
+    c.h = 0; const im = -c.vh;
+    if (im > 240) { impact(c, im, 0, -1); c.vh = im * e * 0.75; c.vx *= 0.72; c.vy *= 0.72; c.flip = false; c.av = c.vx / c.r * 0.8; }
+    else { c.vh = 0; c.flip = false; c.a = normAng(c.a); c.st = 'slide'; }
+  }
+}
+function tdSlide(c, dt, now) {
+  const f = Math.exp(-6 * dt); c.vx *= f; c.vy *= f; c.x += c.vx * dt; c.y += c.vy * dt;
+  c.a += (c.vx / c.r) * dt * 0.7; c.a = normAng(c.a); c.a += -c.a * Math.min(1, 6 * dt);
+  if (Math.hypot(c.vx, c.vy) < 30) {
+    c.vx = c.vy = 0; c.av = 0; c.st = 'stand'; c.next = now + 350 + Math.random() * 900;
+    if (c.dance > 0) { c.dance--; c.face *= -1; tdJump(c, 0, 0, 26 + Math.random() * 16, c.dance === 0 && c.d.flip ? c.face : 0); return; }
+    if (c === chicks[0]) ckSave();
+  }
+}
+function tdThink(c, dt, now) {
+  if (c.st === 'sleep') { if (now - ckIdleT < 1200) { c.st = 'stand'; c.next = now + 500; wonder(c, '!'); tdJump(c, 0, 0, 40); } return; }
+  if (c.st === 'sit') { if (now > c.next || now - ckIdleT < 300 && c.goal) { c.st = 'stand'; c.next = now + 200; } return; }
+  if (c.st === 'walk') {
+    const t = c.tgt; if (!t) { c.st = 'stand'; return; }
+    const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy), sp = c.d.walk * (t.run ? 2.3 : 1);
+    if (d < 3 || now > c.next) {
+      c.st = 'stand'; c.tgt = null; c.next = now + 400 + Math.random() * 1200;
+      if (t.look) { c.face = t.look.x >= c.x ? 1 : -1; c.tilt = c.face * 0.2; wonder(c, '?'); c.pecks = 1 + (Math.random() * 3 | 0); c.peckTo = now + 700; c.next = now + 2200 + Math.random() * 1500; }
+      return;
+    }
+    const s = Math.min(d, sp * dt); c.x += dx / d * s; c.y += dy / d * s; if (Math.abs(dx) > 2) c.face = dx > 0 ? 1 : -1;
+    if (!t.run && !t.look && Math.random() < dt * 0.03) { c.dizzyT = now + 1300; chirp(c, 0.8); tdJump(c, c.face * 46, 0, 16, c.face); }   // stolpert und macht eine Rolle
+    return;
+  }
+  if (c.pecks > 0 && now > c.peckTo) { c.pecks--; c.peckTo = now + 560; c.next = Math.max(c.next, now + 700); }
+  if (now < c.next) return;
+  c.tilt = 0;
+  if (c.goal && now - c.goal.t < 5000) {                  // neugierig zum Geschriebenen, aber nicht unter die Hand
+    const g = c.goal; c.goal = null;
+    let x = g.x - (c.r + 70), y = g.y + 8; if (x < tdArea(c).l || !tdFree(x, y, 0)) x = g.x + c.r + 120;
+    if (tdGo(c, x, y, { look: g, run: Math.hypot(x - c.x, y - c.y) > 280 })) { wonder(c, '?'); return; }
+  }
+  const r = Math.random(), others = chicks.filter(o => o !== c && o.st !== 'held');
+  if (now - ckIdleT > 45000 && r < 0.5) { c.st = 'sleep'; return; }
+  if (r < 0.42) { const p = tdSpot(c, Math.random() < 0.6 ? 320 : 0); if (p) tdGo(c, p[0], p[1]); }
+  else if (r < 0.52) { c.pecks = 2 + (Math.random() * 3 | 0); c.peckTo = now; c.next = now + 1800; }
+  else if (r < 0.61) { c.face *= -1; c.tilt = (Math.random() - .5) * 0.5; c.next = now + 600 + Math.random() * 900; if (Math.random() < 0.3) wonder(c, '?'); }
+  else if (r < 0.68) tdJump(c, 0, 0, (28 + Math.random() * 30) * c.d.hop);
+  else if (r < 0.74) { c.st = 'sit'; c.next = now + 2500 + Math.random() * 5000; }
+  else if (r < 0.78) { c.dance = 3 + (Math.random() * 3 | 0); tdJump(c, 0, 0, 30); wonder(c, '♪'); }
+  else if (r < 0.82) { c.sqA = -Math.PI / 2; c.sqv += 5; feathers(c, 1); chirp(c, 1.7); c.next = now + 900; }                  // niesen
+  else if (r < 0.87 && others.length) { const o = others[Math.random() * others.length | 0]; tdGo(c, o.x - c.face * (o.r + c.r), o.y, { run: true }); }   // fangen spielen
+  else if (r < 0.92) { const p = tdSpot(c, 0); if (p) { tdGo(c, p[0], p[1], { run: true }); wonder(c, '!'); } }     // Flitzen
+  else { const p = tdSpot(c, 200); if (p) tdJump(c, p[0] - c.x, p[1] - c.y, 40 + Math.random() * 30, c.d.flip && Math.random() < .5 ? (p[0] > c.x ? 1 : -1) : 0); }
+}
 // ---- Darstellung ----
 function drawChick(c, now) {
-  const S = c.S; c.el.style.transform = `translate3d(${c.x - S / 2}px,${c.y - S * 0.52}px,0)`;
+  const S = c.S, hh = c.h || 0; c.el.style.transform = `translate3d(${c.x - S / 2}px,${c.y - hh - S * 0.52}px,0)`;
+  if (ckTD()) { const k = Math.max(0.45, 1 - hh / 260); c.sh.style.transform = `translateY(${hh}px) scale(${k})`; c.sh.style.opacity = k; const zi = String(Math.round(c.y)); if (c.el.style.zIndex !== zi) c.el.style.zIndex = zi; }
   let q = '';
   if (c.sq) { const A = c.sqA * 180 / Math.PI; q = `translate(${-Math.cos(c.sqA) * c.r * c.sq * 0.9}px,${-Math.sin(c.sqA) * c.r * c.sq * 0.9}px) rotate(${A}deg) scale(${1 - c.sq},${1 + c.sq * 0.6}) rotate(${-A}deg)`; }
   else if (c.st === 'air') { const sp = Math.hypot(c.vx, c.vy); if (sp > 500) { const k = Math.min(0.24, (sp - 500) / 9000), A = Math.atan2(c.vy, c.vx) * 180 / Math.PI; q = `rotate(${A}deg) scale(${1 + k},${1 - k * 0.7}) rotate(${-A}deg)`; } }
   c.q.style.transform = q; c.rot.style.transform = c.a ? `rotate(${c.a}rad)` : '';
-  const cls = 'chk' + (c.d.waddle ? ' waddle' : '') + (c.st === 'walk' ? ' walk' : '') + (c.st === 'air' || c.st === 'held' ? ' air' : '') + (c.st === 'held' ? ' held' : '') + (c.st === 'sleep' ? ' sleep' : '') + (c.dizzyT ? ' dizzy' : '') + (now < c.blinkTo ? ' blink' : '') + (now < c.peckTo ? ' peck' : '') + (c.face < 0 ? ' left' : '');
+  const cls = 'chk' + (c.d.waddle ? ' waddle' : '') + (c.st === 'walk' ? ' walk' : '') + (c.st === 'air' || c.st === 'held' ? ' air' : '') + (c.st === 'held' ? ' held' : '') + (c.st === 'sleep' ? ' sleep' : '') + (c.dizzyT ? ' dizzy' : '') + (now < c.blinkTo ? ' blink' : '') + (now < c.peckTo ? ' peck' : '') + (c.face < 0 ? ' left' : '') + (ckTD() ? ' td' : '') + (c.st === 'sit' ? ' sit' : '') + (now < (c.wonderTo || 0) ? ' wonder' : '');
   if (cls !== c.cls) { c.el.className = cls; c.cls = cls; }
 }
 function feathers(c, n) {
@@ -3311,6 +3438,12 @@ function tapChick(c) {
   const now = performance.now(); ckIdleT = now;
   if (c.st === 'sleep') { c.st = 'stand'; joyHop(c, 1.4); c.dizzyT = 0; chirp(c, 1.6); return; }
   c.taps = c.taps.filter(t => now - t < 900); c.taps.push(now);
+  if (ckTD()) {
+    if (c.st === 'air') { c.vh += 380; c.av += c.face * 6; ckWake(); return; }
+    if (c.taps.length >= 3) { c.taps = []; tdJump(c, 0, 0, 140 * c.d.hop, c.face); chirp(c, 1.8); hearts(c); }
+    else { tdJump(c, 0, 0, 48 * c.d.hop); hearts(c); chirp(c, 1.3); }
+    c.tgt = null; ckWake(); return;
+  }
   if (c.st === 'air') { c.vy -= 500; c.av += c.face * 6; return; }            // in der Luft nochmal anstupsen
   if (c.taps.length >= 3) { c.taps = []; const v = -Math.sqrt(2 * ckPhys().g * 150 * c.d.hop); c.vy = v; c.vx = 0; c.av = c.face * 2 * Math.PI / (2 * -v / ckPhys().g); c.flip = true; c.st = 'air'; c.ride = false; chirp(c, 1.8); hearts(c); }   // dreimal: Salto
   else { joyHop(c, 1.1); hearts(c); chirp(c, 1.3); }
@@ -3322,14 +3455,14 @@ function bindChick(c) {
     if (e.pointerType === 'pen' && edOpen()) { vpDown(e); return; }                  // mit dem Stift schreibt man einfach durch
     e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
     const now = performance.now(); ckIdleT = now; ckWake();
-    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: now, s: [[now, e.clientX, e.clientY]], held: false };
+    const [px, py] = toCk(e.clientX, e.clientY); g = { id: e.pointerId, x0: px, y0: py, t0: now, s: [[now, px, py]], held: false };
     g.lp = setTimeout(() => { if (g && !g.held) { g = null; chickSheet(); } }, 560);
   });
   el.addEventListener('pointermove', e => {
-    if (!g || g.id !== e.pointerId) return; const now = performance.now();
-    g.s.push([now, e.clientX, e.clientY]); if (g.s.length > 16) g.s.shift();
-    if (!g.held && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 6) { g.held = true; clearTimeout(g.lp); grab(c, g.x0, g.y0); }
-    if (g.held && c.hold) { const h = c.hold, dt = Math.max(0.004, (now - h.lt) / 1000); h.vx += ((e.clientX - h.fx) / dt - h.vx) * 0.45; h.vy += ((e.clientY - h.fy) / dt - h.vy) * 0.45; h.fx = e.clientX; h.fy = e.clientY; h.lt = now; }
+    if (!g || g.id !== e.pointerId) return; const now = performance.now(), [px, py] = toCk(e.clientX, e.clientY);
+    g.s.push([now, px, py]); if (g.s.length > 16) g.s.shift();
+    if (!g.held && Math.hypot(px - g.x0, py - g.y0) > 6) { g.held = true; clearTimeout(g.lp); grab(c, g.x0, g.y0); }
+    if (g.held && c.hold) { const h = c.hold, dt = Math.max(0.004, (now - h.lt) / 1000); h.vx += ((px - h.fx) / dt - h.vx) * 0.45; h.vy += ((py - h.fy) / dt - h.vy) * 0.45; h.fx = px; h.fy = py; h.lt = now; }
   });
   const up = e => {
     if (!g || g.id !== e.pointerId) return; clearTimeout(g.lp); const G2 = g; g = null;
@@ -3341,7 +3474,16 @@ function bindChick(c) {
 }
 // Stift oder Finger kommt nah: Platz machen bzw. aufwachen
 function ckNotice(x, y) {
-  ckIdleT = performance.now();
+  ckIdleT = performance.now(); [x, y] = toCk(x, y); ckPen = { x, y, t: ckIdleT };
+  if (ckTD()) {
+    for (const c of chicks) {
+      if (c.st === 'air' || c.st === 'held') continue;
+      const dx = c.x - x, dy = c.y - y, d = Math.hypot(dx, dy) || 1;
+      if (d < c.r + 95) { wonder(c, '!'); tdJump(c, dx / d * 150, dy / d * 110, 46); }                    // erschrickt und huepft weg
+      else if (c.st === 'sleep' && d < 260) { c.st = 'stand'; c.next = ckIdleT + 400; wonder(c, '?'); }
+    }
+    ckWake(); return;
+  }
   if (!ckRoams()) return;
   for (const c of chicks) {
     if (c.st === 'air' || c.st === 'held') continue;
@@ -3350,7 +3492,9 @@ function ckNotice(x, y) {
   }
 }
 function ckInk(x, y) {                                    // neue Linie in der Naehe: neugierig hinhuepfen
-  terrainDirty(); if (CK.mode !== 'walk') return;
+  terrainDirty(); [x, y] = toCk(x, y);
+  if (ckTD()) { const now = performance.now(); for (const c of chicks) if ((c.st === 'stand' || c.st === 'walk' || c.st === 'sit') && now - (c.curT ?? -1e9) > 5000 && Math.random() < 0.45) { c.curT = now; c.goal = { x, y, t: now }; if (c.st !== 'walk') c.next = now + 250 + Math.random() * 500; } return; }
+  if (CK.mode !== 'walk') return;
   for (const c of chicks) if ((c.st === 'stand' || c.st === 'walk') && Math.hypot(c.x - x, c.y - y) < 320 && Math.random() < 0.5) { c.goal = { x, t: performance.now() }; c.st = 'stand'; c.next = performance.now() + 700 + Math.random() * 900; }
 }
 function chickSheet() {
@@ -3361,10 +3505,10 @@ function chickSheet() {
   <h3>Anzahl</h3><div class="seg">${[1, 2, 3].map(v => `<button data-a="ckn:${v}" class="${on(CK.count || 1, v)}">${v}</button>`).join('')}</div>
   <label class="mi">Piepsen<input type="checkbox" id="ckSnd" ${CK.sound ? 'checked' : ''}></label>
   <button class="mi" data-a="ckh:1">${CK.hidden ? 'Küken zeigen' : 'Küken verstecken'}</button>
-  <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben, fährt beim Scrollen mit und macht Platz, wenn du daneben schreibst. Frei: läuft und hüpft auf dem Bildschirm, Scrollen und Zoomen sind ihm egal. Nur werfen: bleibt liegen, wo es landet, auch beim Scrollen. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
+  <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben, fährt beim Scrollen mit und macht Platz, wenn du daneben schreibst. Frei: wuselt überall auf dem Bildschirm herum, auch dort, wo nichts steht, schaut neugierig zu, wenn du schreibst, stolpert, tanzt und schläft irgendwann ein. Scrollen und Zoomen sind ihm egal. Nur werfen: bleibt liegen, wo es landet, auch beim Scrollen. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
     if (!a) return; const [k, v] = a.split(':');
     if (k === 'ckd') { CK.design = v; ckBuild(true); }
-    if (k === 'ckm') { CK.mode = v; tDirty = true; for (const c of chicks) { c.ride = false; if (c.st !== 'air' && c.st !== 'held') { c.st = ckRoams() ? 'stand' : 'rest'; c.next = 0; } } }
+    if (k === 'ckm') { CK.mode = v; tDirty = true; for (const c of chicks) { c.ride = false; c.tgt = null; c.dance = 0; if (c.h) { c.y -= c.h; c.h = 0; } c.a = 0; c.av = 0; if (c.st !== 'held') { c.st = ckTD() ? 'stand' : 'air'; c.next = 0; } } }
     if (k === 'ckp') CK.phys = v;
     if (k === 'ckn') { CK.count = +v; ckBuild(true); }
     if (k === 'ckh') { CK.hidden = !CK.hidden; ckBuild(); }
@@ -3373,14 +3517,15 @@ function chickSheet() {
   $('#ckSnd').onchange = e => { CK.sound = e.target.checked; ckSave(); if (CK.sound && chicks[0]) { chicks[0].chirpT = 0; chirp(chicks[0], 1.3); } };
 }
 addEventListener('resize', () => { const o = $('#tb button[data-t].on'); if (o && o.offsetWidth) placeTbPill(o, true); });
-const ckResize = () => { for (const c of chicks) { c.x = Math.max(c.r, Math.min(VW() - c.r, c.x)); c.y = Math.max(c.r, Math.min(VH() - c.r - 3, c.y)); if (c.st !== 'held') { c.st = 'air'; c.ride = false; } } ckBoxT = 0; terrainDirty(); };
-addEventListener('resize', ckResize); if (window.visualViewport) visualViewport.addEventListener('resize', ckResize);
+const ckResize = () => { ckLayer(); for (const c of chicks) { if (ckTD()) { tdClamp(c); if (c.tgt) c.tgt = null; continue; } c.x = Math.max(c.r, Math.min(VW() - c.r, c.x)); c.y = Math.max(c.r, Math.min(VH() - c.r - 3, c.y)); if (c.st !== 'held') { c.st = 'air'; c.ride = false; } } ckBoxT = 0; terrainDirty(); };
+addEventListener('resize', ckResize); if (VV) { VV.addEventListener('resize', ckResize); VV.addEventListener('scroll', ckLayer); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ckWake(); });
 addEventListener('pointerdown', () => { ckIdleT = performance.now(); }, true);
 async function chickInit() {
   try { const r = await kvGet('chick', null); if (r) Object.assign(CK, r); } catch (e) {}
   if (!(CK.design in CKD)) CK.design = 'klassisch';
-  ckBuild();
+  if (!CK.td) { CK.td = 1; CK.mode = 'frei'; }            // einmalig auf den neuen Frei-Modus umstellen
+  ckLayer(); ckBuild();
 }
 // ================= Start =================
 (async () => {
