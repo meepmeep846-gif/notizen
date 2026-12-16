@@ -363,7 +363,7 @@ html{touch-action:pan-x pan-y}
 .pg img.bgimg{position:absolute;pointer-events:none;-webkit-user-drag:none}.pg canvas.bgc{position:absolute;pointer-events:none}
 .pg .door{position:absolute;z-index:4;touch-action:none;perspective:700px;-webkit-user-select:none;user-select:none;cursor:pointer;filter:drop-shadow(0 8px 10px rgba(60,35,10,.28));transition:filter .2s,transform .2s}
 .door .fr{position:absolute;inset:0;width:100%;height:100%;display:block}
-.door .leaf{position:absolute;left:11.7%;top:12%;width:76.7%;height:85%;transform-origin:0 50%;transition:transform .5s cubic-bezier(.5,0,.2,1)}.door .leaf svg{width:100%;height:100%;display:block}
+.door .leaf{position:absolute;left:11.7%;top:12%;width:76.7%;height:85%;transform-origin:0 50%;transition:transform .5s cubic-bezier(.5,0,.2,1);transform:rotateY(-17deg)}.door:not(.open):hover .leaf{transform:rotateY(-26deg)}.door .leaf svg{width:100%;height:100%;display:block}
 .door .dn{position:absolute;left:10%;right:10%;top:61%;text-align:center;font-weight:700;font-family:ui-rounded,-apple-system,system-ui,sans-serif;line-height:1.1;color:#fff3dc;text-shadow:0 1px 2px rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .door.open .leaf{transform:rotateY(-80deg)}.door.hot{filter:drop-shadow(0 0 16px rgba(255,190,80,.95));transform:scale(1.05)}.door.lift{filter:drop-shadow(0 18px 18px rgba(60,35,10,.35));transform:scale(1.04)}
 #doorGhost{position:fixed;left:0;top:0;z-index:90;width:64px;height:100px;pointer-events:none;opacity:.92;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
@@ -1044,6 +1044,7 @@ function layoutPageObjects(i) {
   el.querySelectorAll('.cover').forEach(x => x.remove()); mmRender(i);
   for (const c of p.covers || []) { const e = document.createElement('div'); e.className = 'cover' + (c.open ? ' open' : ''); e.dataset.id = c.id; e.textContent = '?'; e.style.cssText = `left:${c.x * s}px;top:${c.y * s}px;width:${c.w * s}px;height:${c.h * s}px`; el.appendChild(e); }
   el.querySelectorAll('.door').forEach(x => x.remove());
+  if ((p.doors || []).length) ensureShots();
   for (const d of p.doors || []) { const e = document.createElement('div'); e.className = 'door'; e.dataset.id = d.id; e.dataset.pg = i; e.innerHTML = doorHTML(d); e.style.cssText = `left:${d.x * s}px;top:${d.y * s}px;width:${DW * s}px;height:${DH * s}px;font-size:${15 * s}px`; el.appendChild(e); }
   el.querySelector('.pno').textContent = (i + 1);
 }
@@ -4076,8 +4077,17 @@ async function chickInit() {
 }
 // ================= Kueken-Tuer: Raeume in 3D =================
 const DW = 120, DH = 190;
-let roomH = null, ROOMS = { list: [] }, roomOpen = false, doorDragEnd = 0, roomsSaveT = 0, roomModP = null, doorG = null;
-async function roomsLoad() { try { const r = await kvGet('rooms', null); if (r && Array.isArray(r.list)) ROOMS = r; } catch (e) {} }
+let SHOTS = {}, shotQ = 0, roomH = null, ROOMS = { list: [] }, roomOpen = false, doorDragEnd = 0, roomsSaveT = 0, roomModP = null, doorG = null;
+async function roomsLoad() { try { const r = await kvGet('rooms', null); if (r && Array.isArray(r.list)) ROOMS = r; SHOTS = (await kvGet('roomshots', null)) || {}; } catch (e) {} }
+function setShot(id, url) { SHOTS[id] = url; kvSet('roomshots', SHOTS); refreshDoors(); }
+function ensureShots() {                                 // Tueren ohne Bild: den Raum im Hintergrund einmal zeichnen
+  clearTimeout(shotQ); shotQ = setTimeout(async () => {
+    if (!note || roomOpen) return;
+    const need = [...new Set(note.pages.flatMap(p => (p.doors || []).map(d => d.room)))].map(roomById).filter(r => r && !SHOTS[r.id]);
+    if (!need.length) return;
+    try { const M = await roomMod(); for (const r of need) { if (roomOpen) return; setShot(r.id, M.snapshot(r)); await new Promise(res => setTimeout(res, 300)); } } catch (e) {}
+  }, 1400);
+}
 function roomsSave() { clearTimeout(roomsSaveT); roomsSaveT = setTimeout(() => { kvSet('rooms', ROOMS); }, 300); }
 const roomById = id => ROOMS.list.find(r => r.id === id);
 const roomMod = () => roomModP || (roomModP = import('./room3d.mjs').catch(e => { roomModP = null; throw e; }));
@@ -4088,8 +4098,11 @@ function newRoomRec(name) {                              // gleiche Einrichtung 
 }
 function doorHTML(d) {
   const r = roomById(d.room), n = r ? r.chicks.length : 0, name = r ? r.name : 'Raum wählen';
-  const heads = Array.from({ length: Math.min(3, n) }, (_, k) => `<circle cx="${40 + k * 6}" cy="${48 + (k % 2) * 2}" r="3.4" fill="#ffd23d"/><circle cx="${41 + k * 6}" cy="${47 + (k % 2) * 2}" r=".8" fill="#2a2a2a"/>`).join('');
-  return `<svg class="fr" viewBox="0 0 120 190" preserveAspectRatio="none"><defs><radialGradient id="dgl" cx="50%" cy="72%" r="72%"><stop offset="0" stop-color="#ffe6b5"/><stop offset=".55" stop-color="#e7a861"/><stop offset="1" stop-color="#6b4424"/></radialGradient></defs><path d="M6 190V62a54 54 0 0 1 108 0v128z" fill="#5b3a22"/><path d="M14 190V64a46 46 0 0 1 92 0v126z" fill="url(#dgl)"/><rect x="0" y="184" width="120" height="6" rx="2" fill="#43291a"/></svg>
+  const shot = r && SHOTS[r.id], cid = 'dc' + d.id;
+  const heads = shot ? `<clipPath id="${cid}w"><circle cx="46" cy="46" r="17"/></clipPath><image href="${shot}" x="-20" y="-58" width="132" height="246" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid}w)"/><path d="M33 38a17 17 0 0 1 16-9" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : Array.from({ length: Math.min(3, n) }, (_, k) => `<circle cx="${40 + k * 6}" cy="${48 + (k % 2) * 2}" r="3.4" fill="#ffd23d"/><circle cx="${41 + k * 6}" cy="${47 + (k % 2) * 2}" r=".8" fill="#2a2a2a"/>`).join('');
+  const inside = shot ? `<clipPath id="${cid}f"><path d="M14 190V64a46 46 0 0 1 92 0v126z"/></clipPath><image href="${shot}" x="14" y="18" width="92" height="172" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid}f)"/><path d="M14 190V64a46 46 0 0 1 92 0v126z" fill="url(#dgl)" opacity=".18"/>` : '<path d="M14 190V64a46 46 0 0 1 92 0v126z" fill="url(#dgl)"/>';
+  return `<svg class="fr" viewBox="0 0 120 190" preserveAspectRatio="none"><defs><radialGradient id="dgl" cx="50%" cy="72%" r="72%"><stop offset="0" stop-color="#ffe6b5"/><stop offset=".55" stop-color="#e7a861"/><stop offset="1" stop-color="#6b4424"/></radialGradient></defs><path d="M6 190V62a54 54 0 0 1 108 0v128z" fill="#5b3a22"/>${inside}<rect x="0" y="184" width="120" height="6" rx="2" fill="#43291a"/></svg>
 <div class="leaf"><svg viewBox="0 0 92 176" preserveAspectRatio="none"><defs><linearGradient id="dlf" x1="0" x2="1"><stop offset="0" stop-color="#bf7c43"/><stop offset="1" stop-color="#985c2e"/></linearGradient></defs><path d="M0 176V46a46 46 0 0 1 92 0v130z" fill="url(#dlf)" stroke="#6e4322" stroke-width="2"/><circle cx="46" cy="46" r="17" fill="#ffe7b3"/>${heads}<circle cx="46" cy="46" r="17" fill="none" stroke="#6e4322" stroke-width="3.2"/><path d="M46 29v34M29 46h34" stroke="#6e4322" stroke-width="2.2"/><rect x="13" y="96" width="66" height="30" rx="5" fill="rgba(0,0,0,.08)" stroke="#7d4c26" stroke-width="2.2"/><rect x="13" y="134" width="66" height="32" rx="5" fill="none" stroke="#7d4c26" stroke-width="2.2"/><circle cx="78" cy="118" r="4.8" fill="#f1c24a" stroke="#a87a17" stroke-width="1.4"/></svg><span class="dn">${esc(name)}</span></div>`;
 }
 const doorEl = id => document.querySelector(`.door[data-id="${id}"]`);
@@ -4124,12 +4137,13 @@ function placeDoor(i, px, py) {
   (p.doors = p.doors || []).push(d); layoutPageObjects(i); markDirty(i); maybeAddPage(i);
   const el = doorEl(d.id); if (el && !reduced()) el.animate([{ transform: 'translateY(-40px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' });
   if (!r) roomPickSheet(d, i); else toast('Tür antippen zum Reingehen, gedrückt halten für mehr.');
+  ensureShots();
 }
 function roomPickSheet(d, i) {
   sheet(`<h3>Welcher Raum ist hinter der Tür?</h3>${ROOMS.list.map(r => `<button class="mi" data-a="r:${r.id}">${esc(r.name)}<span class="chev">${r.chicks.length} Küken  ›</span></button>`).join('')}<button class="mi" data-a="new">Neuer Raum</button>`, a => {
     if (!a) return; let r;
     if (a === 'new') { r = newRoomRec('Raum ' + (ROOMS.list.length + 1)); ROOMS.list.push(r); roomsSave(); } else r = roomById(a.slice(2));
-    if (r) { d.room = r.id; layoutPageObjects(i); markDirty(i); } closeSheet();
+    if (r) { d.room = r.id; layoutPageObjects(i); markDirty(i); ensureShots(); } closeSheet();
   }, true);
 }
 function doorMenu(d, i) {
@@ -4170,7 +4184,7 @@ async function enterDoor(d, i, el) {
   $('#chicks').style.visibility = 'hidden'; endTextEdit(); clearSel();
   const cur = () => doorEl(d.id) || el;
   try {
-    roomH = await M.openRoom({ rooms: ROOMS, room: r, save: roomsSave, step: RS && RS.room ? (s, o, w, dd, dt) => RS.room(s, o, w, dd, dt) : null, sound: ckSound,
+    roomH = await M.openRoom({ rooms: ROOMS, room: r, save: roomsSave, onShot: (id, u) => { SHOTS[id] = u; kvSet('roomshots', SHOTS); }, step: RS && RS.room ? (s, o, w, dd, dt) => RS.room(s, o, w, dd, dt) : null, sound: ckSound,
       total: () => ROOMS.list.reduce((a, x) => a + x.chicks.length, 0) + CK.out.length, fromRect: doorRect(el), doorRect: () => doorRect(cur()),
       onExit: out => {
         roomOpen = false; $('#chicks').style.visibility = ''; refreshDoors(); const e2 = cur(); e2.classList.add('open'); setTimeout(() => e2.classList.remove('open'), out ? 900 : 420);
