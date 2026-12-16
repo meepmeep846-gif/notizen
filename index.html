@@ -265,7 +265,7 @@ html[data-style=ente] #search,html[data-style=ente] #aiIn{border:2px solid var(-
 <style>
 #recent{display:flex;gap:14px;padding:12px 18px 0;overflow-x:auto}.rc{flex:0 0 auto;width:210px;text-align:left;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}.rc .th{height:120px;background-size:cover;background-position:top}.rc b{display:block;padding:8px 12px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc small{display:block;padding:0 12px 10px;color:var(--mute)}
 #chicks{position:fixed;left:0;top:0;width:0;height:0;z-index:36;pointer-events:none}
-.chk{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform}
+.chk{position:absolute;left:0;top:0;transform-origin:50% 52%;pointer-events:auto;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform}
 .chk .cq,.chk .cr{position:absolute;inset:0;transform-origin:50% 52%}
 .chk svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 96%;filter:drop-shadow(0 5px 6px rgba(0,0,0,.2))}
 .chk.held{cursor:grabbing}
@@ -3317,7 +3317,9 @@ function ckUnstick(c) {                                 // nie halb verdeckt am 
   if (c.y > H2 - r + 1) { c.y = H2 - r; if (c.st !== 'held' && c.ride) { c.st = 'air'; c.ride = false; c.vy = -650; c.vx = (W2 / 2 - c.x) * 0.4; } }
   else if (c.y < r - 1) { c.y = r; if (c.st !== 'held') { c.st = 'air'; c.ride = false; c.vy = 80; } }
 }
+const ckZoomK = () => ckTD() && edOpen() ? Math.max(0.35, Math.min(2.4, z)) : 1;      // Frei: Kueken wird mit der Notiz groesser und kleiner
 function stepChick(c, dt, now, settled) {
+  const kz = ckZoomK(); if (kz !== c.k) { c.k = kz; c.r = c.S * 0.46 * kz; }
   c.sqv += (-170 * c.sq - 12 * c.sqv) * dt; c.sq += c.sqv * dt;                  // Feder: Quetschen und Zurueckfedern
   if (c.sq > 0.5) { c.sq = 0.5; c.sqv = 0; } if (c.sq < -0.3) { c.sq = -0.3; c.sqv = 0; }
   if (Math.abs(c.sq) < 0.003 && Math.abs(c.sqv) < 0.05) { c.sq = 0; c.sqv = 0; }
@@ -3513,7 +3515,7 @@ function wonder(c, ch) {                                   // keine Sprechblasen
   c.cls = '';
 }
 function tdJump(c, dx, dy, H = 50, spin = 0) {
-  const G = ckPhys().g * 0.9, vh = Math.sqrt(2 * G * Math.max(8, H)), T = 2 * vh / G;
+  const G = ckPhys().g * 0.9, vh = Math.sqrt(2 * G * Math.max(8, H * (c.k || 1))), T = 2 * vh / G;
   c.st = 'air'; c.vh = vh; c.vx = dx / T; c.vy = dy / T; c.h = c.h || 0; c.tgt = null; c.trail = null;
   if (Math.abs(dx) > 2) c.face = dx > 0 ? 1 : -1;
   c.sqA = -Math.PI / 2; c.sqv -= 2.2; c.flip = !!spin; c.av = spin ? spin * 2 * Math.PI / T : 0; chirp(c, 1.15);
@@ -3578,7 +3580,7 @@ function tdThink(c, dt, now) {
   if (c.st === 'walk') {
     const t = c.tgt; if (!t) { c.st = 'stand'; return; }
     if (!socTarget(c, t, now)) return;                 // Fangen, Fliehen, Hinterherlaufen: Ziel bewegt sich mit
-    const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy), sp = c.d.walk * (t.run ? 2.3 : 1) * (t.moon ? 0.6 : 1) * moodOf(c).sp;
+    const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy), sp = c.d.walk * (t.run ? 2.3 : 1) * (t.moon ? 0.6 : 1) * moodOf(c).sp * (c.k || 1);
     const dyn = t.chase || t.flee || t.follow;
     if ((!dyn && d < 4) || now > c.next) {
       c.st = 'stand'; c.tgt = null; c.next = now + 400 + Math.random() * 1200;
@@ -3668,7 +3670,7 @@ function tdTrailStep(c, dt, now) {
   if (!t || !edOpen() || !p || !p.strokes.includes(t.st) || t.st.pts !== t.P) { c.trail = null; c.st = 'stand'; c.next = now + 300; return; }
   c.a += -normAng(c.a) * Math.min(1, 9 * dt);
   if (now < t.pauseTo) { tdTrailPlace(c); return; }
-  const sp = c.d.walk * moodOf(c).sp * 0.85 / ((W / PW) * z * vvS());     // Bildschirm-Tempo in Seiten-Einheiten
+  const sp = c.d.walk * moodOf(c).sp * 0.85 * (c.k || 1) / ((W / PW) * z * vvS());     // Bildschirm-Tempo in Seiten-Einheiten
   t.u += t.dir * sp * dt;
   if (t.u <= 0 || t.u >= t.len) { t.u = Math.max(0, Math.min(t.len, t.u)); tdTrailPlace(c); return tdTrailEnd(c, now); }
   tdTrailPlace(c);
@@ -3898,7 +3900,7 @@ function ckCallBack(c) {                                   // Kueken war ausserh
 }
 // ---- Darstellung ----
 function drawChick(c, now) {
-  const S = c.S, hh = c.h || 0; c.el.style.transform = `translate3d(${c.x - S / 2}px,${c.y - hh - S * 0.52}px,0)`;
+  const S = c.S, hh = c.h || 0, kz = c.k || 1; c.el.style.transform = `translate3d(${c.x - S / 2}px,${c.y - hh - S * 0.52}px,0)` + (kz !== 1 ? ` scale(${kz.toFixed(3)})` : '');
   if (ckTD()) {
     ckIndicator(c);
     const lw = c.st === 'walk' ? Math.max(0.1, Math.min(0.42, 17 / Math.max(1, c.spd || c.d.walk))).toFixed(2) + 's' : c.st === 'trail' ? '.3s' : '';
