@@ -2,7 +2,7 @@
 // Laufwege und Zusammenstoesse rechnet der Rust-Kern (room_step), Darstellung und Verhalten laufen hier.
 import * as THREE from './vendor/three.min.mjs';
 
-const RW = 6, RD = 5, RH = 3;                         // Raum: Breite x, Tiefe z, Hoehe y (vorne offen, dort ist die Kamera)
+const RW = 7, RD = 6, RH = 3;                         // Raum: Breite x, Tiefe z, Hoehe y; vorne (z = +RD/2) ist die Tuer, durch die du kommst
 const MAT = '#ffd23d';
 const WALLS = ['#f4e9dc', '#e8f0e4', '#e3ecf6', '#f6e3e3', '#efe6f6', '#fdf3d6', '#d9e4e0', '#3b3f4a', '#f7f7f5', '#e9dccb'];
 const COLORS = ['#e86a5a', '#f2a541', '#f4d35e', '#7cc47f', '#4fa3d8', '#8b7fd6', '#e889b5', '#f6f1e7', '#6b4f3a', '#3a3d46'];
@@ -146,27 +146,9 @@ function buildChick(design) {
   return g;
 }
 
-// ---------- Kamera mit Fingern drehen ----------
-function orbit(cam, el, st) {
-  const P = new Map(); let pinch = null;
-  const apply = () => { st.th = Math.max(-1.25, Math.min(1.25, st.th)); st.ph = Math.max(0.28, Math.min(1.25, st.ph)); st.r = Math.max(3.6, Math.min(15, st.r));
-    cam.position.set(st.tx + st.r * Math.sin(st.th) * Math.cos(st.ph), st.ty + st.r * Math.sin(st.ph), st.tz + st.r * Math.cos(st.th) * Math.cos(st.ph)); cam.lookAt(st.tx, st.ty, st.tz); };
-  apply();
-  return {
-    apply,
-    down(e) { P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), r: st.r }; } },
-    move(e) {
-      const p = P.get(e.pointerId); if (!p) return;
-      if (P.size === 1) { st.th -= (e.clientX - p.x) * 0.006; st.ph += (e.clientY - p.y) * 0.004; }
-      p.x = e.clientX; p.y = e.clientY;
-      if (P.size === 2 && pinch) { const [a, b] = [...P.values()]; st.r = pinch.r * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); }
-      apply();
-    },
-    up(e) { P.delete(e.pointerId); if (P.size < 2) pinch = null; },
-    wheel(e) { st.r *= 1 + e.deltaY * 0.001; apply(); },
-  };
-}
-
+// ---------- Ich-Perspektive: umsehen, gehen, hocken ----------
+const EYE = 1.25, EYE_LOW = 0.5;
+function fpCam(cam, me) { const bob = Math.sin(me.step) * 0.025 * me.moving; cam.position.set(me.x, me.eye + bob, me.z); cam.rotation.set(me.pitch, me.yaw, Math.sin(me.step * 0.5) * 0.004 * me.moving, 'YXZ'); }
 // ---------- Oeffnen ----------
 const CSS = `
 #room3d{position:fixed;inset:0;z-index:80;background:#1b1712;touch-action:none;-webkit-user-select:none;user-select:none;font:15px/1.3 -apple-system,system-ui,sans-serif}
@@ -185,6 +167,9 @@ const CSS = `
 #room3d .rsw{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}#room3d .rsw button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.1)}#room3d .rsw button.on{box-shadow:0 0 0 3px var(--acc,#0a7cff)}
 #room3d .rrow{display:flex;align-items:center;gap:8px;padding:6px 0}#room3d .rrow b{flex:1}
 #room3d .rh{font-weight:700;margin:2px 0 8px}
+#room3d .rjoy{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);touch-action:none}
+#room3d .rjoy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.25);transition:transform .12s}
+#room3d .rpanel{z-index:2}
 #room3d .rhint{position:absolute;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;pointer-events:none;transition:opacity .4s}
 `;
 export async function openRoom(o) {
@@ -196,11 +181,11 @@ export async function openRoom(o) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
   root.appendChild(renderer.domElement);
   const ui = document.createElement('div'); root.appendChild(ui);
-  ui.innerHTML = `<button class="rb rback" aria-label="Raum verlassen">‹</button><div class="rtitle"></div><div class="rtop"><button class="rb radd">Küken dazu</button><button class="rb rdeco">Einrichten</button></div><div class="rhint" style="opacity:0"></div><div class="rpanel"></div>`;
+  ui.innerHTML = `<button class="rb rback" aria-label="Raum verlassen">‹</button><div class="rtitle"></div><div class="rtop"><button class="rb rcrouch">Hocken</button><button class="rb radd">Küken dazu</button><button class="rb rdeco">Einrichten</button></div><div class="rhint" style="opacity:0"></div><div class="rjoy" aria-label="Gehen"><i></i></div><div class="rpanel"></div>`;
   const $ = s => ui.querySelector(s), panel = $('.rpanel');
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, 0.05, 60);
-  const view = { th: 0.32, ph: 0.62, r: 7.6, tx: 0, ty: 0.55, tz: 0.2 }, orb = orbit(cam, renderer.domElement, view);
-  let room = o.room, items = [], chicks = [], deco = false, sel = null, drag = null, raf = 0, last = performance.now(), alive = true, exiting = null;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, 0.03, 60);
+  const me = { x: 0, z: RD / 2 + 0.9, yaw: 0, pitch: -0.22, eye: EYE, tEye: EYE, step: 0, moving: 0, goal: null, jx: 0, jz: 0, keys: {} };
+  let look = null, room = o.room, items = [], chicks = [], deco = false, sel = null, drag = null, raf = 0, last = performance.now(), alive = true, exiting = null;
   const hour = new Date().getHours(), night = hour >= 20 || hour < 7, dusk = hour === 19 || hour === 7;
   // Licht
   const hemi = new THREE.HemisphereLight(night ? '#5b6a99' : '#fff6e8', night ? '#2a2420' : '#b49a7c', night ? 0.35 : 1.0); scene.add(hemi);
@@ -230,6 +215,21 @@ export async function openRoom(o) {
     for (const s of [-1, 1]) { const w = mesh(new THREE.PlaneGeometry(RD, RH).rotateY(-s * Math.PI / 2), wm, s * RW / 2, RH / 2, 0, false); w.receiveShadow = true; shell.add(w); }
     const base = M(new THREE.Color(room.wall).offsetHSL(0, 0, -0.18));
     shell.add(mesh(rbox(RW, 0.1, 0.03), base, 0, 0.05, -RD / 2 + 0.015)); for (const s of [-1, 1]) shell.add(mesh(rbox(0.03, 0.1, RD), base, s * (RW / 2 - 0.015), 0.05, 0));
+    const ceil = mesh(new THREE.PlaneGeometry(RW, RD).rotateX(Math.PI / 2), M('#fbf7f0', { roughness: 1 }), 0, RH, 0, false); shell.add(ceil);   // Decke
+    shell.add(mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.06, 32), M('#ffffff', { emissive: new THREE.Color('#fff1d0'), emissiveIntensity: night ? 1.2 : 0.4 }), 0, RH - 0.03, 0, false));
+    // Vorderwand mit der Tuer, durch die du gekommen bist; draussen leuchtet deine Notiz
+    const DWd = 1.1, DHt = 2.25, fm = M('#ffffff', { map: wt, roughness: 0.95, side: THREE.DoubleSide });
+    const fpart = (x0, x1, y0, y1) => { const m = mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateY(Math.PI), fm, (x0 + x1) / 2, (y0 + y1) / 2, RD / 2, false); shell.add(m); };
+    fpart(-RW / 2, -DWd / 2, 0, RH); fpart(DWd / 2, RW / 2, 0, RH); fpart(-DWd / 2, DWd / 2, DHt, RH);
+    shell.add(mesh(rbox(RW, 0.1, 0.03), base, 0, 0.05, RD / 2 - 0.015));
+    const trim = M('#fbfaf6', { roughness: .5 });
+    for (const [x, y, w, hh] of [[-DWd / 2 - 0.05, DHt / 2, 0.1, DHt], [DWd / 2 + 0.05, DHt / 2, 0.1, DHt], [0, DHt + 0.05, DWd + 0.2, 0.1]]) shell.add(mesh(rbox(w, hh, 0.16), trim, x, y, RD / 2));
+    const leaf = new THREE.Group(); leaf.position.set(DWd / 2, 0, RD / 2 + 0.04); leaf.rotation.y = 1.9; shell.add(leaf);       // Tuerblatt nach aussen offen
+    leaf.add(mesh(rbox(DWd - 0.04, DHt - 0.04, 0.05), M('#a8683a', { roughness: .6 }), -(DWd - 0.04) / 2, (DHt - 0.04) / 2, 0));
+    leaf.add(mesh(new THREE.SphereGeometry(0.035, 12, 8), M('#f1c24a', { metalness: .6, roughness: .3 }), -DWd + 0.14, 1.0, 0.05));
+    const paper = canvasTex(256, 256, (x, w, hh) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, hh); x.fillStyle = '#c9d3e3'; for (let y = 18; y < hh; y += 22) x.fillRect(0, y, w, 2); x.fillStyle = '#e8a0a0'; x.fillRect(48, 0, 2, hh); });
+    const out = mesh(new THREE.PlaneGeometry(4, 3.2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: paper, side: THREE.DoubleSide }), 0, 1.4, RD / 2 + 2.2, false); shell.add(out);
+    const outFloor = mesh(new THREE.PlaneGeometry(4, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#eef0f4' }), 0, 0.001, RD / 2 + 1.1, false); shell.add(outFloor);
     // Fussmatte vorne: hier geht es nach draussen
     const mat = mesh(rbox(1.0, 0.02, 0.55), M('#7a5a3c', { roughness: 1 }), 0, 0.01, RD / 2 - 0.35, false); shell.add(mat);
     shell.add(mesh(rbox(0.8, 0.021, 0.04), M('#5a3f2a', { roughness: 1 }), 0, 0.012, RD / 2 - 0.35, false));
@@ -279,19 +279,34 @@ export async function openRoom(o) {
   // ---------- Schleife ----------
   const ray = new THREE.Raycaster(), floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v2 = new THREE.Vector2(), tmp = new THREE.Vector3();
   let st8 = new Float32Array(0);
-  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (w < h) view.r = Math.max(view.r, 7.6 * Math.min(1.9, h / w)); orb.apply(); }
+  function walkMe(dt) {                                  // Joystick, Tasten oder Tippen auf den Boden
+    let fx = me.jx, fz = me.jz; const K = me.keys;
+    if (K.w || K.arrowup) fz -= 1; if (K.s || K.arrowdown) fz += 1; if (K.a || K.arrowleft) fx -= 1; if (K.d || K.arrowright) fx += 1;
+    let vx = 0, vz = 0; const sp = me.tEye < 1 ? 1.0 : 1.7;
+    if (fx || fz) { me.goal = null; const L = Math.min(1, Math.hypot(fx, fz)), a = Math.atan2(fx, fz) + me.yaw; vx = Math.sin(a) * sp * L; vz = Math.cos(a) * sp * L; }
+    else if (me.goal) { const dx = me.goal[0] - me.x, dz = me.goal[1] - me.z, d = Math.hypot(dx, dz); if (d < 0.08) me.goal = null; else { const s = Math.min(sp, d * 3); vx = dx / d * s; vz = dz / d * s; } }
+    const nx = me.x + vx * dt, nz = me.z + vz * dt, R0 = 0.28;
+    const ok = (x, z) => Math.abs(x) < RW / 2 - R0 && Math.abs(z) < RD / 2 - R0 && !blocked(x, z, R0);
+    if (ok(nx, nz)) { me.x = nx; me.z = nz; } else if (ok(nx, me.z)) me.x = nx; else if (ok(me.x, nz)) me.z = nz; else me.goal = null;
+    const m = Math.min(1, Math.hypot(vx, vz) / 1.2); me.moving += (m - me.moving) * Math.min(1, 8 * dt); me.step += dt * 8.5 * me.moving;
+  }
+  const blocked = (x, z, r) => { for (let i = 0; i < OBS.length; i += 4) if (x > OBS[i] - r && x < OBS[i + 2] + r && z > OBS[i + 1] - r && z < OBS[i + 3] + r) return true; return false; };
+  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 80 : 68; cam.updateProjectionMatrix(); fpCam(cam, me); }
   resize(); addEventListener('resize', resize);
   function frame(now) {
     raf = 0; if (!alive) return; const dt = Math.min(0.05, (now - last) / 1000); last = now;
     // Kamera-Flug beim Betreten / Verlassen
-    if (enter) { const k = Math.min(1, (now - enter.t0) / enter.dur), e = 1 - Math.pow(1 - k, 3); view.r = enter.r0 + (enter.r1 - enter.r0) * e; view.ph = enter.p0 + (enter.p1 - enter.p0) * e; view.th = enter.h0 + (enter.h1 - enter.h0) * e; orb.apply(); if (k >= 1) enter = null; }
+    if (enter) { const k = Math.min(1, (now - enter.t0) / enter.dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; me.z = enter.z0 + (enter.z1 - enter.z0) * e; me.x = enter.x0 + (enter.x1 - enter.x0) * e; me.yaw = enter.y0 + (enter.y1 - enter.y0) * e; me.step += dt * 9; me.moving = 1 - Math.abs(2 * k - 1); if (k >= 1) { enter = null; me.moving = 0; } }
+    else walkMe(dt);
+    me.eye += (me.tEye - me.eye) * Math.min(1, 6 * dt); fpCam(cam, me);
     // Laufen: Rust-Kern (oder gleiche Rechnung in JavaScript)
-    if (st8.length !== chicks.length * 8) st8 = new Float32Array(chicks.length * 8);
+    if (st8.length !== (chicks.length + 1) * 8) st8 = new Float32Array((chicks.length + 1) * 8);
     chicks.forEach((c, i) => {
       if (c.chase) { if (!chicks.includes(c.chase) || now > c.until) { c.chase = null; c.st = 'idle'; c.next = now + 800; } else { c.tx = c.chase.x; c.tz = c.chase.z; if (Math.hypot(c.chase.x - c.x, c.chase.z - c.z) < c.r + c.chase.r + 0.02) { const b = c.chase; c.chase = null; c.st = 'idle'; c.next = now + 900; b.chase = c; b.st = 'walk'; b.run = true; b.until = now + 3500; hop(b, b.x, b.z, 0, 0.25, () => { b.st = 'walk'; }); } } }
       const walking = c.st === 'walk' && !c.on, s = i * 8;
       st8[s] = c.x; st8[s + 1] = c.z; st8[s + 2] = c.vx; st8[s + 3] = c.vz; st8[s + 4] = c.tx; st8[s + 5] = c.tz; st8[s + 6] = c.r; st8[s + 7] = walking ? c.sp * (c.run ? 2.1 : 1) : 0;
     });
+    { const s = chicks.length * 8; st8[s] = Math.max(-RW / 2 + .3, Math.min(RW / 2 - .3, me.x)); st8[s + 1] = Math.max(-RD / 2 + .3, Math.min(RD / 2 - .3, me.z)); st8[s + 2] = st8[s + 3] = 0; st8[s + 4] = st8[s]; st8[s + 5] = st8[s + 1]; st8[s + 6] = 0.3; st8[s + 7] = 0; }   // du stehst im Raum: Kueken laufen um dich herum
     if (chicks.length) (o.step || roomStepJS)(st8, OBS, RW, RD, dt);
     chicks.forEach((c, i) => {
       const s = i * 8;
@@ -336,27 +351,38 @@ export async function openRoom(o) {
   cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId); pd = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
     if (deco) { const g = hitItem(e); if (g) { selectItem(g.userData.item); const f = floorAt(e); drag = { it: g.userData.item, g, ox: f ? f[0] - g.position.x : 0, oz: f ? f[1] - g.position.z : 0, id: e.pointerId }; return; } }
-    orb.down(e);
+    look = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
   cv.addEventListener('pointermove', e => {
     if (drag && drag.id === e.pointerId && drag.it) { const f = floorAt(e); if (f) { const [w, d] = foot(drag.it); const x = Math.max(-RW / 2 + w / 2, Math.min(RW / 2 - w / 2, f[0] - drag.ox)), z = Math.max(-RD / 2 + d / 2, Math.min(RD / 2 - d / 2 - 0.2, f[1] - drag.oz)); drag.it.x = Math.round(x * 20) / 20; drag.it.z = Math.round(z * 20) / 20; drag.g.position.set(drag.it.x, 0.04, drag.it.z); } return; }
-    orb.move(e);
+    if (look && look.id === e.pointerId) { me.yaw -= (e.clientX - look.x) * 0.0055; me.pitch = Math.max(-1.1, Math.min(0.6, me.pitch - (e.clientY - look.y) * 0.0045)); look.x = e.clientX; look.y = e.clientY; }
   });
   const up = e => {
     if (drag && drag.id === e.pointerId) { drag.g.position.y = 0; drag = null; OBS = obstacles(); for (const c of chicks) if (c.on && !room.items.includes(c.on)) c.on = null; o.save(); return; }
-    orb.up(e);
+    if (look && look.id === e.pointerId) look = null;
     if (pd && pd.id === e.pointerId && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) < 8 && performance.now() - pd.t < 400) tap(e);
     pd = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); orb.wheel(e); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); me.yaw -= e.deltaX * 0.003; me.pitch = Math.max(-1.1, Math.min(0.6, me.pitch - e.deltaY * 0.002)); }, { passive: false });
+  const kd = e => { if (e.target.closest && e.target.closest('input,textarea')) return; me.keys[e.key.toLowerCase()] = e.type === 'keydown'; };
+  addEventListener('keydown', kd); addEventListener('keyup', kd);
+  const joy = ui.querySelector('.rjoy'), knob = joy.firstElementChild; let jp = null;
+  joy.addEventListener('pointerdown', e => { e.stopPropagation(); joy.setPointerCapture(e.pointerId); const r = joy.getBoundingClientRect(); jp = { id: e.pointerId, cx: r.left + r.width / 2, cy: r.top + r.height / 2, R: r.width / 2 }; jmove(e); });
+  const jmove = e => { if (!jp || e.pointerId !== jp.id) return; let dx = (e.clientX - jp.cx) / jp.R, dy = (e.clientY - jp.cy) / jp.R; const L = Math.hypot(dx, dy); if (L > 1) { dx /= L; dy /= L; } me.jx = Math.abs(dx) < .12 ? 0 : dx; me.jz = Math.abs(dy) < .12 ? 0 : dy; knob.style.transform = `translate(${dx * jp.R * .55}px,${dy * jp.R * .55}px)`; };
+  const jend = e => { if (!jp || e.pointerId !== jp.id) return; jp = null; me.jx = me.jz = 0; knob.style.transform = ''; };
+  joy.addEventListener('pointermove', jmove); joy.addEventListener('pointerup', jend); joy.addEventListener('pointercancel', jend);
+  ui.querySelector('.rcrouch').onclick = e => { me.tEye = me.tEye > 1 ? EYE_LOW : EYE; e.currentTarget.classList.toggle('on', me.tEye < 1); e.currentTarget.textContent = me.tEye < 1 ? 'Aufstehen' : 'Hocken'; };
   function tap(e) {
     const ch = hitChick(e);
     if (ch && !deco) {
       sel = ch; if (ch.on) getOff(ch); else hop(ch, ch.x, ch.z, ch.y, 0.32, () => { ch.st = 'tap'; ch.next = performance.now() + 1500; });
       o.sound && o.sound(1.4); chickPanel(ch); return;
     }
-    if (!deco) { sel = null; panel.innerHTML = ''; }
+    if (!deco) {
+      sel = null; panel.innerHTML = '';
+      const f = floorAt(e); if (f && Math.hypot(f[0] - me.x, f[1] - me.z) > 0.4) { const d = Math.hypot(f[0] - me.x, f[1] - me.z), k = Math.max(0, (d - 0.6) / d); me.goal = [me.x + (f[0] - me.x) * k, me.z + (f[1] - me.z) * k]; }   // bis kurz davor gehen
+    }
   }
   function chickPanel(ch) {
     const others = o.rooms.list.filter(r => r.id !== room.id);
@@ -373,7 +399,7 @@ export async function openRoom(o) {
     if (ch.on) { ch.on = null; ch.inHouse = false; }
     exiting = ch; for (const c of chicks) if (c !== ch && c.st === 'walk') { c.st = 'idle'; c.next = performance.now() + 4000; }
     hint('Geht zur Tür …');
-    go(ch, 0, RD / 2 - 0.35, () => { ch.face = 0; hop(ch, 0, RD / 2 - 0.1, 0, 0.3, () => { room.chicks = room.chicks.filter(x => x !== ch.rec); o.save(); close(ch.rec); }); });
+    me.goal = null; go(ch, 0, RD / 2 - 0.45, () => { ch.face = 0; hop(ch, 0, RD / 2 - 0.15, 0, 0.3, () => { room.chicks = room.chicks.filter(x => x !== ch.rec); o.save(); close(ch.rec); }); });
   }
   // ---------- Einrichten ----------
   let tab = 'moebel';
@@ -407,17 +433,17 @@ export async function openRoom(o) {
       if (d.go) { const r = o.rooms.list.find(x => x.id === d.go); if (r) switchRoom(r); return; }
     };
   }
-  function switchRoom(r) { room = r; o.room = r; $('.rtitle').textContent = r.name; buildShell(); buildItems(); OBS = obstacles(); chicks = []; chickGroup.clear(); rebuildChicks(); enter = { t0: performance.now(), dur: 700, r0: 2.4, r1: view.r, p0: 0.3, p1: view.ph, h0: 0, h1: view.th }; decoPanel(); }
+  function switchRoom(r) { room = r; o.room = r; $('.rtitle').textContent = r.name; buildShell(); buildItems(); OBS = obstacles(); chicks = []; chickGroup.clear(); rebuildChicks(); me.yaw = 0; me.pitch = -0.22; enter = { t0: performance.now(), dur: 1100, z0: RD / 2 + 0.9, z1: RD / 2 - 1.1, x0: 0, x1: 0, y0: 0, y1: 0 }; decoPanel(); }
   $('.rdeco').onclick = () => { deco = !deco; $('.rdeco').classList.toggle('on', deco); $('.rdeco').textContent = deco ? 'Fertig' : 'Einrichten'; sel = null; if (deco) { decoPanel(); hint('Möbel antippen, ziehen, drehen und färben.'); } else panel.innerHTML = ''; };
   $('.radd').onclick = () => {
     if (o.total() >= 8) { hint('Mehr als 8 Küken werden zu viele. Hol eins raus oder zieh es um.'); return; }
     panel.innerHTML = `<div class="rh">Neues Küken</div><div class="rchips">${Object.entries(DESIGNS).map(([k, n]) => `<button data-n="${k}">${n}</button>`).join('')}</div>`;
-    panel.onclick = ev => { const b = ev.target.closest('button'); if (!b || !b.dataset.n) return; const rec = { id: uid(), design: b.dataset.n }; room.chicks.push(rec); o.save(); const ch = addChick3d(rec, 0, RD / 2 - 0.35); ch.y = 0; hop(ch, 0, RD / 2 - 0.9, 0, 0.5); panel.innerHTML = ''; };
+    panel.onclick = ev => { const b = ev.target.closest('button'); if (!b || !b.dataset.n) return; const rec = { id: uid(), design: b.dataset.n }; room.chicks.push(rec); o.save(); const ch = addChick3d(rec, 0, RD / 2 - 0.3); ch.y = 0; hop(ch, (Math.random() - .5) * 1.2, RD / 2 - 1.2, 0, 0.5); panel.innerHTML = ''; };
   };
   $('.rback').onclick = () => close(null);
   $('.rtitle').textContent = room.name;
   // ---------- Betreten / Verlassen ----------
-  let enter = { t0: performance.now(), dur: 900, r0: 1.6, r1: view.r, p0: 0.18, p1: view.ph, h0: 0, h1: view.th };
+  let enter = { t0: performance.now(), dur: 1300, z0: RD / 2 + 0.9, z1: RD / 2 - 1.1, x0: 0, x1: 0, y0: 0, y1: 0 };
   const fr = o.fromRect;
   const clip = (r, k) => `inset(${r.top * (1 - k)}px ${(innerWidth - r.right) * (1 - k)}px ${(innerHeight - r.bottom) * (1 - k)}px ${r.left * (1 - k)}px round ${18 * (1 - k)}px)`;
   if (fr && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -426,11 +452,11 @@ export async function openRoom(o) {
   raf = requestAnimationFrame(frame);
   const vis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (alive && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   document.addEventListener('visibilitychange', vis);
-  hint(night ? 'Gute Nacht. Die Küken sind müde.' : 'Finger ziehen dreht den Raum, zwei Finger zoomen. Küken antippen.', 3400);
+  hint(night ? 'Gute Nacht. Die Küken sind müde.' : 'Wischen zum Umsehen, Boden antippen oder Joystick zum Gehen.', 3600);
   function close(out) {
     if (!alive || close.busy) return; close.busy = true; o.save();
-    enter = { t0: performance.now(), dur: 520, r0: view.r, r1: 1.8, p0: view.ph, p1: 0.2, h0: view.th, h1: 0 };
-    const done = () => { alive = false; cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); removeEventListener('resize', resize); renderer.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); root.remove(); o.onExit(out); };
+    { let yb = Math.PI; while (yb - me.yaw > Math.PI) yb -= 2 * Math.PI; while (yb - me.yaw < -Math.PI) yb += 2 * Math.PI; enter = { t0: performance.now(), dur: 650, z0: me.z, z1: RD / 2 + 0.8, x0: me.x, x1: 0, y0: me.yaw, y1: yb }; me.goal = null; }
+    const done = () => { alive = false; removeEventListener('keydown', kd); removeEventListener('keyup', kd); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); removeEventListener('resize', resize); renderer.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); root.remove(); o.onExit(out); };
     const r = o.doorRect ? o.doorRect() : fr;
     if (r && !matchMedia('(prefers-reduced-motion: reduce)').matches) root.animate([{ clipPath: clip(r, 1) }, { clipPath: clip(r, 0) }], { duration: 560, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' }).onfinish = done;
     else done();
