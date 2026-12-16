@@ -278,11 +278,11 @@ html{touch-action:pan-x pan-y}
 .chk.left .ckbub{left:auto;right:62%;transform-origin:80% 100%}
 .ckm{position:absolute;inset:0;pointer-events:none}.ckm i{position:absolute;display:none;font-style:normal;line-height:1}
 .m-sh{left:21%;top:41%;width:58%;height:16%}.m-sh svg{width:100%;height:100%;display:block}.chk.m-cool .m-sh{display:block}.chk.m-cool .ck-glass{opacity:0}
-.m-vein{right:6%;top:6%;font-size:15px}.chk.m-grumpy .m-vein{display:block;animation:ckvein .9s ease-in-out infinite}@keyframes ckvein{50%{transform:scale(1.25)}}
+.m-vein{right:4%;top:4%;width:16px;height:16px}.m-vein svg,.m-heye svg{width:100%;height:100%;display:block}.chk.m-grumpy .m-vein,.chk.cue-angry .m-vein{display:block;animation:ckvein .9s ease-in-out infinite}@keyframes ckvein{50%{transform:scale(1.25)}}
 .m-sweat{left:14%;top:28%;width:8px;height:11px;background:linear-gradient(#bfe6ff,#5fb4ff);border-radius:0 50% 50% 50%;transform:rotate(45deg)}.chk.m-scared .m-sweat{display:block;animation:cksweat 1.3s ease-in infinite}@keyframes cksweat{0%{opacity:0;transform:translateY(-4px) rotate(45deg)}20%{opacity:1}100%{opacity:0;transform:translateY(16px) rotate(45deg)}}
-.m-heye{left:30%;top:43%;color:#ff4f7b;font-size:15px;margin-left:-7px}.m-heye.r{left:66%}.chk.m-love .m-heye{display:block;animation:ckheye .6s ease-in-out infinite alternate}.chk.m-love .ck-eyes{opacity:0}@keyframes ckheye{to{transform:scale(1.25)}}
+.m-heye{left:30%;top:43%;width:13px;height:12px;margin-left:-7px}.m-heye.r{left:66%}.chk.m-love .m-heye{display:block;animation:ckheye .6s ease-in-out infinite alternate}.chk.m-love .ck-eyes{opacity:0}@keyframes ckheye{to{transform:scale(1.25)}}
 .chk.left .m-heye{margin-left:-11px}
-.chk.m-sleepy .ck-eyes,.chk.m-bored .ck-eyes{transform:scaleY(.42)}.chk.m-grumpy .ck-eyes{transform:scaleY(.62)}.chk.m-hyper .ck-eyes{transform:scale(1.22)}
+.chk.m-sleepy .ck-eyes,.chk.m-bored .ck-eyes{--eb:.42}.chk.m-grumpy .ck-eyes{--eb:.62}.chk.m-hyper .ck-eyes{--es:1.2}.chk.m-sleepy.blink .ck-eyes,.chk.m-bored.blink .ck-eyes,.chk.m-grumpy.blink .ck-eyes{--eb:.1}
 .chk.m-scared:not(.walk):not(.air):not(.sleep) svg{animation:cktremble .08s linear infinite alternate}@keyframes cktremble{from{transform:translateX(-1px)}to{transform:translateX(1px)}}
 .chk.m-happy.walk svg{animation:ckhop .26s ease-in-out infinite alternate}@keyframes ckhop{to{transform:translateY(-6px)}}
 .chk.m-cool.walk svg{animation:ckwad .5s ease-in-out infinite alternate}.chk.m-grumpy.walk svg{animation:ckstomp .24s ease-in infinite alternate}@keyframes ckstomp{to{transform:translateY(2px) scale(1.03,.97)}}
@@ -291,20 +291,29 @@ html{touch-action:pan-x pan-y}
 .chk.tap .ck-legR{animation:cktap .22s ease-in-out infinite alternate}@keyframes cktap{to{transform:rotate(-30deg) translateY(-2px)}}
 .cknote{color:#8b5cf6;text-shadow:0 2px 6px rgba(139,92,246,.35)}
 .ckind{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:auto;display:none;padding:0;font-size:24px;line-height:46px;text-align:center;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.ckind span{display:block;animation:ckwad .6s ease-in-out infinite alternate}.ckind i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-6px 0 0 -5px;border:6px solid transparent;border-left:9px solid var(--acc);transform-origin:5px 6px}
+.ckind span{display:block;width:32px;height:32px;margin:7px auto 0;animation:ckwad .6s ease-in-out infinite alternate}.ckind span svg{width:100%;height:100%;display:block}.ckind i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-6px 0 0 -5px;border:6px solid transparent;border-left:9px solid var(--acc);transform-origin:5px 6px}
+.ckcue{position:absolute;left:50%;top:-16%;width:0;height:0;display:none}.ckcue i{position:absolute;left:-1.5px;bottom:0;width:3px;height:11px;border-radius:2px;background:#2b2b31;transform-origin:50% 22px}
+.ckcue i:nth-child(1){transform:rotate(-34deg)}.ckcue i:nth-child(3){transform:rotate(34deg)}.chk.cue-alert .ckcue{display:block;animation:ckcue .35s cubic-bezier(.3,1.6,.5,1)}@keyframes ckcue{from{opacity:0;transform:scale(.3) translateY(8px)}}
+.chk.nuzzle svg{animation:cknuz .5s ease-in-out 2 alternate}.chk.nuzzle.left svg{animation-name:cknuzL}@keyframes cknuz{to{transform:translateX(5px) rotate(12deg)}}@keyframes cknuzL{to{transform:translateX(-5px) rotate(-12deg)}}
+.chk.preen svg{animation:ckpreen 1.5s ease-in-out}.chk.preen.left svg{animation-name:ckpreenL}.chk.preen .ck-wingR{transform:rotate(-32deg)}.chk.preen.left .ck-wingL{transform:rotate(32deg)}.chk.preen.left .ck-wingR{transform:none}
+@keyframes ckpreen{15%,85%{transform:rotate(16deg) translateY(2px)}35%{transform:rotate(22deg) translateY(3px)}60%{transform:rotate(14deg) translateY(2px)}}@keyframes ckpreenL{15%,85%{transform:rotate(-16deg) translateY(2px)}35%{transform:rotate(-22deg) translateY(3px)}60%{transform:rotate(-14deg) translateY(2px)}}
+.ck-wing{transition:transform .22s}.chk.stretch .ck-wingL{transform:rotate(58deg)}.chk.stretch .ck-wingR{transform:rotate(-58deg)}.chk.stretch svg{transform:scaleY(1.08)}
+.chk.shake svg{animation:ckshake .45s linear}@keyframes ckshake{20%{transform:rotate(9deg)}40%{transform:rotate(-9deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-5deg)}}
+.chk.flap .ck-wingL{animation:ckflapL .1s ease-in-out infinite alternate}.chk.flap .ck-wingR{animation:ckflapR .1s ease-in-out infinite alternate}
+.chk.yawn svg{transform:scale(1.04,1.07)}
 .chk.wonder .ckbub{display:block;animation:ckbub .35s var(--spring)}@keyframes ckbub{from{transform:scale(.2);opacity:0}}
 .ck-leg{transform-box:fill-box;transform-origin:50% 0}
 .ck-wing{transform-box:fill-box}.ck-wingL{transform-origin:100% 20%}.ck-wingR{transform-origin:0 20%}
-.ck-eyes{transform-box:fill-box;transform-origin:50% 50%;transition:transform .07s}
+.ck-eyes{transform-box:fill-box;transform-origin:50% 50%;transition:transform .12s;transform:translate(var(--ex,0px),var(--ey,0px)) scale(var(--es,1),calc(var(--es,1) * var(--eb,1)))}
 .ck-face{transform:translateX(3px);transition:transform .3s var(--spring)}.chk.left .ck-face{transform:translateX(-3px)}
 .ck-tail{transform-origin:50% 0;animation:cktail .26s ease-in-out infinite alternate}.chk.left .ck-tail{transform:scaleX(-1)}
 @keyframes cktail{to{transform:rotate(-7deg)}}
 .chk.left .ck-tail{animation:none}
 .ck-eyesX,.ck-eyesZ{opacity:0}
-.chk.blink .ck-eyes{transform:scaleY(.1)}
-.chk.walk .ck-legL{animation:ckleg .3s ease-in-out infinite alternate}.chk.walk .ck-legR{animation:ckleg .3s ease-in-out infinite alternate-reverse}
+.chk.blink .ck-eyes{--eb:.1}
+.chk.walk .ck-legL{animation:ckleg var(--lw,.3s) ease-in-out infinite alternate}.chk.walk .ck-legR{animation:ckleg var(--lw,.3s) ease-in-out infinite alternate-reverse}
 @keyframes ckleg{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
-.chk.walk svg{animation:ckbob .15s ease-in-out infinite alternate}@keyframes ckbob{to{transform:translateY(-2.5px)}}
+.chk.walk svg{animation:ckbob calc(var(--lw,.3s) / 2) ease-in-out infinite alternate}@keyframes ckbob{to{transform:translateY(-2.5px)}}
 .chk.walk.waddle svg{animation:ckwad .32s ease-in-out infinite alternate}@keyframes ckwad{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 .chk.air .ck-wingL{animation:ckflapL .12s ease-in-out infinite alternate}.chk.air .ck-wingR{animation:ckflapR .12s ease-in-out infinite alternate}
 @keyframes ckflapL{to{transform:rotate(42deg)}}@keyframes ckflapR{to{transform:rotate(-42deg)}}
@@ -325,7 +334,7 @@ html{touch-action:pan-x pan-y}
 .ckz span{font-size:11px;margin-left:2px;vertical-align:8px}
 .chk.sleep .ckz{display:block;animation:ckzz 1.8s ease-in-out infinite}@keyframes ckzz{0%{opacity:0;transform:translate(0,6px)}40%{opacity:1}100%{opacity:0;transform:translate(10px,-14px)}}
 .ckfeather{position:absolute;width:9px;height:16px;border-radius:50% 50% 50% 50%/70% 70% 30% 30%;background:linear-gradient(#fff6c8,#ffd23d);box-shadow:0 1px 2px rgba(0,0,0,.15);pointer-events:none}
-.ckheart{position:absolute;font-style:normal;color:#ff4f7b;font-size:20px;line-height:1;pointer-events:none;text-shadow:0 2px 6px rgba(255,60,110,.4)}
+.ckheart{position:absolute;font-style:normal;color:#ff4f7b;font-size:20px;line-height:1;pointer-events:none}.ckheart svg{width:18px;height:16px;display:block;filter:drop-shadow(0 2px 4px rgba(255,60,110,.35))}
 .ckgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 14px 4px}
 .ckd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;background:rgba(118,118,128,.1);min-height:96px;font-size:13px;font-weight:600}
 .ckd.on{background:var(--acc2);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
@@ -3248,16 +3257,16 @@ function groundUnder(x, fy, up, down, wide) {
 function mkChick(x, y) {
   const d = CKD[CK.design] || CKD.klassisch, S = d.S, el = document.createElement('div');
   el.style.width = el.style.height = S + 'px';
-  el.innerHTML = `<div class="cq"><div class="cr">${ckSVG(CK.design in CKD ? CK.design : 'klassisch')}<div class="ckm"><i class="m-sh"><svg viewBox="0 0 58 16"><rect x="1" y="1" width="23" height="14" rx="6" fill="#16161a"/><rect x="34" y="1" width="23" height="14" rx="6" fill="#16161a"/><path d="M23 6h12" stroke="#16161a" stroke-width="3"/><path d="M6 5l7-2M39 5l7-2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/></svg></i><i class="m-vein">💢</i><i class="m-sweat"></i><i class="m-heye">♥</i><i class="m-heye r">♥</i></div></div></div><div class="cfx"><div class="ckstars"><div class="ckorb"><i>★</i><i>★</i><i>★</i></div></div><div class="ckz">z<span>z</span></div><div class="ckbub"></div></div><div class="cksh"></div>`;
+  el.innerHTML = `<div class="cq"><div class="cr">${ckSVG(CK.design in CKD ? CK.design : 'klassisch')}<div class="ckm"><i class="m-sh"><svg viewBox="0 0 58 16"><rect x="1" y="1" width="23" height="14" rx="6" fill="#16161a"/><rect x="34" y="1" width="23" height="14" rx="6" fill="#16161a"/><path d="M23 6h12" stroke="#16161a" stroke-width="3"/><path d="M6 5l7-2M39 5l7-2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/></svg></i><i class="m-vein"><svg viewBox="0 0 20 20"><path d="M8 2v4a2 2 0 0 1-2 2H2M12 2v4a2 2 0 0 0 2 2h4M8 18v-4a2 2 0 0 0-2-2H2M12 18v-4a2 2 0 0 1 2-2h4" stroke="#e8364f" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></i><i class="m-sweat"></i><i class="m-heye"><svg viewBox="0 0 20 18"><path d="M10 17S1 11 1 5.5A4.5 4.5 0 0 1 10 3a4.5 4.5 0 0 1 9 2.5C19 11 10 17 10 17z" fill="#ff4f7b"/></svg></i><i class="m-heye r"><svg viewBox="0 0 20 18"><path d="M10 17S1 11 1 5.5A4.5 4.5 0 0 1 10 3a4.5 4.5 0 0 1 9 2.5C19 11 10 17 10 17z" fill="#ff4f7b"/></svg></i></div></div></div><div class="cfx"><div class="ckstars"><div class="ckorb"><i>★</i><i>★</i><i>★</i></div></div><div class="ckz">z<span>z</span></div><div class="ckcue"><i></i><i></i><i></i></div></div><div class="cksh"></div>`;
   $('#chicks').appendChild(el);
   const c = { el, d, S, r: S * 0.46, x, y, vx: (Math.random() - .5) * 120, vy: 0, a: 0, av: 0, sq: 0, sqv: 0, sqA: -Math.PI / 2, st: 'air', face: Math.random() < .5 ? 1 : -1, next: 0, gt: '', ride: false, cls: '', blinkAt: performance.now() + 1500 + Math.random() * 3000, blinkTo: 0, peckTo: 0, dizzyT: 0, chirpT: 0, taps: [] };
-  c.q = el.querySelector('.cq'); c.rot = el.querySelector('.cr'); c.sh = el.querySelector('.cksh'); c.bub = el.querySelector('.ckbub'); c.h = 0; c.mood = pickMood(); c.moodUntil = performance.now() + 30000 + Math.random() * 30000; if (ckTD()) { c.st = 'stand'; c.next = performance.now() + 600; }
+  c.q = el.querySelector('.cq'); c.rot = el.querySelector('.cr'); c.sh = el.querySelector('.cksh'); c.ex = c.ey = 0; c.wvx = c.wvy = 0; c.h = 0; c.mood = pickMood(); c.moodUntil = performance.now() + 30000 + Math.random() * 30000; if (ckTD()) { c.st = 'stand'; c.next = performance.now() + 600; }
   bindChick(c); return c;
 }
 function ckBuild(keep) {
   const old = chicks; $('#chicks').innerHTML = ''; tdEd = null; chicks = [];
   if (CK.hidden) { ckSave(); return; }
-  const n = Math.max(1, Math.min(3, CK.count || 1));
+  const n = Math.max(1, Math.min(5, CK.count || 1));
   for (let i = 0; i < n; i++) {
     const o = keep && old[i], x = o ? o.x : Math.max(50, Math.min(VW() - 50, CK.fx * VW() - i * 70)), y = o ? o.y : Math.max(50, Math.min(VH() - 60, CK.fy * VH() - i * 30));
     chicks.push(mkChick(x, y));
@@ -3493,7 +3502,16 @@ function tdFree(x, y, r) {                                 // Platz frei? nicht 
   if (ckPen && performance.now() - ckPen.t < 4000 && Math.hypot(x - ckPen.x, y - ckPen.y) < 130) return false;
   return true;
 }
-function wonder(c, ch) { c.bub.textContent = ch; c.wonderTo = performance.now() + 1100; c.cls = ''; }
+function wonder(c, ch) {                                   // keine Sprechblasen: das Kueken zeigt es mit dem Koerper
+  const now = performance.now();
+  if (/[!😱👋⚡]/u.test(ch)) { c.cueT = 'alert'; c.cueTo = now + 650; }
+  else if (/[?❓🗺✏]/u.test(ch)) c.tilt = (c.face || 1) * 0.28;
+  else if (/[♪🎵]/u.test(ch)) notes(c);
+  else if (/💢/u.test(ch)) { c.cueT = 'angry'; c.cueTo = now + 1300; }
+  else if (/💕/u.test(ch)) hearts(c);
+  else if (/🥱/u.test(ch)) c.yawnTo = now + 1300;
+  c.cls = '';
+}
 function tdJump(c, dx, dy, H = 50, spin = 0) {
   const G = ckPhys().g * 0.9, vh = Math.sqrt(2 * G * Math.max(8, H)), T = 2 * vh / G;
   c.st = 'air'; c.vh = vh; c.vx = dx / T; c.vy = dy / T; c.h = c.h || 0; c.tgt = null; c.trail = null;
@@ -3502,7 +3520,7 @@ function tdJump(c, dx, dy, H = 50, spin = 0) {
 }
 function tdGo(c, x, y, o = {}) {
   const A = tdArea(c); x = Math.max(A.l, Math.min(A.r, x)); y = Math.max(A.t, Math.min(A.b, y));
-  const d = Math.hypot(x - c.x, y - c.y); if (d < 6) return false;
+  const d = Math.hypot(x - c.x, y - c.y); if (d < 6) { if (o.then) { c.st = 'stand'; c.tgt = null; o.then(); return true; } return false; }
   c.tgt = { x, y, ...o }; c.st = 'walk'; c.next = performance.now() + d / (c.d.walk * (o.run ? 2.3 : 1) * (o.moon ? 0.6 : 1) * moodOf(c).sp) * 1000 + 1500; return true;
 }
 function tdSpot(c, near, far) {                           // freier Platz: meist im sichtbaren Teil, manchmal ein Ausflug durch die Notiz
@@ -3518,7 +3536,8 @@ function tdSpot(c, near, far) {                           // freier Platz: meist
   return null;
 }
 function tdStep(c, dt, now) {
-  c.h = c.h || 0;
+  c.h = c.h || 0; tdLook(c, now);
+  if (c.st !== 'walk') { c.wvx = c.wvy = 0; c.spd = 0; }
   if (c.st === 'trail') return tdTrailStep(c, dt, now);
   if (c.st === 'air') return tdAir(c, dt, now);
   if (c.st === 'slide') return tdSlide(c, dt, now);
@@ -3539,7 +3558,7 @@ function tdAir(c, dt, now) {
   c.a += c.av * dt; if (!c.flip) c.av *= 1 - 1.5 * dt;
   if (c.h <= 0) {
     c.h = 0; const im = -c.vh;
-    if (im > 240) { impact(c, im, 0, -1); if (im > 1150 && !c.landHard) { c.landHard = 1; setMood(c, Math.random() < 0.6 ? 'scared' : 'grumpy'); } c.vh = im * e * 0.75; c.vx *= 0.72; c.vy *= 0.72; c.flip = false; c.av = c.vx / c.r * 0.8; }
+    if (im > 240) { impact(c, im, 0, -1); if (im > 1150 && !c.landHard) { c.landHard = 1; setMood(c, Math.random() < 0.6 ? 'scared' : 'grumpy'); socAlarm(c); setTimeout(() => socComfort(c), 700); } c.vh = im * e * 0.75; c.vx *= 0.72; c.vy *= 0.72; c.flip = false; c.av = c.vx / c.r * 0.8; }
     else { c.vh = 0; c.flip = false; c.a = normAng(c.a); c.st = 'slide'; c.landHard = 0; }
   }
 }
@@ -3558,21 +3577,36 @@ function tdThink(c, dt, now) {
   if (c.st === 'sit') { if (now > c.next || now - ckIdleT < 300 && c.goal) { c.st = 'stand'; c.next = now + 200; } return; }
   if (c.st === 'walk') {
     const t = c.tgt; if (!t) { c.st = 'stand'; return; }
+    if (!socTarget(c, t, now)) return;                 // Fangen, Fliehen, Hinterherlaufen: Ziel bewegt sich mit
     const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy), sp = c.d.walk * (t.run ? 2.3 : 1) * (t.moon ? 0.6 : 1) * moodOf(c).sp;
-    if (d < 3 || now > c.next) {
+    const dyn = t.chase || t.flee || t.follow;
+    if ((!dyn && d < 4) || now > c.next) {
       c.st = 'stand'; c.tgt = null; c.next = now + 400 + Math.random() * 1200;
+      c.wvx = c.wvy = 0; c.spd = 0; if (c.game && dyn) { c.game = null; }
+      if (t.then) { t.then(); return; }
       if (t.trail) { tdTrailStart(c, t.trail.i, t.trail.st, t.trail.dir); return; }
       if (c.hideSit) { c.hideSit = 0; c.st = 'sit'; c.next = now + 3000 + Math.random() * 4000; c.face = c.x < VW() / 2 ? 1 : -1; return; }
       if (t.look && ckLastInk && performance.now() - ckLastInk.t < 12000 && Math.random() < 0.5) c.pendTrail = ckLastInk;
       if (t.look) { c.face = t.look.x >= c.x ? 1 : -1; c.tilt = c.face * 0.2; wonder(c, '?'); c.pecks = 1 + (Math.random() * 3 | 0); c.peckTo = now + 700; c.next = now + 2200 + Math.random() * 1500; }
       return;
     }
-    const s = Math.min(d, sp * dt); c.x += dx / d * s; c.y += dy / d * s; if (Math.abs(dx) > 2) c.face = (dx > 0 ? 1 : -1) * (t.moon ? -1 : 1);
+    let des = sp * Math.min(1, d / 50) * (t.follow && d > (c.r * 4) ? 1.7 : 1); if (dyn && d < 6) des = 0;          // anfahren, abbremsen, aufholen
+    let ax = (d > 0.01 ? dx / d * des : 0) - c.wvx, ay = (d > 0.01 ? dy / d * des : 0) - c.wvy;
+    for (const o of chicks) {                          // Abstand halten, umeinander herumlaufen
+      if (o === c || o.st === 'held' || (o.h || 0) > 25 || t.chase === o) continue;
+      const ox = c.x - o.x, oy = c.y - o.y, od = Math.hypot(ox, oy), R0 = (c.r + o.r) * 1.5;
+      if (od > 0.1 && od < R0) { const k = (1 - od / R0) * Math.max(sp, 40) * 2.4; ax += ox / od * k - oy / od * k * 0.35; ay += oy / od * k + ox / od * k * 0.35; }
+    }
+    const resp = Math.min(1, (t.run ? 7 : 5) * dt); c.wvx += ax * resp; c.wvy += ay * resp;
+    c.x += c.wvx * dt; c.y += c.wvy * dt; c.spd = Math.hypot(c.wvx, c.wvy);
+    if (Math.abs(c.wvx) > 9) c.face = (c.wvx > 0 ? 1 : -1) * (t.moon ? -1 : 1);
     if (!t.run && !t.look && !t.moon && Math.random() < dt * (c.mood === 'sleepy' ? 0.06 : 0.025)) { c.dizzyT = now + 1300; chirp(c, 0.8); tdJump(c, c.face * 46, 0, 16, c.face); }   // stolpert und macht eine Rolle
     return;
   }
   if (c.pecks > 0 && now > c.peckTo) { c.pecks--; c.peckTo = now + 560; c.next = Math.max(c.next, now + 700); }
   if (c.singTo > now && now > (c.noteT || 0)) { c.noteT = now + 380; notes(c); }
+  if (c.plan) { if (c.plan.length && now >= c.plan[0].at) { const s = c.plan.shift(); s.f(); } if (c.plan && !c.plan.length) c.plan = null; if (c.plan) return; }
+  if (c.planTag && now >= c.planTag.at) { const w = c.planTag.who; c.planTag = null; if (chicks.includes(w) && w.st !== 'held' && c.game) { c.tgt = { chase: w, run: true, x: w.x, y: w.y }; c.st = 'walk'; c.next = now + 9000; c.cueT = 'alert'; c.cueTo = now + 500; } return; }
   if (now < c.next) return;
   c.tilt = 0;
   if (c.goal && now - c.goal.t < 5000) {                  // neugierig zum Geschriebenen, aber nicht unter die Hand
@@ -3583,7 +3617,7 @@ function tdThink(c, dt, now) {
   if (c.pendTrail) { const t = c.pendTrail; c.pendTrail = null; if (tdTrailTo(c, t.i, t.st)) return; }
   if (now > (c.moodUntil || 0)) setMood(c, pickMood(), true);
   const M = moodOf(c);
-  if (now - ckIdleT > (M.sleepAfter || 45000) && Math.random() < 0.5) { c.st = 'sleep'; return; }
+  if (now - ckIdleT > (M.sleepAfter || 45000) && Math.random() < 0.5) { c.st = 'sleep'; socHuddle(c, now); return; }
   tdAct(c, now, wpick(M.w));
 }
 // ---- Auf deinen Strichen laufen (Draufsicht): Fuesse auf der Linie, folgt ihr bis zum Ende, huepft zum naechsten Strich ----
@@ -3660,19 +3694,148 @@ function tdTrailEnd(c, now) {                             // Strich zu Ende: zum
   tdJump(c, x - c.x, y - c.r - c.y, 22 + Math.random() * 20, c.mood === 'hyper' && Math.random() < .4 ? c.face : 0); c.trailNext = nt;
   c.trailHops = (t.hops || 0) + 1;
 }
+// ---- Miteinander: begruessen, im Gaensemarsch laufen, Fangen spielen, streiten, kuscheln, troesten, Schreck ansteckend ----
+const ckFree = (o, c, now) => o !== c && chicks.includes(o) && (o.st === 'stand' || o.st === 'sit' || (o.st === 'walk' && !(o.tgt && (o.tgt.chase || o.tgt.flee || o.tgt.follow || o.tgt.then)))) && !o.plan && !o.game && (o.busyTo || 0) < now;
+function ckNear(c, now, max = 900) { let best = null, bd = max; for (const o of chicks) if (ckFree(o, c, now)) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; best = o; } } return best; }
+function hold(o, now, ms) { o.tgt = null; o.wvx = o.wvy = 0; if (o.st === 'walk' || o.st === 'sit') o.st = 'stand'; o.next = now + ms; o.busyTo = now + ms; }
+function tdLook(c, now) {                                 // Augen folgen: dem Stift, dem anderen Kueken, dem Ziel
+  let L = null;
+  if (c.lookFix && now < c.lookFix.until && (!c.lookFix.c || chicks.includes(c.lookFix.c))) L = c.lookFix.c || c.lookFix;
+  else if (ckPen && now - ckPen.t < 2500 && Math.hypot(ckPen.x - c.x, ckPen.y - c.y) < 700) L = ckPen;
+  else if (c.st === 'walk' && c.tgt) L = c.tgt.chase || c.tgt.flee || c.tgt.follow || c.tgt;
+  else { if (!c.lookN || now > c.lookN) { c.lookN = now + 1200 + Math.random() * 2400; c.lookO = null; let bd = 340; for (const o of chicks) if (o !== c) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd && Math.random() < .75) { bd = d; c.lookO = o; } } } L = c.lookO; }
+  let ex = 0, ey = 0;
+  if (L && Number.isFinite(L.x)) {
+    const vx = L.x - c.x, vy = (L.y - (L.h || 0)) - (c.y - (c.h || 0)), d = Math.hypot(vx, vy) || 1; ex = vx / d * 2.6; ey = vy / d * 1.8;
+    if (c.st === 'stand' && Math.abs(vx) > 50 && Math.sign(vx) !== c.face && now > (c.turnT || 0)) { c.turnT = now + 1400 + Math.random() * 1200; c.face = Math.sign(vx); }   // erst schauen, dann umdrehen
+  }
+  const k = Math.min(1, 0.25); c.ex += (ex - c.ex) * k; c.ey += (ey - c.ey) * k;
+}
+function socTarget(c, t, now) {                          // bewegliche Ziele; false = Handlung beendet
+  if (t.chase) {
+    const o = t.chase; if (!chicks.includes(o) || o.st === 'held' || o.st === 'sleep') { c.tgt = null; c.st = 'stand'; c.game = null; return false; }
+    t.x = o.x + (o.wvx || 0) * 0.25; t.y = o.y + (o.wvy || 0) * 0.25;             // dorthin, wo es gleich ist
+    if (Math.hypot(o.x - c.x, o.y - c.y) < (c.r + o.r) * 1.05 && (o.h || 0) < 20) { tagCaught(c, o, now); return false; }
+  } else if (t.flee) {
+    const o = t.flee; if (!chicks.includes(o) || !o.tgt || o.tgt.chase !== c) { c.tgt = null; c.st = 'stand'; c.next = now + 400; c.lookFix = { c: o, until: now + 1500 }; return false; }
+    const A = tdArea(c), vx = c.x - o.x, vy = c.y - o.y, vd = Math.hypot(vx, vy) || 1;
+    let fx = c.x + vx / vd * 170, fy = c.y + vy / vd * 170;
+    if (fx < A.l + 20 || fx > A.r - 20) { fx = c.x; fy = c.y + (vy >= 0 ? 1 : -1) * 170; }              // an der Wand: seitlich ausweichen
+    if (fy < A.t + 20 || fy > A.b - 20) { fy = c.y; fx = c.x + (vx >= 0 ? 1 : -1) * 170; }
+    t.x = Math.max(A.l, Math.min(A.r, fx)); t.y = Math.max(A.t, Math.min(A.b, fy));
+  } else if (t.follow) {
+    const L = t.follow; if (!chicks.includes(L) || L.st === 'sleep' || L.st === 'held') { c.tgt = null; c.st = 'stand'; c.next = now + 500; return false; }
+    const fdir = Math.abs(L.wvx || 0) > 8 ? Math.sign(L.wvx) : L.face, gap = (c.r + L.r) * 1.15 * t.rank;
+    t.x = L.x - fdir * gap; t.y = L.y + t.side * 5 + (L.wvy || 0) * -0.4 * t.rank / 3;
+  }
+  return true;
+}
+function socAct(c, now, a) {
+  const o = ckNear(c, now, a === 'tag' ? 700 : 1100); if (!o) return false;
+  if (a === 'greet') {                                    // hinlaufen, anschauen, Schnaebel stupsen
+    hold(o, now, 7000); o.lookFix = { c, until: now + 7000 };
+    const side = c.x < o.x ? -1 : 1;
+    return tdGo(c, o.x + side * (c.r + o.r) * 0.92, o.y + 2, { then: () => {
+      const n = performance.now(); c.face = o.x > c.x ? 1 : -1; o.face = -c.face; c.lookFix = { c: o, until: n + 2400 }; o.lookFix = { c, until: n + 2400 };
+      c.nuzzleTo = o.nuzzleTo = n + 1050; chirp(c, 1.2); setTimeout(() => chirp(o, 1.35), 230);
+      if (c.mood === 'love' || o.mood === 'love') hearts(c);
+      c.next = n + 1500; o.next = n + 1300 + Math.random() * 600; o.busyTo = 0;
+      if (o.mood === 'scared' || o.mood === 'bored') setMood(o, 'happy', true);
+    } });
+  }
+  if (a === 'flock') {                                    // Anfuehrer laeuft los, die anderen im Gaensemarsch hinterher
+    let k = 1; const side = Math.random() < .5 ? -1 : 1;
+    for (const f of chicks) if (ckFree(f, c, now) && Math.random() < .8) { f.tgt = { follow: c, rank: k, side: (k % 2 ? 1 : -1) * side, x: f.x, y: f.y }; f.st = 'walk'; f.next = now + 9000 + Math.random() * 7000; k++; }
+    const p = tdSpot(c, Math.random() < .5 ? 420 : 0, Math.random() < .3); if (p) tdGo(c, p[0], p[1]); c.cueT = 'alert'; c.cueTo = now + 500; chirp(c, 1.3);
+    return true;
+  }
+  if (a === 'tag') {                                      // Fangen: wer gefangen wird, faengt als Naechstes
+    const g = { n: 0, max: 3 + (Math.random() * 4 | 0), until: now + 25000 }; c.game = o.game = g;
+    c.tgt = { chase: o, run: true, x: o.x, y: o.y }; c.st = 'walk'; c.next = now + 9000;
+    o.tgt = { flee: c, run: true, x: o.x, y: o.y }; o.st = 'walk'; o.next = now + 9000; o.cueT = 'alert'; o.cueTo = now + 600; chirp(o, 1.6);
+    return true;
+  }
+  if (a === 'squabble') {                                 // Streit: aufplustern, Brust an Brust, einer gibt nach
+    hold(o, now, 9000); o.lookFix = { c, until: now + 9000 };
+    const side = c.x < o.x ? -1 : 1;
+    return tdGo(c, o.x + side * (c.r + o.r) * 1.45, o.y, { then: () => {
+      const n = performance.now(); c.face = o.x > c.x ? 1 : -1; o.face = -c.face; c.lookFix = { c: o, until: n + 3500 };
+      for (const q of [c, o]) { q.cueT = 'angry'; q.cueTo = n + 2400; q.flapTo = n + 1300; }
+      chirp(c, 0.85); setTimeout(() => chirp(o, 0.8), 180);
+      const bump = H => () => { if (o.st === 'held' || c.st === 'held') return; tdJump(c, (o.x - c.x) * 0.4, 0, H); tdJump(o, (c.x - o.x) * 0.4, 0, H); };
+      c.plan = [{ at: n + 500, f: bump(15) }, { at: n + 1500, f: () => { c.flapTo = o.flapTo = performance.now() + 700; } }, { at: n + 1900, f: bump(20) }, { at: n + 3000, f: () => {
+        const loser = Math.random() * (c.d.mass + o.d.mass) < c.d.mass ? o : c, win = loser === c ? o : c, m = performance.now();
+        setMood(loser, Math.random() < .5 ? 'grumpy' : 'bored', true); loser.busyTo = 0; loser.lookFix = null;
+        const p = tdSpot(loser, 0, false); if (p) tdGo(loser, p[0], p[1], { run: true }); else loser.next = m;
+        win.busyTo = 0; win.stretchTo = m + 900; win.next = m + 1500; chirp(win, 1.45); win.lookFix = { c: loser, until: m + 2000 };
+      } }];
+    } });
+  }
+  return false;
+}
+function tagCaught(c, o, now) {
+  const g = c.game; chirp(o, 1.6); o.sqA = -Math.PI / 2; o.sqv += 3; c.lookFix = { c: o, until: now + 1200 };
+  if (!g || ++g.n >= g.max || now > g.until) {            // Spiel vorbei: beide verschnaufen
+    c.game = o.game = null; c.tgt = null; c.st = 'stand'; c.next = now + 1200; o.tgt = null; o.st = 'stand'; o.next = now + 1500;
+    tdJump(c, 0, 0, 34); o.lookFix = { c, until: now + 1500 }; if (c.mood === 'hyper') hearts(c); return;
+  }
+  c.tgt = { flee: o, run: true, x: c.x, y: c.y }; c.next = now + 9000;                    // Rollen tauschen
+  o.tgt = null; o.st = 'stand'; o.wvx = o.wvy = 0; o.planTag = { who: c, at: now + 650 }; o.next = now + 650; o.shakeTo = now + 450;
+}
+function socJoin(c, now, what) {                          // Ansteckung: mittanzen, mitpicken
+  for (const o of chicks) {
+    if (!ckFree(o, c, now) || Math.hypot(o.x - c.x, o.y - c.y) > (what === 'peck' ? 380 : 320)) continue;
+    if (what === 'dance' && Math.random() < .5) setTimeout(() => { if (ckFree(o, c, performance.now())) { o.dance = 3; tdJump(o, 0, 0, 28); } }, 250 + Math.random() * 450);
+    if (what === 'peck' && Math.random() < ({ hungry: .7, curious: .45, happy: .35 }[o.mood] || .15)) {
+      const side = o.x < c.x ? -1 : 1; tdGo(o, c.x + side * (c.r + o.r) * (1.2 + Math.random() * .6), c.y + (Math.random() - .5) * 24, { then: () => { o.face = c.x > o.x ? 1 : -1; o.pecks = 2 + (Math.random() * 3 | 0); o.peckTo = performance.now(); o.next = performance.now() + 1800; } });
+    }
+  }
+}
+function socAlarm(c) {                                    // Schreck steckt an: alle schauen hin, aengstliche weichen zurueck
+  const now = performance.now();
+  for (const o of chicks) {
+    if (o === c || o.st === 'held' || o.st === 'air') continue; const vx = o.x - c.x, vy = o.y - c.y, d = Math.hypot(vx, vy) || 1; if (d > 460) continue;
+    o.lookFix = { c, until: now + 1600 }; if (o.st === 'sleep') { o.st = 'stand'; o.next = now + 800; }
+    if (d < 260 && Math.random() < .6) { o.cueT = 'alert'; o.cueTo = now + 600; }
+    if (o.mood === 'scared' || (d < 180 && Math.random() < .4)) setTimeout(() => { if (o.st !== 'held') tdJump(o, vx / d * 90, vy / d * 60, 26); }, 120 + Math.random() * 200);
+  }
+}
+function socComfort(c) {                                  // nach hartem Aufprall kommt ein anderes Kueken troesten
+  const now = performance.now(), o = ckNear(c, now, 1200); if (!o || c.st === 'held') return;
+  const side = o.x < c.x ? -1 : 1;
+  tdGo(o, c.x + side * (c.r + o.r) * 0.92, c.y + 2, { run: true, then: () => {
+    const n = performance.now(); o.face = c.x > o.x ? 1 : -1; if (c.st === 'stand' || c.st === 'sit') c.face = -o.face;
+    o.nuzzleTo = n + 1100; c.lookFix = { c: o, until: n + 2000 }; o.lookFix = { c, until: n + 2000 }; chirp(o, 1.25); o.next = n + 1500;
+    setTimeout(() => { if (c.mood === 'scared' || c.mood === 'grumpy') setMood(c, 'happy', true); c.nuzzleTo = performance.now() + 600; }, 900);
+  } });
+}
+function socHuddle(c, now) {                              // einer schlaeft ein: muede Kueken legen sich dazu
+  let k = 0;
+  for (const o of chicks) {
+    if (!ckFree(o, c, now) || !(o.mood === 'sleepy' || o.mood === 'bored' || now - ckIdleT > 30000 || Math.random() < .25)) continue;
+    k++; const side = k % 2 ? 1 : -1, x = c.x + side * (c.r + o.r) * (0.8 + Math.floor((k - 1) / 2) * 0.85), y = c.y + (Math.random() - .5) * 10;
+    tdGo(o, x, y, { then: () => { o.face = c.x > o.x ? 1 : -1; o.st = 'sleep'; } });
+  }
+}
+function socJealous(c) {                                  // du streichelst eins: die anderen wollen auch
+  const now = performance.now();
+  for (const o of chicks) if (ckFree(o, c, now) && Math.random() < .45 && o.mood !== 'grumpy') {
+    const side = o.x < c.x ? -1 : 1; tdGo(o, c.x + side * (c.r + o.r) * (1.1 + Math.random() * .5), c.y + (Math.random() - .5) * 30, { run: true, then: () => { o.face = c.x > o.x ? 1 : -1; tdJump(o, 0, 0, 30); chirp(o, 1.4); } });
+  }
+}
 // ---- Launen ----
 const MOODS = {
-  happy: { n: 'Fröhlich', e: '😊', sp: 1.1, f: 3, w: { trail: 1.5, trail: 2.5, wander: 4, joy: 3, dance: 1.5, peck: 1, look: 1, sit: .5, sing: 1, hopto: 1.3, chase: 1, sneeze: .3 } },
-  curious: { n: 'Neugierig', e: '❓', sp: 1.05, f: 3, w: { trail: 3, wander: 3, explore: 3, look: 2.5, peck: 1.5, follow: 1.5, hopto: 1 } },
-  sleepy: { n: 'Müde', e: '🥱', sp: .55, f: 1.5, sleepAfter: 12000, w: { trail: .5, sit: 4, yawn: 2.5, wander: 1.2, look: .5 } },
-  hungry: { n: 'Hungrig', e: '🌽', sp: 1, f: 1.5, w: { trail: 2.5, peck: 5, wander: 2.5, follow: 1, look: .6 } },
-  hyper: { n: 'Aufgedreht', e: '⚡', sp: 1.9, f: 1.2, w: { trail: 2, zoom: 4, hopto: 3, dance: 1.5, joy: 2, chase: 1.5, wander: 2, explore: 1 } },
+  happy: { n: 'Fröhlich', e: '😊', sp: 1.1, f: 3, w: { flock: 1.2, greet: .5, preen: 1, greet: 1.5, flock: 1.2, tag: 1.2, preen: 1, stretch: .5, shake: .4, trail: 1.5, trail: 2.5, wander: 4, joy: 3, dance: 1.5, peck: 1, look: 1, sit: .5, sing: 1, hopto: 1.3, chase: 1, sneeze: .3 } },
+  curious: { n: 'Neugierig', e: '❓', sp: 1.05, f: 3, w: { greet: 1, flock: .8, preen: .6, trail: 3, wander: 3, explore: 3, look: 2.5, peck: 1.5, follow: 1.5, hopto: 1 } },
+  sleepy: { n: 'Müde', e: '🥱', sp: .55, f: 1.5, sleepAfter: 12000, w: { preen: 1, stretch: 1, trail: .5, sit: 4, yawn: 2.5, wander: 1.2, look: .5 } },
+  hungry: { n: 'Hungrig', e: '🌽', sp: 1, f: 1.5, w: { preen: .4, flock: .6, trail: 2.5, peck: 5, wander: 2.5, follow: 1, look: .6 } },
+  hyper: { n: 'Aufgedreht', e: '⚡', sp: 1.9, f: 1.2, w: { tag: 3, squabble: .6, shake: .8, trail: 2, zoom: 4, hopto: 3, dance: 1.5, joy: 2, chase: 1.5, wander: 2, explore: 1 } },
   cool: { n: 'Cool', e: '😎', sp: .8, f: 1.2, w: { moon: 3, wander: 2, look: 1.5, sit: .8, dance: .6 } },
-  grumpy: { n: 'Grummelig', e: '💢', sp: .9, f: .8, w: { trail: 1, stomp: 3, wander: 2, sit: 1.2, look: 1 } },
-  love: { n: 'Verliebt', e: '💕', sp: 1, f: .6, w: { trail: 1, follow: 4, joy: 2, sing: 1, wander: 1.5, look: 1 } },
-  scared: { n: 'Ängstlich', e: '💦', sp: 1.3, f: .3, w: { hide: 4, look: 2, wander: 1, sit: .6 } },
-  singing: { n: 'Singt', e: '🎵', sp: 1, f: 1.2, w: { trail: 1.5, sing: 4, dance: 2, wander: 2, joy: 1 } },
-  bored: { n: 'Gelangweilt', e: '😐', sp: .75, f: 1.2, w: { trail: 1.2, sigh: 3, sit: 2.5, wander: 1.5, look: 1.5, tap: 2 } },
+  grumpy: { n: 'Grummelig', e: '💢', sp: .9, f: .8, w: { squabble: 2, preen: .8, shake: .6, trail: 1, stomp: 3, wander: 2, sit: 1.2, look: 1 } },
+  love: { n: 'Verliebt', e: '💕', sp: 1, f: .6, w: { greet: 3, flock: 1, trail: 1, follow: 4, joy: 2, sing: 1, wander: 1.5, look: 1 } },
+  scared: { n: 'Ängstlich', e: '💦', sp: 1.3, f: .3, w: { flock: 1.5, preen: .4, hide: 4, look: 2, wander: 1, sit: .6 } },
+  singing: { n: 'Singt', e: '🎵', sp: 1, f: 1.2, w: { greet: .6, flock: .5, trail: 1.5, sing: 4, dance: 2, wander: 2, joy: 1 } },
+  bored: { n: 'Gelangweilt', e: '😐', sp: .75, f: 1.2, w: { greet: .8, tag: .8, preen: 1.2, stretch: .8, trail: 1.2, sigh: 3, sit: 2.5, wander: 1.5, look: 1.5, tap: 2 } },
 };
 const moodOf = c => MOODS[c.mood] || MOODS.happy;
 function wpick(w) { let s = 0; for (const k in w) s += w[k]; let r = Math.random() * s; for (const k in w) if ((r -= w[k]) <= 0) return k; return 'wander'; }
@@ -3693,13 +3856,17 @@ function tdAct(c, now, a) {                                // eine Handlung, pas
   let p;
   switch (a) {
     case 'trail': if (!tdTrailFind(c)) tdAct(c, now, 'wander'); else if (Math.random() < .3) wonder(c, '✏️'); break;
+    case 'greet': case 'flock': case 'tag': case 'squabble': if (!socAct(c, now, a)) tdAct(c, now, 'wander'); break;
+    case 'preen': c.preenTo = now + 1500; c.next = now + 1700; c.tilt = 0; break;
+    case 'stretch': c.stretchTo = now + 800; c.sqA = -Math.PI / 2; c.sqv -= 2; c.next = now + 1100; break;
+    case 'shake': c.shakeTo = now + 460; feathers(c, 1 + (Math.random() * 2 | 0)); c.next = now + 800; break;
     case 'wander': if ((p = spot(Math.random() < 0.55 ? 320 : 0))) tdGo(c, p[0], p[1]); break;
     case 'explore': if ((p = spot(0, true))) { tdGo(c, p[0], p[1]); if (Math.random() < .5) wonder(c, '🗺️'); } break;      // Ausflug durch die Notiz, auch ausserhalb des Bildschirms
-    case 'peck': c.pecks = 2 + (Math.random() * (c.mood === 'hungry' ? 5 : 3) | 0); c.peckTo = now; c.next = now + 1800; if (c.mood === 'hungry' && Math.random() < .3) wonder(c, '🌽'); break;
+    case 'peck': c.pecks = 2 + (Math.random() * (c.mood === 'hungry' ? 5 : 3) | 0); c.peckTo = now; c.next = now + 1800; socJoin(c, now, 'peck'); if (c.mood === 'hungry' && Math.random() < .3) wonder(c, '🌽'); break;
     case 'look': c.face *= -1; c.tilt = (Math.random() - .5) * 0.5; c.next = now + 600 + Math.random() * 900; if (Math.random() < 0.3) wonder(c, '?'); break;
     case 'joy': tdJump(c, 0, 0, (28 + Math.random() * 30) * c.d.hop * (c.mood === 'hyper' ? 1.8 : 1), c.mood === 'hyper' && Math.random() < .4 ? c.face : 0); if (c.mood === 'love' || c.mood === 'happy' && Math.random() < .3) hearts(c); break;
     case 'sit': c.st = 'sit'; c.next = now + 2500 + Math.random() * 5000; break;
-    case 'dance': c.dance = 3 + (Math.random() * 3 | 0); tdJump(c, 0, 0, 30); wonder(c, '♪'); break;
+    case 'dance': c.dance = 3 + (Math.random() * 3 | 0); tdJump(c, 0, 0, 30); wonder(c, '♪'); socJoin(c, now, 'dance'); break;
     case 'sneeze': c.sqA = -Math.PI / 2; c.sqv += 5; feathers(c, 1); chirp(c, 1.7); c.next = now + 900; break;
     case 'chase': if (others.length) { const o = others[Math.random() * others.length | 0]; tdGo(c, o.x - c.face * (o.r + c.r), o.y, { run: true }); } else tdAct(c, now, 'wander'); break;
     case 'zoom': if ((p = spot(0, Math.random() < .3))) { tdGo(c, p[0], p[1], { run: true }); wonder(c, '!'); } break;
@@ -3732,19 +3899,26 @@ function ckCallBack(c) {                                   // Kueken war ausserh
 // ---- Darstellung ----
 function drawChick(c, now) {
   const S = c.S, hh = c.h || 0; c.el.style.transform = `translate3d(${c.x - S / 2}px,${c.y - hh - S * 0.52}px,0)`;
-  if (ckTD()) ckIndicator(c);
+  if (ckTD()) {
+    ckIndicator(c);
+    const lw = c.st === 'walk' ? Math.max(0.1, Math.min(0.42, 17 / Math.max(1, c.spd || c.d.walk))).toFixed(2) + 's' : c.st === 'trail' ? '.3s' : '';
+    if (lw !== c.lwS) { c.el.style.setProperty('--lw', lw || '.3s'); c.lwS = lw; }
+    const ex = (c.ex || 0).toFixed(1), ey = (c.ey || 0).toFixed(1);
+    if (ex !== c.exS || ey !== c.eyS) { c.el.style.setProperty('--ex', ex + 'px'); c.el.style.setProperty('--ey', ey + 'px'); c.exS = ex; c.eyS = ey; }
+  }
   if (ckTD()) { const k = Math.max(0.45, 1 - hh / 260); c.sh.style.transform = `translateY(${hh}px) scale(${k})`; c.sh.style.opacity = k; const zi = String(Math.round(c.y)); if (c.el.style.zIndex !== zi) c.el.style.zIndex = zi; }
   let q = '';
   if (c.sq) { const A = c.sqA * 180 / Math.PI; q = `translate(${-Math.cos(c.sqA) * c.r * c.sq * 0.9}px,${-Math.sin(c.sqA) * c.r * c.sq * 0.9}px) rotate(${A}deg) scale(${1 - c.sq},${1 + c.sq * 0.6}) rotate(${-A}deg)`; }
   else if (c.st === 'air') { const sp = Math.hypot(c.vx, c.vy); if (sp > 500) { const k = Math.min(0.24, (sp - 500) / 9000), A = Math.atan2(c.vy, c.vx) * 180 / Math.PI; q = `rotate(${A}deg) scale(${1 + k},${1 - k * 0.7}) rotate(${-A}deg)`; } }
+  if (!q && ckTD() && (c.st === 'stand' || c.st === 'sit')) { const b = Math.sin(now / 520 + c.S) * 0.013; q = `scale(${1 + b},${1 - b})`; }      // ruhiges Atmen
   c.q.style.transform = q; c.rot.style.transform = c.a ? `rotate(${c.a}rad)` : '';
-  const cls = 'chk' + (c.d.waddle ? ' waddle' : '') + (c.st === 'walk' || (c.st === 'trail' && c.trail && now > c.trail.pauseTo) ? ' walk' : '') + (c.st === 'air' || c.st === 'held' ? ' air' : '') + (c.st === 'held' ? ' held' : '') + (c.st === 'sleep' ? ' sleep' : '') + (c.dizzyT ? ' dizzy' : '') + (now < c.blinkTo ? ' blink' : '') + (now < c.peckTo ? ' peck' : '') + (c.face < 0 ? ' left' : '') + (ckTD() ? ' td m-' + (c.mood || 'happy') : '') + (c.st === 'sit' ? ' sit' : '') + (c.tgt && c.tgt.moon && c.st === 'walk' ? ' moon' : '') + (now < (c.tapTo || 0) ? ' tap' : '') + (now < (c.wonderTo || 0) ? ' wonder' : '');
+  const cls = 'chk' + (c.d.waddle ? ' waddle' : '') + (c.st === 'walk' || (c.st === 'trail' && c.trail && now > c.trail.pauseTo) ? ' walk' : '') + (c.st === 'air' || c.st === 'held' ? ' air' : '') + (c.st === 'held' ? ' held' : '') + (c.st === 'sleep' ? ' sleep' : '') + (c.dizzyT ? ' dizzy' : '') + (now < c.blinkTo ? ' blink' : '') + (now < c.peckTo ? ' peck' : '') + (c.face < 0 ? ' left' : '') + (ckTD() ? ' td m-' + (c.mood || 'happy') : '') + (c.st === 'sit' ? ' sit' : '') + (c.tgt && c.tgt.moon && c.st === 'walk' ? ' moon' : '') + (now < (c.tapTo || 0) ? ' tap' : '') + (now < (c.cueTo || 0) ? ' cue-' + c.cueT : '') + (now < (c.yawnTo || 0) ? ' yawn' : '') + (now < (c.nuzzleTo || 0) ? ' nuzzle' : '') + (now < (c.preenTo || 0) ? ' preen' : '') + (now < (c.stretchTo || 0) ? ' stretch' : '') + (now < (c.shakeTo || 0) ? ' shake' : '') + (now < (c.flapTo || 0) ? ' flap' : '');
   if (cls !== c.cls) { c.el.className = cls; c.cls = cls; }
 }
 function ckIndicator(c) {                                 // Kueken ausserhalb des Bildschirms: kleiner Knopf am Rand, Antippen ruft es
   const vx = c.x, vy = c.y - (c.h || 0), W2 = VW(), H2 = VH(), out = edOpen() && (vx < -c.r * 0.6 || vx > W2 + c.r * 0.6 || vy < 40 || vy > H2 + c.r * 0.6);
   if (!out) { if (c.ind) c.ind.style.display = 'none'; return; }
-  if (!c.ind) { const b = document.createElement('button'); b.className = 'ckind'; b.setAttribute('aria-label', 'Küken rufen'); b.innerHTML = '<span>🐥</span><i></i>'; b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); ckCallBack(c); }); $('#chicks').appendChild(b); c.ind = b; }
+  if (!c.ind) { const b = document.createElement('button'); b.className = 'ckind'; b.setAttribute('aria-label', 'Küken rufen'); b.innerHTML = `<span>${ckSVG(CK.design in CKD ? CK.design : 'klassisch')}</span><i></i>`; b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); ckCallBack(c); }); $('#chicks').appendChild(b); c.ind = b; }
   const px = Math.max(30, Math.min(W2 - 30, vx)), py = Math.max(96, Math.min(H2 - 30, vy)), an = Math.atan2(vy - py, vx - px);
   c.ind.style.display = 'block'; c.ind.style.transform = `translate(${px}px,${py}px)`; c.ind.lastChild.style.transform = `rotate(${an}rad) translateX(26px)`;
 }
@@ -3759,7 +3933,7 @@ function feathers(c, n) {
 function hearts(c) {
   if (reduced()) return;
   for (let i = 0; i < 3; i++) {
-    const h = document.createElement('i'); h.className = 'ckheart'; h.textContent = '♥'; h.style.left = c.x + 'px'; h.style.top = c.y - c.r + 'px'; $('#chicks').appendChild(h);
+    const h = document.createElement('i'); h.className = 'ckheart'; h.innerHTML = '<svg viewBox="0 0 20 18"><path d="M10 17S1 11 1 5.5A4.5 4.5 0 0 1 10 3a4.5 4.5 0 0 1 9 2.5C19 11 10 17 10 17z" fill="#ff4f7b"/></svg>'; h.style.left = c.x + 'px'; h.style.top = c.y - c.r + 'px'; $('#chicks').appendChild(h);
     const dx = (i - 1) * 22 + (Math.random() - .5) * 10;
     h.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 0 }, { transform: `translate(calc(-50% + ${dx * .5}px),-24px) scale(1.15)`, opacity: 1, offset: .3 }, { transform: `translate(calc(-50% + ${dx}px),-70px) scale(.9)`, opacity: 0 }], { duration: 900, delay: i * 90, easing: 'ease-out', fill: 'backwards' }).onfinish = () => h.remove();
   }
@@ -3786,7 +3960,7 @@ function tapChick(c) {
     if (c.st === 'air') { c.vh += 380; c.av += c.face * 6; ckWake(); return; }
     if (c.taps.length >= 3) { c.taps = []; tdJump(c, 0, 0, 140 * c.d.hop, c.face); chirp(c, 1.8); hearts(c); setMood(c, 'love'); }
     else if (c.mood === 'grumpy' && Math.random() < 0.6) { wonder(c, '💢'); c.face = -c.face; c.sqA = -Math.PI / 2; c.sqv += 3; chirp(c, 0.8); }
-    else { tdJump(c, 0, 0, 48 * c.d.hop); hearts(c); chirp(c, 1.3); if (c.mood === 'grumpy' || c.mood === 'bored' || c.mood === 'scared' || Math.random() < 0.15) setMood(c, 'happy'); }
+    else { tdJump(c, 0, 0, 48 * c.d.hop); hearts(c); chirp(c, 1.3); socJealous(c); if (c.mood === 'grumpy' || c.mood === 'bored' || c.mood === 'scared' || Math.random() < 0.15) setMood(c, 'happy'); }
     c.tgt = null; ckWake(); return;
   }
   if (c.st === 'air') { c.vy -= 500; c.av += c.face * 6; return; }            // in der Luft nochmal anstupsen
@@ -3826,7 +4000,7 @@ function ckNotice(x, y) {
       if (c.st === 'air' || c.st === 'held') continue;
       const dx = c.x - x, dy = c.y - y, d = Math.hypot(dx, dy) || 1;
       const fr = c.mood === 'scared' ? 1.8 : c.mood === 'cool' ? 0.6 : 1;
-      if (d < (c.r + 95) * Math.min(1.4, fr)) { wonder(c, c.mood === 'scared' ? '😱' : c.mood === 'grumpy' ? '💢' : '!'); tdJump(c, dx / d * 150 * fr, dy / d * 110 * fr, 46); }                    // erschrickt und huepft weg
+      if (d < (c.r + 95) * Math.min(1.4, fr)) { socAlarm(c); wonder(c, c.mood === 'scared' ? '😱' : c.mood === 'grumpy' ? '💢' : '!'); tdJump(c, dx / d * 150 * fr, dy / d * 110 * fr, 46); }                    // erschrickt und huepft weg
       else if (c.st === 'sleep' && d < 260) { c.st = 'stand'; c.next = ckIdleT + 400; wonder(c, '?'); }
     }
     ckWake(); return;
@@ -3848,9 +4022,9 @@ function chickSheet() {
   const on = (a, b) => a === b ? 'on' : '';
   sheet(`<h3>Küken-Design</h3><div class="ckgrid">${Object.entries(CKD).map(([k, d]) => `<button data-a="ckd:${k}" class="ckd ${on(CK.design, k)}"><span class="ckpv">${ckSVG(k)}</span><span>${d.n}</span></button>`).join('')}</div>
   <h3>Verhalten</h3><div class="seg"><button data-a="ckm:walk" class="${on(CK.mode, 'walk')}">Spazieren</button><button data-a="ckm:frei" class="${on(CK.mode, 'frei')}">Frei</button><button data-a="ckm:still" class="${on(CK.mode, 'still')}">Nur werfen</button></div>
-  ${CK.mode === 'frei' ? `<h3>Laune${chicks[0] ? ': ' + moodOf(chicks[0]).e + ' ' + moodOf(chicks[0]).n : ''}</h3><div class="chips">${Object.entries(MOODS).map(([k, m]) => `<button data-a="ckmo:${k}" class="${chicks[0] && chicks[0].mood === k ? 'on' : ''}">${m.e} ${m.n}</button>`).join('')}</div>` : ''}
+  ${CK.mode === 'frei' ? `<h3>Laune${chicks[0] ? ': ' + moodOf(chicks[0]).n : ''}</h3><div class="chips">${Object.entries(MOODS).map(([k, m]) => `<button data-a="ckmo:${k}" class="${chicks[0] && chicks[0].mood === k ? 'on' : ''}">${m.n}</button>`).join('')}</div>` : ''}
   <h3>Physik</h3><div class="seg">${[['normal', 'Normal'], ['krass', 'Krass'], ['mond', 'Mond']].map(([v, n]) => `<button data-a="ckp:${v}" class="${on(CK.phys, v)}">${n}</button>`).join('')}</div>
-  <h3>Anzahl</h3><div class="seg">${[1, 2, 3].map(v => `<button data-a="ckn:${v}" class="${on(CK.count || 1, v)}">${v}</button>`).join('')}</div>
+  <h3>Anzahl</h3><div class="seg">${[1, 2, 3, 4, 5].map(v => `<button data-a="ckn:${v}" class="${on(CK.count || 1, v)}">${v}</button>`).join('')}</div>
   <label class="mi">Piepsen<input type="checkbox" id="ckSnd" ${CK.sound ? 'checked' : ''}></label>
   <button class="mi" data-a="ckh:1">${CK.hidden ? 'Küken zeigen' : 'Küken verstecken'}</button>
   <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben, fährt beim Scrollen mit und macht Platz, wenn du daneben schreibst. Frei: wuselt durch die ganze Notiz, läuft auf deinen Strichen entlang und hüpft von Wort zu Wort, auch dort, wo nichts steht und wo du gerade nicht hinschaust (ein Knopf am Rand ruft es zurück), hat wechselnde Launen, schaut neugierig zu, wenn du schreibst, stolpert, tanzt und schläft irgendwann ein. Scrollen und Zoomen sind ihm egal. Nur werfen: bleibt liegen, wo es landet, auch beim Scrollen. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
