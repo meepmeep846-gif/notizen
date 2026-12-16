@@ -361,17 +361,30 @@ html{touch-action:pan-x pan-y}
 .bl{display:flex;gap:8px;padding:2px 18px 10px;color:var(--mute);font-size:12px}.bl span{flex:1;text-align:center}
 .pres{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 8px}.pres button{border:1px solid var(--line);display:flex;align-items:center;gap:6px;min-height:44px}.pres i{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid var(--line)}
 .pg img.bgimg{position:absolute;pointer-events:none;-webkit-user-drag:none}.pg canvas.bgc{position:absolute;pointer-events:none}
-.pg .door{position:absolute;z-index:4;touch-action:none;perspective:520px;perspective-origin:50% 40%;-webkit-user-select:none;user-select:none;cursor:pointer;transition:transform .2s}
-.door .dsh{position:absolute;left:-6%;right:-14%;bottom:-3.5%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,20,.28),rgba(40,30,20,0))}
-.door .dw{position:absolute;left:8%;right:8%;top:4%;bottom:3%;border-radius:22% 22% 6% 6%/14% 14% 4% 4%;background:radial-gradient(120% 90% at 50% 70%,#ffe2b0,#c98a4d 70%,#7a4f2c) center/cover;box-shadow:inset 7px 0 10px -3px rgba(0,0,0,.45),inset 0 9px 12px -4px rgba(0,0,0,.4),inset -2px 0 4px rgba(0,0,0,.15),0 0 0 3.2px #3a3f48;overflow:hidden}
-.door .dw::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 7px 0 10px -3px rgba(0,0,0,.45),inset 0 9px 12px -4px rgba(0,0,0,.4)}
-.door .dl{position:absolute;left:8%;right:8%;top:4%;bottom:3%;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.5,0,.2,1);transform:rotateY(-36deg)}
-.door .dl .f{position:absolute;inset:0;border-radius:22% 22% 6% 6%/14% 14% 4% 4%;background:linear-gradient(100deg,#f3efe8,#e3ddd2);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
-.door .dl .f::after{content:'';position:absolute;right:11%;top:52%;width:9%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f4d27a,#b8892c);box-shadow:0 1px 2px rgba(0,0,0,.3)}
-.door .dl .e{position:absolute;right:0;top:4%;bottom:1%;width:7%;transform-origin:100% 50%;transform:rotateY(-90deg);background:linear-gradient(#c9c2b6,#b3ab9e);border-radius:2px}
+.pg .door{position:absolute;z-index:4;touch-action:none;perspective:560px;perspective-origin:30% 35%;-webkit-user-select:none;user-select:none;cursor:pointer;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.pg .door:active{transform:scale(.985)}
+.door .dsh{position:absolute;left:2%;right:2%;bottom:-1.2%;height:3.5%;border-radius:50%;background:rgba(30,24,18,.32);filter:blur(1.5px)}
+.door .dsh::after{content:'';position:absolute;left:-12%;right:-30%;top:-60%;bottom:-140%;border-radius:50%;background:radial-gradient(closest-side,rgba(30,24,18,.18),rgba(30,24,18,0))}
+.door .dglow{position:absolute;left:66%;width:80%;bottom:-7%;height:13%;border-radius:50%;background:radial-gradient(55% 55% at 8% 50%,rgba(255,176,90,.7),rgba(255,176,90,0) 75%);transform:skewX(-30deg);transform-origin:0 50%;opacity:.6;transition:opacity .5s;pointer-events:none;mix-blend-mode:multiply}
+.door.open .dglow{opacity:1}
+.door .dc{position:absolute;inset:0;border-radius:15% 15% 2.5% 2.5%/9.5% 9.5% 1.5% 1.5%;background:linear-gradient(160deg,#fdfcfa 0%,#ece8e1 60%,#dfd9cf 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(0,0,0,.06),0 0 0 .6px rgba(40,30,20,.18),0 10px 22px -8px rgba(40,30,20,.35)}
+.door .dc::before{content:'';position:absolute;left:5.5%;right:5.5%;top:3.6%;bottom:0;border-radius:12% 12% 0 0/7.5% 7.5% 0 0;box-shadow:0 0 0 1px rgba(0,0,0,.07),inset 0 0 0 1px rgba(255,255,255,.6)}
+.door .dw{position:absolute;left:10%;right:10%;top:6.5%;bottom:1.6%;border-radius:10% 10% 0 0/6.2% 6.2% 0 0;background:radial-gradient(120% 90% at 50% 72%,#ffe7bd,#d79a5a 62%,#6d4426) center/cover;overflow:hidden}
+.door .dw::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,rgba(25,18,12,.55),rgba(25,18,12,0) 16%),linear-gradient(180deg,rgba(25,18,12,.5),rgba(25,18,12,0) 11%),linear-gradient(270deg,rgba(25,18,12,.22),rgba(25,18,12,0) 7%)}
+.door .dt{position:absolute;left:8.5%;right:8.5%;bottom:0;height:1.8%;border-radius:1px;background:linear-gradient(#cfc7bb,#a99f91);box-shadow:0 1px 1px rgba(0,0,0,.15)}
+.door .dg{position:absolute;left:8.6%;width:2.2%;height:5%;border-radius:1.5px;background:linear-gradient(90deg,#9aa0a8,#dfe3e8 45%,#8b929b);box-shadow:0 .5px 1px rgba(0,0,0,.35)}
+.door .dl{position:absolute;left:10%;right:10%;top:6.5%;bottom:1.6%;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.45,0,.15,1);transform:rotateY(-36deg)}
+.door .dl .f{position:absolute;inset:0;border-radius:10% 10% 0 0/6.2% 6.2% 0 0;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 22%),linear-gradient(95deg,#fbfaf7 0%,#f2efe9 48%,#e2ddd3 100%);box-shadow:inset 0 0 0 .6px rgba(0,0,0,.12),inset 1px 0 0 rgba(255,255,255,.9)}
+.door .dl .f::before{content:'';position:absolute;left:15%;right:15%;top:9%;bottom:8%;border-radius:7% 7% 2% 2%/4% 4% 1.5% 1.5%;box-shadow:inset 0 1px 1.5px rgba(0,0,0,.12),0 1px 0 rgba(255,255,255,.85)}
+.door .dl .h{position:absolute;right:9%;top:51%;width:11%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f6f8fa,#aeb4bc 70%,#878e97);box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.door .dl .h::after{content:'';position:absolute;right:30%;top:38%;width:250%;height:26%;border-radius:999px;background:linear-gradient(180deg,#f3f5f8,#b9bfc7 55%,#8c939c);box-shadow:0 1.5px 2px rgba(0,0,0,.3)}
+.door .dl .e{position:absolute;right:0;top:0;bottom:0;width:6.5%;transform-origin:100% 50%;transform:rotateY(-90deg);background:linear-gradient(90deg,#d6cfc4,#bdb4a6);border-radius:1px}
+.door .dl .b{position:absolute;inset:0;border-radius:10% 10% 0 0/6.2% 6.2% 0 0;transform:translateZ(-.6em) ;background:#d9d2c6;backface-visibility:hidden}
 .door:not(.open):hover .dl{transform:rotateY(-46deg)}
-.door .dn{position:absolute;left:-20%;right:-20%;top:101.5%;text-align:center;font-weight:600;font-family:-apple-system,system-ui,sans-serif;font-size:.62em;letter-spacing:.02em;color:var(--mute,#8a8f98);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.door.open .dl{transform:rotateY(-78deg)}
+.door .dn{position:absolute;left:50%;top:103.5%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:.35em;max-width:160%;padding:.18em .62em;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 0 0 .6px rgba(0,0,0,.1),0 2px 6px -2px rgba(0,0,0,.2);font-weight:600;font-family:-apple-system,system-ui,sans-serif;font-size:.56em;letter-spacing:.01em;color:#3f444c;white-space:nowrap}
+.door .dn b{width:.55em;height:.55em;border-radius:50%;background:#ffc83a;box-shadow:0 0 0 1.5px rgba(255,200,58,.25)}
+.door .dn s{text-decoration:none;color:#8a9099;font-weight:500}
+.door.open .dl{transform:rotateY(-80deg)}
 .door.hot{filter:drop-shadow(0 0 16px rgba(255,190,80,.95));transform:scale(1.05)}.door.lift{filter:drop-shadow(0 18px 18px rgba(60,35,10,.35));transform:scale(1.04)}
 #doorGhost{perspective:520px;font-size:10px;position:fixed;left:0;top:0;z-index:90;width:64px;height:100px;pointer-events:none;opacity:.92;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:6px 16px 12px}
@@ -4103,9 +4116,9 @@ function newRoomRec(name) {                              // gleiche Einrichtung 
   return { id: uid(), name: name || 'Zimmer', wall: '#f4e9dc', pattern: 'uni', floor: 'holz', chicks: [],
     items: [it('teppich', 0, 0.4, '#f2a541'), it('napf', 1.6, 0.9, '#e86a5a'), it('bett', -1.9, -1.7, '#4fa3d8'), it('pflanze', 2.55, -2.05, '#7cc47f'), it('lampe', -2.6, 0.3, '#f6f1e7'), it('haus', 1.6, -1.8, '#6b4f3a')] };
 }
-function doorHTML(d) {                                   // schlichte Tuer mit Tiefe: Oeffnung mit Laibung, Tuerblatt mit Kante, Blick in den Raum
-  const r = roomById(d.room), shot = r && SHOTS[r.id], name = r ? r.name : 'Raum wählen';
-  return `<i class="dsh"></i><div class="dw"${shot ? ` style="background:url('${shot}') center 62%/cover"` : ''}></div><div class="dl"><i class="e"></i><i class="f"></i></div><span class="dn">${esc(name)}</span>`;
+function doorHTML(d) {                                   // Tuer wie eine Produkt-Illustration: Zarge, Laibung, Blatt mit Kante und Druecker, Licht aus dem Raum
+  const r = roomById(d.room), shot = r && SHOTS[r.id], n = r ? r.chicks.length : 0, name = r ? r.name : 'Raum wählen';
+  return `<i class="dsh"></i><i class="dglow"></i><div class="dc"></div><div class="dw"${shot ? ` style="background:url('${shot}') center 62%/cover"` : ''}></div><i class="dt"></i><i class="dg" style="top:22%"></i><i class="dg" style="top:74%"></i><div class="dl"><i class="b"></i><i class="e"></i><i class="f"></i><i class="h"></i></div><span class="dn">${n ? '<b></b>' : ''}${esc(name)}${n ? `<s>${n}</s>` : ''}</span>`;
 }
 const doorEl = id => document.querySelector(`.door[data-id="${id}"]`);
 function doorAt(x, y) { for (const e of document.elementsFromPoint(x, y)) { if (e.id === 'doorGhost') continue; const d = e.closest && e.closest('.pg .door'); if (d) return d; } return null; }
