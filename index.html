@@ -361,6 +361,12 @@ html{touch-action:pan-x pan-y}
 .bl{display:flex;gap:8px;padding:2px 18px 10px;color:var(--mute);font-size:12px}.bl span{flex:1;text-align:center}
 .pres{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 8px}.pres button{border:1px solid var(--line);display:flex;align-items:center;gap:6px;min-height:44px}.pres i{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid var(--line)}
 .pg img.bgimg{position:absolute;pointer-events:none;-webkit-user-drag:none}.pg canvas.bgc{position:absolute;pointer-events:none}
+.pg .door{position:absolute;z-index:4;touch-action:none;perspective:700px;-webkit-user-select:none;user-select:none;cursor:pointer;filter:drop-shadow(0 8px 10px rgba(60,35,10,.28));transition:filter .2s,transform .2s}
+.door .fr{position:absolute;inset:0;width:100%;height:100%;display:block}
+.door .leaf{position:absolute;left:11.7%;top:12%;width:76.7%;height:85%;transform-origin:0 50%;transition:transform .5s cubic-bezier(.5,0,.2,1)}.door .leaf svg{width:100%;height:100%;display:block}
+.door .dn{position:absolute;left:10%;right:10%;top:61%;text-align:center;font-weight:700;font-family:ui-rounded,-apple-system,system-ui,sans-serif;line-height:1.1;color:#fff3dc;text-shadow:0 1px 2px rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.door.open .leaf{transform:rotateY(-80deg)}.door.hot{filter:drop-shadow(0 0 16px rgba(255,190,80,.95));transform:scale(1.05)}.door.lift{filter:drop-shadow(0 18px 18px rgba(60,35,10,.35));transform:scale(1.04)}
+#doorGhost{position:fixed;left:0;top:0;z-index:90;width:64px;height:100px;pointer-events:none;opacity:.92;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:6px 16px 12px}
 .pt{display:flex;flex-direction:column;gap:6px}
 .pth{padding:0;min-height:0;aspect-ratio:1/1.414;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -811,6 +817,7 @@ function rsWrap(E) {
       const n = P.length / 3, b = need(n * 12 + poly.length * 4 + 8), pp = b + n * 12; const f = F(); f.set(P, b >> 2); f.set(poly, pp >> 2);
       const r = E.lasso_count(b, n, step, pp, poly.length / 2); return [r >>> 16, r & 0xffff];
     },
+    room(s, o, w, d, dt) { const n = s.length, m = o.length, b = need((n + m) * 4 + 16), po = b + n * 4; const f = F(); f.set(s, b >> 2); f.set(o, po >> 2); E.room_step(b, n / 8, po, m / 4, w, d, dt); s.set(F().subarray(b >> 2, (b >> 2) + n)); },
     mask(rgba, out) { const b = need(rgba.length + out.length + 8); new Uint8Array(E.memory.buffer).set(rgba, b); E.mask_from_rgba(b, out.length, b + rgba.length); out.set(new Uint8Array(E.memory.buffer, b + rgba.length, out.length)); },
   };
 }
@@ -1036,6 +1043,8 @@ function layoutPageObjects(i) {
   for (const t of p.texts) el.appendChild(textEl(t, s));
   el.querySelectorAll('.cover').forEach(x => x.remove()); mmRender(i);
   for (const c of p.covers || []) { const e = document.createElement('div'); e.className = 'cover' + (c.open ? ' open' : ''); e.dataset.id = c.id; e.textContent = '?'; e.style.cssText = `left:${c.x * s}px;top:${c.y * s}px;width:${c.w * s}px;height:${c.h * s}px`; el.appendChild(e); }
+  el.querySelectorAll('.door').forEach(x => x.remove());
+  for (const d of p.doors || []) { const e = document.createElement('div'); e.className = 'door'; e.dataset.id = d.id; e.dataset.pg = i; e.innerHTML = doorHTML(d); e.style.cssText = `left:${d.x * s}px;top:${d.y * s}px;width:${DW * s}px;height:${DH * s}px;font-size:${15 * s}px`; el.appendChild(e); }
   el.querySelector('.pno').textContent = (i + 1);
 }
 function textEl(t, s) {
@@ -1217,6 +1226,7 @@ function tIcon(k) {
     case 'text': return `<svg class="ti" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.5h12.5M11.2 8.5v16M21 12.5v9.2c0 1.8.9 2.7 2.7 2.7h1.3M18.5 15.6h6.4" stroke="currentColor" stroke-width="4.6"/><path d="M5 8.5h12.5M11.2 8.5v16M21 12.5v9.2c0 1.8.9 2.7 2.7 2.7h1.3M18.5 15.6h6.4" class="tbgs" stroke-width="1.7"/></svg>`;
     case 'lasso': return g(`<path d="M9.5 9.2c3.6-3.8 11.8-4.3 15.4-.6 3.3 3.4 1.6 10-2.6 13.4-3.9 3.1-10.2 4.6-13.3 1.6-3-2.9-3.3-10.4.5-14.4z" class="tf" stroke-dasharray="2.6 2.4"/>`);
     case 'add': return g(`<circle cx="16" cy="16" r="10.5" class="tf"/><path d="M16 11v10M11 16h10"/>`);
+    case 'door': return g(`<path d="M9.5 27V12.5a6.5 6.5 0 0 1 13 0V27" class="tf"/><path d="M6 27h20"/><circle cx="19.2" cy="19.5" r="1.1" fill="currentColor"/><circle cx="16" cy="12.5" r="2.4"/>`);
     case 'mic': return g(`<rect x="12.4" y="5" width="7.2" height="13" rx="3.6" class="tf"/><path d="M8.8 14.6a7.2 7.2 0 0 0 14.4 0M16 21.8V26"/>`);
     case 'hand': return g(`<path d="M12.6 18V8.2a1.9 1.9 0 0 1 3.8 0V15m0-1.6a1.9 1.9 0 0 1 3.8 0V16m0-1a1.9 1.9 0 0 1 3.8 0v4c0 4.6-2.9 7.6-7.3 7.6h-1.2c-2.6 0-4.1-1.1-5.4-3.2l-2.9-4.7a1.8 1.8 0 0 1 2.9-2.1l2.6 2.6" class="tf${SET.finger ? ' tfon' : ''}"/><path d="M8.6 6.4l-1.8-1.8M11 4.6l-.4-2.2M6.9 9.1l-2.3-.3" stroke-width="1.4"/>`);
     case 'chev': return g(`<path d="M13 9l7 7-7 7" stroke-width="1.9"/>`);
@@ -1239,7 +1249,8 @@ function renderTb() {
   const t = SET.tool;
   $('#tb').innerHTML = TOOLS.map(([k, n]) => `<button data-t="${k}" class="${t === k ? 'on' : ''}" aria-label="${n}" title="${n}">${tIcon(k)}</button>`).join('') +
     `<button data-u="add" class="${t === 'shape' ? 'on' : ''}" aria-label="Einfügen" title="Einfügen: Bild, Form, Seite">${tIcon('add')}</button>` +
-    `<button data-u="mic" class="${(() => { try { return rec ? 'rec' : ''; } catch (_) { return ''; } })()}" aria-label="Aufnahme" title="Aufnahme">${tIcon('mic')}</button>` +
+    `<button data-u="door" aria-label="Küken-Tür" title="Küken-Tür auf die Seite ziehen">${tIcon('door')}</button>` +
+    `<button data-u="mic" class=""${(() => { try { return rec ? 'rec' : ''; } catch (_) { return ''; } })()}" aria-label="Aufnahme" title="Aufnahme">${tIcon('mic')}</button>` +
     '<span class="sep"></span>' +
     `<button data-u="hand" class="${SET.finger ? 'fing' : ''}" aria-label="Mit dem Finger zeichnen" title="Mit dem Finger zeichnen: ${SET.finger ? 'an' : 'aus'}">${tIcon('hand')}</button>` +
     `<button data-u="more" aria-label="Mehr" title="Mehr">${tIcon('chev')}</button>`;
@@ -1297,6 +1308,7 @@ $('#tb').addEventListener('click', e => {
   if (b.dataset.s) { SET.size = +b.dataset.s; if (SET.custom) SET.custom[SET.tool] = 0; saveSet(); renderTb(); }
   if (b.dataset.u === 'style') styleSheet();
   if (b.dataset.u === 'undo') undo(); if (b.dataset.u === 'redo') redo();
+  if (b.dataset.u === 'door') { if (performance.now() - doorDragEnd > 400) placeDoorCenter(); return; }
   if (b.dataset.u === 'more') moreMenu(); if (b.dataset.u === 'mic') { toggleRec(); setTimeout(renderTb, 300); } if (b.dataset.u === 'ai') toggleAI();
   if (b.dataset.u === 'hand') { SET.finger = !SET.finger; saveSet(); renderTb(); toast(SET.finger ? 'Mit dem Finger zeichnen: an' : 'Finger scrollt, nur der Stift zeichnet'); }
   if (b.dataset.u === 'add') addMenu();
@@ -1357,7 +1369,7 @@ function shapeMenu() {
 // ================= Verlauf (Rueckgaengig) =================
 // Schritte merken sich die Seiten-ID (nicht die Nummer): Seiten einfuegen oder verschieben bringt nichts durcheinander
 let hist = [], fut = [];
-function snap(i) { const p = note.pages[i]; return { pid: p.id, strokes: p.strokes.slice(), texts: p.texts.map(t => ({ ...t })), images: p.images.map(m => ({ ...m })), h: p.h, bg: p.bg && { ...p.bg }, covers: (p.covers || []).map(c => ({ ...c })), mm: p.mm ? JSON.parse(JSON.stringify(p.mm)) : p.mm }; }
+function snap(i) { const p = note.pages[i]; return { pid: p.id, strokes: p.strokes.slice(), texts: p.texts.map(t => ({ ...t })), images: p.images.map(m => ({ ...m })), h: p.h, bg: p.bg && { ...p.bg }, covers: (p.covers || []).map(c => ({ ...c })), mm: p.mm ? JSON.parse(JSON.stringify(p.mm)) : p.mm, doors: (p.doors || []).map(d => ({ ...d })) }; }
 function pushHist(i) { hist.push(snap(i)); if (hist.length > 100) hist.shift(); fut = []; }
 const pidx = pid => note.pages.findIndex(p => p.id === pid);
 function restore(sn) {
@@ -1365,6 +1377,7 @@ function restore(sn) {
   const hc = (p.h || PH) !== (sn.h || PH) || ((p.bg && p.bg.rot) || 0) !== ((sn.bg && sn.bg.rot) || 0);
   p.strokes = sn.strokes; p.texts = sn.texts; p.images = sn.images;
   if ('h' in sn) { if (sn.h) p.h = sn.h; else delete p.h; p.bg = sn.bg; p.covers = sn.covers; p.mm = sn.mm; }
+  if ('doors' in sn) p.doors = sn.doors;
   if (hc) layout(); else { layoutPageObjects(i); renderPage(i); } markDirty(i);
 }
 function step(dir) {
@@ -1605,7 +1618,7 @@ function cancelCur() {
   cur = null; reqDraw();
 }
 // Immer eine leere Seite am Ende bereithalten: man muss beim Schreiben nie selbst Seiten anlegen
-const pageBlank = p => !p.strokes.length && !p.texts.length && !p.images.length && !(p.covers || []).length && !p.bg && !p.mm;
+const pageBlank = p => !p.strokes.length && !p.texts.length && !p.images.length && !(p.covers || []).length && !p.bg && !p.mm && !(p.doors || []).length;
 function ensureSpare() { if (!note || !note.pages.length) return; if (!pageBlank(note.pages[note.pages.length - 1])) addPage(); }
 function maybeAddPage() { ensureSpare(); }
 
@@ -2898,6 +2911,7 @@ function rotatePage(i) {
   p.images = p.images.map(m => { const [cx, cy] = T(m.x + m.w / 2, m.y + m.h / 2), w = m.w * f, hh = m.h * f; return { ...m, x: cx - w / 2, y: cy - hh / 2, w, h: hh, rot: (m.rot || 0) + Math.PI / 2 }; });
   p.covers = (p.covers || []).map(c => ({ ...c, x: (H0 - c.y - c.h) * f, y: c.x * f, w: c.h * f, h: c.w * f }));
   if (p.mm) p.mm.nodes.forEach(n => { [n.x, n.y] = T(n.x, n.y); });
+  p.doors = (p.doors || []).map(d => { const [cx, cy] = T(d.x + DW / 2, d.y + DH / 2); return { ...d, x: Math.max(0, Math.min(PW - DW, cx - DW / 2)), y: Math.max(0, cy - DH / 2) }; });
   if (p.bg) p.bg = { ...p.bg, rot: ((p.bg.rot || 0) + 1) & 3 };
   const nH = PW * PW / H0; if (Math.abs(nH - PH) < 1) delete p.h; else p.h = Math.round(nH * 100) / 100;
   layout(); markDirty(i); toast(p.h && p.h < PW ? 'Seite gedreht (Querformat).' : 'Seite gedreht.');
@@ -3202,7 +3216,7 @@ function ckSVG(k) {
   if (k === 'ente') return wrap(grad('#fffbe6', '#ffe27a'), webLeg(40) + webLeg(60) + body(55, 37, 34) + `<path d="M50 23c-1-6 4-9 7-6s-1 6-4 4" stroke="#f3c94a" stroke-width="3" fill="none" stroke-linecap="round"/>` + wings(16, 84, 60, 8.5, 14, '#f8dc6a') + `<g class="ck-face">${eyes(47, 13)}${eyesX(47, 13)}${eyesZ(47, 13)}${cheeks(58, 24)}<ellipse cx="50" cy="60" rx="14" ry="6" fill="#ff9f2e"/><path d="M38 59.5q12 4 24 0" stroke="#de7a12" stroke-width="1.4" fill="none"/></g>`);
   return wrap(grad('#ffec8f', '#ffc42e'), std());
 }
-const CK = { fx: .9, fy: .8, hidden: false, design: 'klassisch', mode: 'frei', td: 1, phys: 'normal', count: 1, sound: false };
+const CK = { fx: .9, fy: .8, hidden: false, design: 'klassisch', mode: 'frei', td: 1, out: [], phys: 'normal', count: 1, sound: false };
 let chicks = [], ckRaf = 0, ckLast = 0, ckSaveT = 0, ckIdleT = performance.now(), ckBoxes = [], ckBoxT = 0, ckGridTop = 0, ckAC = null;
 const ckSave = () => { clearTimeout(ckSaveT); ckSaveT = setTimeout(() => { const c = chicks[0]; if (c && Number.isFinite(c.x)) { CK.fx = c.x / VW(); CK.fy = c.y / VH(); } kvSet('chick', { ...CK }); }, 500); };
 const ckPhys = () => CKP[CK.phys] || CKP.normal;
@@ -3254,29 +3268,28 @@ function groundUnder(x, fy, up, down, wide) {
   return best;
 }
 // ---- Kueken anlegen ----
-function mkChick(x, y) {
-  const d = CKD[CK.design] || CKD.klassisch, S = d.S, el = document.createElement('div');
+function mkChick(x, y, rec) {
+  const dk = rec && rec.design in CKD ? rec.design : CK.design in CKD ? CK.design : 'klassisch', d = CKD[dk], S = d.S, el = document.createElement('div');
   el.style.width = el.style.height = S + 'px';
-  el.innerHTML = `<div class="cq"><div class="cr">${ckSVG(CK.design in CKD ? CK.design : 'klassisch')}<div class="ckm"><i class="m-sh"><svg viewBox="0 0 58 16"><rect x="1" y="1" width="23" height="14" rx="6" fill="#16161a"/><rect x="34" y="1" width="23" height="14" rx="6" fill="#16161a"/><path d="M23 6h12" stroke="#16161a" stroke-width="3"/><path d="M6 5l7-2M39 5l7-2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/></svg></i><i class="m-vein"><svg viewBox="0 0 20 20"><path d="M8 2v4a2 2 0 0 1-2 2H2M12 2v4a2 2 0 0 0 2 2h4M8 18v-4a2 2 0 0 0-2-2H2M12 18v-4a2 2 0 0 1 2-2h4" stroke="#e8364f" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></i><i class="m-sweat"></i><i class="m-heye"><svg viewBox="0 0 20 18"><path d="M10 17S1 11 1 5.5A4.5 4.5 0 0 1 10 3a4.5 4.5 0 0 1 9 2.5C19 11 10 17 10 17z" fill="#ff4f7b"/></svg></i><i class="m-heye r"><svg viewBox="0 0 20 18"><path d="M10 17S1 11 1 5.5A4.5 4.5 0 0 1 10 3a4.5 4.5 0 0 1 9 2.5C19 11 10 17 10 17z" fill="#ff4f7b"/></svg></i></div></div></div><div class="cfx"><div class="ckstars"><div class="ckorb"><i>★</i><i>★</i><i>★</i></div></div><div class="ckz">z<span>z</span></div><div class="ckcue"><i></i><i></i><i></i></div></div><div class="cksh"></div>`;
+  el.innerHTML = `<div class="cq"><div class="cr">${ckSVG(dk)}<div class="ckm"><i class="m-sh"><svg viewBox="0 0 58 16"><rect x="1" y="1" width="23" height="14" rx="6" fill="#16161a"/><rect x="34" y="1" width="23" height="14" rx="6" fill="#16161a"/><path d="M23 6h12" stroke="#16161a" stroke-width="3"/><path d="M6 5l7-2M39 5l7-2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/></svg></i><i class="m-vein"><svg viewBox="0 0 20 20"><path d="M8 2v4a2 2 0 0 1-2 2H2M12 2v4a2 2 0 0 0 2 2h4M8 18v-4a2 2 0 0 0-2-2H2M12 18v-4a2 2 0 0 1 2-2h4" stroke="#e8364f" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></i><i class="m-sweat"></i><i class="m-heye"><svg viewBox="0 0 20 18"><path d="M10 17S1 11 1 5.5A4.5 4.5 0 0 1 10 3a4.5 4.5 0 0 1 9 2.5C19 11 10 17 10 17z" fill="#ff4f7b"/></svg></i><i class="m-heye r"><svg viewBox="0 0 20 18"><path d="M10 17S1 11 1 5.5A4.5 4.5 0 0 1 10 3a4.5 4.5 0 0 1 9 2.5C19 11 10 17 10 17z" fill="#ff4f7b"/></svg></i></div></div></div><div class="cfx"><div class="ckstars"><div class="ckorb"><i>★</i><i>★</i><i>★</i></div></div><div class="ckz">z<span>z</span></div><div class="ckcue"><i></i><i></i><i></i></div></div><div class="cksh"></div>`;
   $('#chicks').appendChild(el);
-  const c = { el, d, S, r: S * 0.46, x, y, vx: (Math.random() - .5) * 120, vy: 0, a: 0, av: 0, sq: 0, sqv: 0, sqA: -Math.PI / 2, st: 'air', face: Math.random() < .5 ? 1 : -1, next: 0, gt: '', ride: false, cls: '', blinkAt: performance.now() + 1500 + Math.random() * 3000, blinkTo: 0, peckTo: 0, dizzyT: 0, chirpT: 0, taps: [] };
+  const c = { el, d, S, rec, r: S * 0.46, x, y, vx: (Math.random() - .5) * 120, vy: 0, a: 0, av: 0, sq: 0, sqv: 0, sqA: -Math.PI / 2, st: 'air', face: Math.random() < .5 ? 1 : -1, next: 0, gt: '', ride: false, cls: '', blinkAt: performance.now() + 1500 + Math.random() * 3000, blinkTo: 0, peckTo: 0, dizzyT: 0, chirpT: 0, taps: [] };
   c.q = el.querySelector('.cq'); c.rot = el.querySelector('.cr'); c.sh = el.querySelector('.cksh'); c.ex = c.ey = 0; c.wvx = c.wvy = 0; c.h = 0; c.mood = pickMood(); c.moodUntil = performance.now() + 30000 + Math.random() * 30000; if (ckTD()) { c.st = 'stand'; c.next = performance.now() + 600; }
   bindChick(c); return c;
 }
 function ckBuild(keep) {
   const old = chicks; $('#chicks').innerHTML = ''; tdEd = null; chicks = [];
   if (CK.hidden) { ckSave(); return; }
-  const n = Math.max(1, Math.min(5, CK.count || 1));
-  for (let i = 0; i < n; i++) {
-    const o = keep && old[i], x = o ? o.x : Math.max(50, Math.min(VW() - 50, CK.fx * VW() - i * 70)), y = o ? o.y : Math.max(50, Math.min(VH() - 60, CK.fy * VH() - i * 30));
-    chicks.push(mkChick(x, y));
-  }
+  (CK.out || []).forEach((rec, i) => {                 // nur Kueken, die du aus ihrem Raum geholt hast
+    const o = keep && old.find(c => c.rec === rec), x = o ? o.x : Math.max(50, Math.min(VW() - 50, CK.fx * VW() - i * 70)), y = o ? o.y : Math.max(50, Math.min(VH() - 60, CK.fy * VH() - i * 30));
+    const c = mkChick(x, y, rec); if (o) { c.h = o.h || 0; c.mood = o.mood; c.moodUntil = o.moodUntil; } chicks.push(c);
+  });
   ckWake();
 }
 function ckWake() { if (!ckRaf && !CK.hidden && chicks.length && !document.hidden) { ckLast = 0; ckRaf = requestAnimationFrame(ckLoop); } }
 // ---- Hauptschleife ----
 function ckLoop(now) {
-  ckRaf = 0; if (document.hidden || CK.hidden || !chicks.length) return;
+  ckRaf = 0; if (document.hidden || CK.hidden || !chicks.length || roomOpen) return;
   const dt = ckLast ? Math.min(1 / 30, (now - ckLast) / 1000) : 1 / 60; ckLast = now;
   if (edOpen() && ckInkOn()) {                            // Seite scrollt/zoomt: wer auf deiner Tinte steht, faehrt mit (nur beim Spazieren)
     if (lastV && (lastV.tx !== tx || lastV.ty !== ty || lastV.z !== z)) {
@@ -3977,16 +3990,19 @@ function bindChick(c) {
     e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
     const now = performance.now(); ckIdleT = now; ckWake();
     const [px, py] = toCk(e.clientX, e.clientY); g = { id: e.pointerId, x0: px, y0: py, t0: now, s: [[now, px, py]], held: false };
-    g.lp = setTimeout(() => { if (g && !g.held) { g = null; chickSheet(); } }, 560);
+    g.lp = setTimeout(() => { if (g && !g.held) { g = null; chickSheet(c.rec); } }, 560);
   });
   el.addEventListener('pointermove', e => {
     if (!g || g.id !== e.pointerId) return; const now = performance.now(), [px, py] = toCk(e.clientX, e.clientY);
     g.s.push([now, px, py]); if (g.s.length > 16) g.s.shift();
     if (!g.held && Math.hypot(px - g.x0, py - g.y0) > 6) { g.held = true; clearTimeout(g.lp); grab(c, g.x0, g.y0); }
+    if (g.held && now - (g.hotT || 0) > 90) { g.hotT = now; const de = doorAt(e.clientX, e.clientY); if (de !== g.hot) { if (g.hot) g.hot.classList.remove('hot'); if (de) de.classList.add('hot'); g.hot = de; } }
     if (g.held && c.hold) { const h = c.hold, dt = Math.max(0.004, (now - h.lt) / 1000); h.vx += ((px - h.fx) / dt - h.vx) * 0.45; h.vy += ((py - h.fy) / dt - h.vy) * 0.45; h.fx = px; h.fy = py; h.lt = now; }
   });
   const up = e => {
-    if (!g || g.id !== e.pointerId) return; clearTimeout(g.lp); const G2 = g; g = null;
+    if (!g || g.id !== e.pointerId) return; clearTimeout(g.lp); const G2 = g; g = null; if (G2.hot) G2.hot.classList.remove('hot');
+    const de = G2.held && e.type === 'pointerup' ? doorAt(e.clientX, e.clientY) : null;
+    if (de && chickIn(c, de)) return;
     if (G2.held && c.hold) release(c, G2); else if (e.type === 'pointerup' && performance.now() - G2.t0 < 450) tapChick(c);
     ckWake();
   };
@@ -4020,24 +4036,24 @@ function ckInk(x, y) {                                    // neue Linie in der N
   if (CK.mode !== 'walk') return;
   for (const c of chicks) if ((c.st === 'stand' || c.st === 'walk') && Math.hypot(c.x - x, c.y - y) < 320 && Math.random() < 0.5) { c.goal = { x, t: performance.now() }; c.st = 'stand'; c.next = performance.now() + 700 + Math.random() * 900; }
 }
-function chickSheet() {
-  const on = (a, b) => a === b ? 'on' : '';
-  sheet(`<h3>Küken-Design</h3><div class="ckgrid">${Object.entries(CKD).map(([k, d]) => `<button data-a="ckd:${k}" class="ckd ${on(CK.design, k)}"><span class="ckpv">${ckSVG(k)}</span><span>${d.n}</span></button>`).join('')}</div>
+function chickSheet(rec) {
+  const on = (a, b) => a === b ? 'on' : '', cd = rec ? rec.design : CK.design;
+  sheet(`<h3>Küken-Design</h3><div class="ckgrid">${Object.entries(CKD).map(([k, d]) => `<button data-a="ckd:${k}" class="ckd ${on(cd, k)}"><span class="ckpv">${ckSVG(k)}</span><span>${d.n}</span></button>`).join('')}</div>
   <h3>Verhalten</h3><div class="seg"><button data-a="ckm:walk" class="${on(CK.mode, 'walk')}">Spazieren</button><button data-a="ckm:frei" class="${on(CK.mode, 'frei')}">Frei</button><button data-a="ckm:still" class="${on(CK.mode, 'still')}">Nur werfen</button></div>
   ${CK.mode === 'frei' ? `<h3>Laune${chicks[0] ? ': ' + moodOf(chicks[0]).n : ''}</h3><div class="chips">${Object.entries(MOODS).map(([k, m]) => `<button data-a="ckmo:${k}" class="${chicks[0] && chicks[0].mood === k ? 'on' : ''}">${m.n}</button>`).join('')}</div>` : ''}
   <h3>Physik</h3><div class="seg">${[['normal', 'Normal'], ['krass', 'Krass'], ['mond', 'Mond']].map(([v, n]) => `<button data-a="ckp:${v}" class="${on(CK.phys, v)}">${n}</button>`).join('')}</div>
-  <h3>Anzahl</h3><div class="seg">${[1, 2, 3, 4, 5].map(v => `<button data-a="ckn:${v}" class="${on(CK.count || 1, v)}">${v}</button>`).join('')}</div>
+  ${rec ? '<button class="mi" data-a="ckhome:1">Dieses Küken nach Hause bringen</button>' : ''}<p class="note">Küken wohnen hinter Küken-Türen. Zieh eine Tür aus der Werkzeugleiste auf eine Seite, tippe sie an und hol Küken heraus. Zurück: Küken auf die Tür ziehen.</p>
   <label class="mi">Piepsen<input type="checkbox" id="ckSnd" ${CK.sound ? 'checked' : ''}></label>
   <button class="mi" data-a="ckh:1">${CK.hidden ? 'Küken zeigen' : 'Küken verstecken'}</button>
   <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben, fährt beim Scrollen mit und macht Platz, wenn du daneben schreibst. Frei: wuselt durch die ganze Notiz, läuft auf deinen Strichen entlang und hüpft von Wort zu Wort, auch dort, wo nichts steht und wo du gerade nicht hinschaust (ein Knopf am Rand ruft es zurück), hat wechselnde Launen, schaut neugierig zu, wenn du schreibst, stolpert, tanzt und schläft irgendwann ein. Scrollen und Zoomen sind ihm egal. Nur werfen: bleibt liegen, wo es landet, auch beim Scrollen. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
     if (!a) return; const [k, v] = a.split(':');
-    if (k === 'ckd') { CK.design = v; ckBuild(true); }
+    if (k === 'ckd') { if (rec) rec.design = v; else { CK.design = v; for (const r of CK.out) r.design = v; } ckBuild(true); }
     if (k === 'ckm') { CK.mode = v; tDirty = true; for (const c of chicks) { c.ride = false; c.tgt = null; c.dance = 0; if (c.h) { c.y -= c.h; c.h = 0; } c.a = 0; c.av = 0; if (c.st !== 'held') { c.st = ckTD() ? 'stand' : 'air'; c.next = 0; } } }
     if (k === 'ckp') CK.phys = v;
     if (k === 'ckmo') for (const c of chicks) { setMood(c, v); c.moodUntil = performance.now() + 120000; c.next = 0; }
-    if (k === 'ckn') { CK.count = +v; ckBuild(true); }
+    if (k === 'ckhome') { const c = chicks.find(x => x.rec === rec); if (c) chickHome(c); closeSheet(); return; }
     if (k === 'ckh') { CK.hidden = !CK.hidden; ckBuild(); }
-    ckSave(); ckWake(); chickSheet();
+    ckSave(); ckWake(); chickSheet(rec);
   });
   $('#ckSnd').onchange = e => { CK.sound = e.target.checked; ckSave(); if (CK.sound && chicks[0]) { chicks[0].chirpT = 0; chirp(chicks[0], 1.3); } };
 }
@@ -4049,8 +4065,149 @@ addEventListener('pointerdown', () => { ckIdleT = performance.now(); }, true);
 async function chickInit() {
   try { const r = await kvGet('chick', null); if (r) Object.assign(CK, r); } catch (e) {}
   if (!(CK.design in CKD)) CK.design = 'klassisch';
-  if (!CK.td) { CK.td = 1; CK.mode = 'frei'; }            // einmalig auf den neuen Frei-Modus umstellen
+  if (!CK.td) { CK.td = 1; CK.mode = 'frei'; }
+  await roomsLoad();
+  if (!CK.v3) {                                          // Kueken ziehen in ihr Zuhause hinter der Kueken-Tuer
+    const home = newRoomRec('Zuhause'); for (let i = 0; i < Math.max(1, CK.count || 1); i++) home.chicks.push({ id: uid(), design: CK.design });
+    ROOMS.list.push(home); CK.out = []; CK.v3 = 1; roomsSave(); kvSet('chick', { ...CK });
+  }
+  if (!Array.isArray(CK.out)) CK.out = [];            // einmalig auf den neuen Frei-Modus umstellen
   ckLayer(); ckBuild();
+}
+// ================= Kueken-Tuer: Raeume in 3D =================
+const DW = 120, DH = 190;
+let roomH = null, ROOMS = { list: [] }, roomOpen = false, doorDragEnd = 0, roomsSaveT = 0, roomModP = null, doorG = null;
+async function roomsLoad() { try { const r = await kvGet('rooms', null); if (r && Array.isArray(r.list)) ROOMS = r; } catch (e) {} }
+function roomsSave() { clearTimeout(roomsSaveT); roomsSaveT = setTimeout(() => { kvSet('rooms', ROOMS); }, 300); }
+const roomById = id => ROOMS.list.find(r => r.id === id);
+const roomMod = () => roomModP || (roomModP = import('./room3d.mjs').catch(e => { roomModP = null; throw e; }));
+function newRoomRec(name) {                              // gleiche Einrichtung wie im 3D-Modul
+  const it = (t, x, z, c) => ({ id: uid(), t, x, z, ry: 0, c });
+  return { id: uid(), name: name || 'Zimmer', wall: '#f4e9dc', pattern: 'uni', floor: 'holz', chicks: [],
+    items: [it('teppich', 0, 0.4, '#f2a541'), it('napf', 1.6, 0.9, '#e86a5a'), it('bett', -1.9, -1.7, '#4fa3d8'), it('pflanze', 2.55, -2.05, '#7cc47f'), it('lampe', -2.6, 0.3, '#f6f1e7'), it('haus', 1.6, -1.8, '#6b4f3a')] };
+}
+function doorHTML(d) {
+  const r = roomById(d.room), n = r ? r.chicks.length : 0, name = r ? r.name : 'Raum wählen';
+  const heads = Array.from({ length: Math.min(3, n) }, (_, k) => `<circle cx="${40 + k * 6}" cy="${48 + (k % 2) * 2}" r="3.4" fill="#ffd23d"/><circle cx="${41 + k * 6}" cy="${47 + (k % 2) * 2}" r=".8" fill="#2a2a2a"/>`).join('');
+  return `<svg class="fr" viewBox="0 0 120 190" preserveAspectRatio="none"><defs><radialGradient id="dgl" cx="50%" cy="72%" r="72%"><stop offset="0" stop-color="#ffe6b5"/><stop offset=".55" stop-color="#e7a861"/><stop offset="1" stop-color="#6b4424"/></radialGradient></defs><path d="M6 190V62a54 54 0 0 1 108 0v128z" fill="#5b3a22"/><path d="M14 190V64a46 46 0 0 1 92 0v126z" fill="url(#dgl)"/><rect x="0" y="184" width="120" height="6" rx="2" fill="#43291a"/></svg>
+<div class="leaf"><svg viewBox="0 0 92 176" preserveAspectRatio="none"><defs><linearGradient id="dlf" x1="0" x2="1"><stop offset="0" stop-color="#bf7c43"/><stop offset="1" stop-color="#985c2e"/></linearGradient></defs><path d="M0 176V46a46 46 0 0 1 92 0v130z" fill="url(#dlf)" stroke="#6e4322" stroke-width="2"/><circle cx="46" cy="46" r="17" fill="#ffe7b3"/>${heads}<circle cx="46" cy="46" r="17" fill="none" stroke="#6e4322" stroke-width="3.2"/><path d="M46 29v34M29 46h34" stroke="#6e4322" stroke-width="2.2"/><rect x="13" y="96" width="66" height="30" rx="5" fill="rgba(0,0,0,.08)" stroke="#7d4c26" stroke-width="2.2"/><rect x="13" y="134" width="66" height="32" rx="5" fill="none" stroke="#7d4c26" stroke-width="2.2"/><circle cx="78" cy="118" r="4.8" fill="#f1c24a" stroke="#a87a17" stroke-width="1.4"/></svg><span class="dn">${esc(name)}</span></div>`;
+}
+const doorEl = id => document.querySelector(`.door[data-id="${id}"]`);
+function doorAt(x, y) { for (const e of document.elementsFromPoint(x, y)) { if (e.id === 'doorGhost') continue; const d = e.closest && e.closest('.pg .door'); if (d) return d; } return null; }
+function doorRect(el) { const q = el.querySelector('.fr').getBoundingClientRect(); return { left: q.left + q.width * 0.117, top: q.top + q.height * 0.1, right: q.right - q.width * 0.117, bottom: q.bottom - q.height * 0.03 }; }
+function refreshDoors() { if (!note) return; document.querySelectorAll('.pg .door').forEach(e => { const p = note.pages[+e.dataset.pg], d = p && (p.doors || []).find(x => x.id === e.dataset.id); if (d) e.innerHTML = doorHTML(d); }); }
+const ckSound = p => chirp({ d: { mass: 1 }, chirpT: 0 }, p);
+// Tuer aus der Werkzeugleiste ziehen
+$('#tb').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button[data-u="door"]'); if (!b || !note) return;
+  roomMod().catch(() => {});
+  const g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, ghost: null };
+  const mv = ev => {
+    if (ev.pointerId !== g.id) return;
+    if (!g.ghost && Math.hypot(ev.clientX - g.x0, ev.clientY - g.y0) > 10) { g.ghost = document.createElement('div'); g.ghost.id = 'doorGhost'; g.ghost.className = 'door'; g.ghost.innerHTML = doorHTML({ room: (ROOMS.list[0] || {}).id }); document.body.appendChild(g.ghost); }
+    if (g.ghost) g.ghost.style.transform = `translate(${ev.clientX - 32}px,${ev.clientY - 84}px)`;
+  };
+  const upd = ev => {
+    if (ev.pointerId !== g.id) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', upd); removeEventListener('pointercancel', upd);
+    if (!g.ghost) return; g.ghost.remove(); doorDragEnd = performance.now();
+    const hit = ev.type === 'pointerup' && toPage(ev.clientX, ev.clientY); if (hit) placeDoor(hit.i, hit.x, hit.y + DH * 0.3);
+  };
+  addEventListener('pointermove', mv); addEventListener('pointerup', upd); addEventListener('pointercancel', upd);
+});
+function placeDoorCenter() { if (!note) return; const hit = toPage(innerWidth / 2, innerHeight / 2) || { i: curPageIndex(), x: PW / 2, y: 400 }; placeDoor(hit.i, hit.x, hit.y); }
+function placeDoor(i, px, py) {
+  const p = note.pages[i]; if (!p) return; pushHist(i);
+  const used = new Set(); note.pages.forEach(q => (q.doors || []).forEach(d => used.add(d.room)));
+  if (!ROOMS.list.length) { ROOMS.list.push(newRoomRec('Zuhause')); roomsSave(); }
+  const freeR = ROOMS.list.filter(r => !used.has(r.id)), r = ROOMS.list.length === 1 ? ROOMS.list[0] : freeR.length === 1 ? freeR[0] : null;
+  const d = { id: uid(), x: Math.max(0, Math.min(PW - DW, px - DW / 2)), y: Math.max(0, Math.min(phOf(i) - DH, py - DH * 0.8)), room: r ? r.id : null };
+  (p.doors = p.doors || []).push(d); layoutPageObjects(i); markDirty(i); maybeAddPage(i);
+  const el = doorEl(d.id); if (el && !reduced()) el.animate([{ transform: 'translateY(-40px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+  if (!r) roomPickSheet(d, i); else toast('Tür antippen zum Reingehen, gedrückt halten für mehr.');
+}
+function roomPickSheet(d, i) {
+  sheet(`<h3>Welcher Raum ist hinter der Tür?</h3>${ROOMS.list.map(r => `<button class="mi" data-a="r:${r.id}">${esc(r.name)}<span class="chev">${r.chicks.length} Küken  ›</span></button>`).join('')}<button class="mi" data-a="new">Neuer Raum</button>`, a => {
+    if (!a) return; let r;
+    if (a === 'new') { r = newRoomRec('Raum ' + (ROOMS.list.length + 1)); ROOMS.list.push(r); roomsSave(); } else r = roomById(a.slice(2));
+    if (r) { d.room = r.id; layoutPageObjects(i); markDirty(i); } closeSheet();
+  }, true);
+}
+function doorMenu(d, i) {
+  const r = roomById(d.room);
+  sheet(`<h3>${esc(r ? r.name : 'Küken-Tür')}</h3><button class="mi" data-a="in">Reingehen</button><button class="mi" data-a="pick">Anderen Raum verbinden</button>${r ? '<button class="mi" data-a="ren">Raum umbenennen</button>' : ''}<button class="mi red" data-a="del">Tür entfernen</button><p class="note">Der Raum und seine Küken bleiben, auch wenn die Tür weg ist.</p>`, a => {
+    if (!a) return; closeSheet();
+    if (a === 'in') { const el = doorEl(d.id); if (el) enterDoor(d, i, el); }
+    if (a === 'pick') roomPickSheet(d, i);
+    if (a === 'ren' && r) { const n = prompt('Name des Raums', r.name); if (n && n.trim()) { r.name = n.trim().slice(0, 30); roomsSave(); refreshDoors(); } }
+    if (a === 'del') { pushHist(i); const p = note.pages[i]; p.doors = (p.doors || []).filter(x => x !== d); layoutPageObjects(i); markDirty(i); }
+  }, true);
+}
+// Tuer anfassen: antippen = rein, ziehen = verschieben, halten = Menue
+$('#sheet').addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('.door'); if (!el || !note) return;
+  e.stopPropagation(); e.preventDefault(); roomMod().catch(() => {});
+  const i = +el.dataset.pg, p = note.pages[i], d = p && (p.doors || []).find(x => x.id === el.dataset.id); if (!d) return;
+  try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  const g = doorG = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: false, d, i, el, p0: toPageIn(i, e.clientX, e.clientY), dx0: d.x, dy0: d.y };
+  g.lp = setTimeout(() => { if (doorG === g && !g.moved) { g.done = true; if (navigator.vibrate) navigator.vibrate(8); doorMenu(d, i); } }, 600);
+});
+addEventListener('pointermove', e => {
+  const g = doorG; if (!g || e.pointerId !== g.id || g.done) return;
+  if (!g.moved && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 8) { g.moved = true; clearTimeout(g.lp); pushHist(g.i); g.el.classList.add('lift'); }
+  if (g.moved) { const q = toPageIn(g.i, e.clientX, e.clientY), s = W / PW; g.d.x = Math.max(0, Math.min(PW - DW, g.dx0 + q.x - g.p0.x)); g.d.y = Math.max(0, Math.min(phOf(g.i) - DH, g.dy0 + q.y - g.p0.y)); g.el.style.left = g.d.x * s + 'px'; g.el.style.top = g.d.y * s + 'px'; }
+});
+const doorUp = e => {
+  const g = doorG; if (!g || e.pointerId !== g.id) return; doorG = null; clearTimeout(g.lp);
+  if (g.moved) { g.el.classList.remove('lift'); markDirty(g.i); return; }
+  if (!g.done && e.type === 'pointerup' && performance.now() - g.t0 < 600) enterDoor(g.d, g.i, g.el);
+};
+addEventListener('pointerup', doorUp); addEventListener('pointercancel', doorUp);
+async function enterDoor(d, i, el) {
+  if (roomOpen) return;
+  const r = roomById(d.room); if (!r) { roomPickSheet(d, i); return; }
+  roomOpen = true; el.classList.add('open'); ckSound(1.2);
+  let M; try { [M] = await Promise.all([roomMod(), new Promise(res => setTimeout(res, 320))]); } catch (err) { roomOpen = false; el.classList.remove('open'); toast('Der Raum konnte nicht geladen werden.'); return; }
+  $('#chicks').style.visibility = 'hidden'; endTextEdit(); clearSel();
+  const cur = () => doorEl(d.id) || el;
+  try {
+    roomH = await M.openRoom({ rooms: ROOMS, room: r, save: roomsSave, step: RS && RS.room ? (s, o, w, dd, dt) => RS.room(s, o, w, dd, dt) : null, sound: ckSound,
+      total: () => ROOMS.list.reduce((a, x) => a + x.chicks.length, 0) + CK.out.length, fromRect: doorRect(el), doorRect: () => doorRect(cur()),
+      onExit: out => {
+        roomOpen = false; $('#chicks').style.visibility = ''; refreshDoors(); const e2 = cur(); e2.classList.add('open'); setTimeout(() => e2.classList.remove('open'), out ? 900 : 420);
+        if (out) chickOut(out, d, i); ckWake();
+      } });
+  } catch (err) { roomOpen = false; $('#chicks').style.visibility = ''; el.classList.remove('open'); toast('3D geht auf diesem Gerät nicht: ' + (err.message || err)); }
+}
+function chickOut(rec, d, i) {                           // aus 3D wird 2D: das Kueken klappt an der Tuer flach und huepft heraus
+  rec.home = rec.home || d.room; CK.out.push(rec); ckSave(); ckBuild(true);
+  tdEd = edOpen(); tdV = edOpen() ? { tx, ty, z } : null;              // nicht von oben hereinplumpsen: es kommt aus der Tuer
+  const c = chicks.find(x => x.rec === rec); if (!c) return;
+  const [sx, sy] = pageToScreen(i, d.x + DW / 2, d.y + DH * 0.96), [lx, ly] = toCk(sx, sy);
+  c.k = ckZoomK(); c.r = c.S * 0.46 * c.k; c.x = lx; c.y = ly - c.r; c.h = 0; c.st = ckTD() ? 'stand' : 'air'; c.next = performance.now() + 900;
+  if (!reduced()) c.q.animate([{ transform: 'perspective(260px) rotateY(88deg) scale(1.3)', filter: 'brightness(1.7) saturate(1.3)' }, { transform: 'perspective(260px) rotateY(-14deg) scale(1.06)', filter: 'brightness(1.15)', offset: .6 }, { transform: 'none', filter: 'none' }], { duration: 700, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+  setTimeout(() => { if (ckTD() && c.st !== 'held') tdJump(c, (Math.random() - .5) * 60, 70 * (c.k || 1), 34); feathers(c, 2); chirp(c, 1.5); }, 420);
+  ckWake();
+}
+function chickIn(c, del) {                               // auf die Tuer gezogen: ab nach Hause
+  const i = +del.dataset.pg, p = note && note.pages[i], d = p && (p.doors || []).find(x => x.id === del.dataset.id), r = d && roomById(d.room);
+  if (!r) return false;
+  const q = doorRect(del), [tx2, ty2] = toCk((q.left + q.right) / 2, q.top + (q.bottom - q.top) * 0.55);
+  chicks = chicks.filter(x => x !== c); if (c.ind) c.ind.remove();
+  CK.out = CK.out.filter(x => x !== c.rec); r.chicks.push(c.rec); c.rec.home = r.id; ckSave(); roomsSave();
+  del.classList.add('open'); setTimeout(() => { del.classList.remove('open'); refreshDoors(); }, 650); chirp(c, 1.3);
+  const from = c.el.style.transform;
+  if (reduced()) c.el.remove();
+  else c.el.animate([{ transform: from, opacity: 1 }, { transform: `translate3d(${tx2 - c.S / 2}px,${ty2 - c.S * 0.52}px,0) scale(.25) rotateY(90deg)`, opacity: .15 }], { duration: 460, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }).onfinish = () => c.el.remove();
+  return true;
+}
+function chickHome(c) {                                  // zurueck in sein Zuhause (durch eine sichtbare Tuer, sonst direkt)
+  const vis = [...document.querySelectorAll('.pg .door')].filter(e => { const q = e.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; });
+  if (vis.length && chickIn(c, vis[0])) return;
+  if (!ROOMS.list.length) ROOMS.list.push(newRoomRec('Zuhause'));
+  const r = roomById(c.rec.home) || ROOMS.list[0];
+  chicks = chicks.filter(x => x !== c); if (c.ind) c.ind.remove(); CK.out = CK.out.filter(x => x !== c.rec); r.chicks.push(c.rec); ckSave(); roomsSave(); refreshDoors();
+  c.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).onfinish = () => c.el.remove();
+  toast('Ist zu Hause in „' + r.name + '“.');
 }
 // ================= Start =================
 (async () => {

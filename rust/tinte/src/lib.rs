@@ -174,6 +174,88 @@ pub unsafe extern "C" fn mask_from_rgba(rgba: *const u8, cells: usize, out: *mut
     for i in 0..cells { o[i] = (s[i * 4 + 3] > 50) as u8; }
 }
 
+// ---------- Kueken-Raum (3D, Draufsicht auf den Boden) ----------
+
+/// Ein Schritt fuer alle Kueken im Raum: zum Ziel steuern (anfahren, abbremsen),
+/// einander ausweichen, um Moebel herumlaufen, nicht durch Waende.
+/// Je Kueken 8 Werte: x, z, vx, vz, zielx, zielz, radius, tempo (tempo 0 = steht still / sitzt auf Moebel).
+/// Je Hindernis 4 Werte: x0, z0, x1, z1 (Kasten auf dem Boden). Raum: x in [-w/2, w/2], z in [-d/2, d/2].
+#[no_mangle]
+pub unsafe extern "C" fn room_step(st: *mut f32, n: usize, obs: *const f32, m: usize, w: f32, d: f32, dt: f32) {
+    let s = slice_mut(st, n * 8);
+    let o = slice(obs, m * 4);
+    let (hw, hd) = (w * 0.5, d * 0.5);
+    for i in 0..n {
+        let b = i * 8;
+        let (x, z, mut vx, mut vz, tx, tz, r, sp) = (s[b], s[b + 1], s[b + 2], s[b + 3], s[b + 4], s[b + 5], s[b + 6], s[b + 7]);
+        if sp <= 0.0 { s[b + 2] = 0.0; s[b + 3] = 0.0; continue; }
+        let (dx, dz) = (tx - x, tz - z);
+        let dist = (dx * dx + dz * dz).sqrt();
+        let des = sp * (dist / (r * 3.0)).min(1.0);
+        let (mut ax, mut az) = if dist > 1e-4 { (dx / dist * des - vx, dz / dist * des - vz) } else { (-vx, -vz) };
+        let side = 1.0f32;
+        for j in 0..n {
+            if j == i { continue; }
+            let (ox, oz) = (x - s[j * 8], z - s[j * 8 + 1]);
+            let od = (ox * ox + oz * oz).sqrt();
+            let r0 = (r + s[j * 8 + 6]) * 1.6;
+            if od > 1e-4 && od < r0 {
+                let k = (1.0 - od / r0) * sp.max(0.3) * 2.4;
+                ax += ox / od * k - oz / od * k * 0.35;
+                az += oz / od * k + ox / od * k * 0.35;
+            }
+        }
+        for k in 0..m {
+            let (x0, z0, x1, z1) = (o[k * 4], o[k * 4 + 1], o[k * 4 + 2], o[k * 4 + 3]);
+            let (qx, qz) = (x.clamp(x0, x1), z.clamp(z0, z1));
+            let (px, pz) = (x - qx, z - qz);
+            let pd = (px * px + pz * pz).sqrt();
+            let reach = r * 2.2;
+            if pd > 1e-4 && pd < reach {
+                let f = (1.0 - pd / reach) * sp.max(0.3) * 3.0;
+                // wegdruecken und seitlich vorbeilenken (Richtung, die naeher am Ziel liegt)
+                let (nx, nz) = (px / pd, pz / pd);
+                let (t1x, t1z) = (-nz, nx);
+                let (cx, cz) = ((x0 + x1) * 0.5, (z0 + z1) * 0.5);   // um die Seite herum, auf der das Kueken schon ist
+                let turn = if t1x * (x - cx) + t1z * (z - cz) >= 0.0 { 1.0 } else { -1.0 } * side;
+                ax += nx * f + t1x * f * 0.8 * turn;
+                az += nz * f + t1z * f * 0.8 * turn;
+            }
+        }
+        let resp = (5.0 * dt).min(1.0);
+        vx += ax * resp; vz += az * resp;
+        let mut nx = x + vx * dt;
+        let mut nz = z + vz * dt;
+        for k in 0..m {                                   // nie in Moebel hinein
+            let (x0, z0, x1, z1) = (o[k * 4] - r, o[k * 4 + 1] - r, o[k * 4 + 2] + r, o[k * 4 + 3] + r);
+            if nx > x0 && nx < x1 && nz > z0 && nz < z1 {
+                let (pl, pr, pt, pb) = (nx - x0, x1 - nx, nz - z0, z1 - nz);
+                let mn = pl.min(pr).min(pt).min(pb);
+                if mn == pl { nx = x0; vx = vx.min(0.0); } else if mn == pr { nx = x1; vx = vx.max(0.0); }
+                else if mn == pt { nz = z0; vz = vz.min(0.0); } else { nz = z1; vz = vz.max(0.0); }
+            }
+        }
+        if nx < -hw + r { nx = -hw + r; vx = vx.max(0.0); } else if nx > hw - r { nx = hw - r; vx = vx.min(0.0); }
+        if nz < -hd + r { nz = -hd + r; vz = vz.max(0.0); } else if nz > hd - r { nz = hd - r; vz = vz.min(0.0); }
+        s[b] = nx; s[b + 1] = nz; s[b + 2] = vx; s[b + 3] = vz;
+    }
+    for i in 0..n {                                       // Ueberlappung aufloesen
+        for j in (i + 1)..n {
+            if s[i * 8 + 7] <= 0.0 && s[j * 8 + 7] <= 0.0 { continue; }
+            let (ox, oz) = (s[j * 8] - s[i * 8], s[j * 8 + 1] - s[i * 8 + 1]);
+            let od = (ox * ox + oz * oz).sqrt();
+            let rr = s[i * 8 + 6] + s[j * 8 + 6];
+            if od > 1e-4 && od < rr {
+                let p = (rr - od) * 0.5;
+                let (fi, fj): (f32, f32) = (if s[i * 8 + 7] > 0.0 { 1.0 } else { 0.0 }, if s[j * 8 + 7] > 0.0 { 1.0 } else { 0.0 });
+                let t = (fi + fj).max(1.0);
+                s[i * 8] -= ox / od * p * 2.0 * fi / t; s[i * 8 + 1] -= oz / od * p * 2.0 * fi / t;
+                s[j * 8] += ox / od * p * 2.0 * fj / t; s[j * 8 + 1] += oz / od * p * 2.0 * fj / t;
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -193,6 +275,18 @@ mod tests {
         let n = line.len() / 3;
         assert_eq!(unsafe { erase_hit(line.as_ptr(), n, 50.0, 3.0, 4.0, 1) }, 1);
         assert_eq!(unsafe { split(line.as_ptr(), n, 50.0, 0.0, 6.0) }, 2);
+    }
+    #[test]
+    fn room_walks_around_box() {
+        // Kueken links vom Kasten, Ziel rechts: muss ankommen, ohne in den Kasten zu geraten
+        let mut st = [-1.5f32, 0.0, 0.0, 0.0, 1.5, 0.05, 0.15, 0.8];
+        let obs = [-0.4f32, -0.3, 0.4, 0.3];
+        for _ in 0..1200 {
+            unsafe { room_step(st.as_mut_ptr(), 1, obs.as_ptr(), 1, 5.0, 4.0, 1.0 / 60.0) };
+            let (x, z) = (st[0], st[1]);
+            assert!(!(x > -0.4 - 0.149 && x < 0.4 + 0.149 && z > -0.3 - 0.149 && z < 0.3 + 0.149), "im Kasten bei {x},{z}");
+        }
+        assert!((st[0] - 1.5).abs() < 0.1 && (st[1] - 0.05).abs() < 0.1, "nicht angekommen: {},{}", st[0], st[1]);
     }
     #[test]
     fn lasso() {
