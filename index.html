@@ -361,12 +361,19 @@ html{touch-action:pan-x pan-y}
 .bl{display:flex;gap:8px;padding:2px 18px 10px;color:var(--mute);font-size:12px}.bl span{flex:1;text-align:center}
 .pres{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 8px}.pres button{border:1px solid var(--line);display:flex;align-items:center;gap:6px;min-height:44px}.pres i{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid var(--line)}
 .pg img.bgimg{position:absolute;pointer-events:none;-webkit-user-drag:none}.pg canvas.bgc{position:absolute;pointer-events:none}
-.pg .door{position:absolute;z-index:4;touch-action:none;perspective:700px;-webkit-user-select:none;user-select:none;cursor:pointer;filter:drop-shadow(0 8px 10px rgba(60,35,10,.28));transition:filter .2s,transform .2s}
-.door .fr{position:absolute;inset:0;width:100%;height:100%;display:block}
-.door .leaf{position:absolute;left:11.7%;top:12%;width:76.7%;height:85%;transform-origin:0 50%;transition:transform .5s cubic-bezier(.5,0,.2,1);transform:rotateY(-17deg)}.door:not(.open):hover .leaf{transform:rotateY(-26deg)}.door .leaf svg{width:100%;height:100%;display:block}
-.door .dn{position:absolute;left:10%;right:10%;top:61%;text-align:center;font-weight:700;font-family:ui-rounded,-apple-system,system-ui,sans-serif;line-height:1.1;color:#fff3dc;text-shadow:0 1px 2px rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.door.open .leaf{transform:rotateY(-80deg)}.door.hot{filter:drop-shadow(0 0 16px rgba(255,190,80,.95));transform:scale(1.05)}.door.lift{filter:drop-shadow(0 18px 18px rgba(60,35,10,.35));transform:scale(1.04)}
-#doorGhost{position:fixed;left:0;top:0;z-index:90;width:64px;height:100px;pointer-events:none;opacity:.92;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
+.pg .door{position:absolute;z-index:4;touch-action:none;perspective:520px;perspective-origin:50% 40%;-webkit-user-select:none;user-select:none;cursor:pointer;transition:transform .2s}
+.door .dsh{position:absolute;left:-6%;right:-14%;bottom:-3.5%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,20,.28),rgba(40,30,20,0))}
+.door .dw{position:absolute;left:8%;right:8%;top:4%;bottom:3%;border-radius:22% 22% 6% 6%/14% 14% 4% 4%;background:radial-gradient(120% 90% at 50% 70%,#ffe2b0,#c98a4d 70%,#7a4f2c) center/cover;box-shadow:inset 7px 0 10px -3px rgba(0,0,0,.45),inset 0 9px 12px -4px rgba(0,0,0,.4),inset -2px 0 4px rgba(0,0,0,.15),0 0 0 3.2px #3a3f48;overflow:hidden}
+.door .dw::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 7px 0 10px -3px rgba(0,0,0,.45),inset 0 9px 12px -4px rgba(0,0,0,.4)}
+.door .dl{position:absolute;left:8%;right:8%;top:4%;bottom:3%;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.5,0,.2,1);transform:rotateY(-36deg)}
+.door .dl .f{position:absolute;inset:0;border-radius:22% 22% 6% 6%/14% 14% 4% 4%;background:linear-gradient(100deg,#f3efe8,#e3ddd2);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.door .dl .f::after{content:'';position:absolute;right:11%;top:52%;width:9%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f4d27a,#b8892c);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.door .dl .e{position:absolute;right:0;top:4%;bottom:1%;width:7%;transform-origin:100% 50%;transform:rotateY(-90deg);background:linear-gradient(#c9c2b6,#b3ab9e);border-radius:2px}
+.door:not(.open):hover .dl{transform:rotateY(-46deg)}
+.door .dn{position:absolute;left:-20%;right:-20%;top:101.5%;text-align:center;font-weight:600;font-family:-apple-system,system-ui,sans-serif;font-size:.62em;letter-spacing:.02em;color:var(--mute,#8a8f98);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.door.open .dl{transform:rotateY(-78deg)}
+.door.hot{filter:drop-shadow(0 0 16px rgba(255,190,80,.95));transform:scale(1.05)}.door.lift{filter:drop-shadow(0 18px 18px rgba(60,35,10,.35));transform:scale(1.04)}
+#doorGhost{perspective:520px;font-size:10px;position:fixed;left:0;top:0;z-index:90;width:64px;height:100px;pointer-events:none;opacity:.92;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:6px 16px 12px}
 .pt{display:flex;flex-direction:column;gap:6px}
 .pth{padding:0;min-height:0;aspect-ratio:1/1.414;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -4096,18 +4103,13 @@ function newRoomRec(name) {                              // gleiche Einrichtung 
   return { id: uid(), name: name || 'Zimmer', wall: '#f4e9dc', pattern: 'uni', floor: 'holz', chicks: [],
     items: [it('teppich', 0, 0.4, '#f2a541'), it('napf', 1.6, 0.9, '#e86a5a'), it('bett', -1.9, -1.7, '#4fa3d8'), it('pflanze', 2.55, -2.05, '#7cc47f'), it('lampe', -2.6, 0.3, '#f6f1e7'), it('haus', 1.6, -1.8, '#6b4f3a')] };
 }
-function doorHTML(d) {
-  const r = roomById(d.room), n = r ? r.chicks.length : 0, name = r ? r.name : 'Raum wählen';
-  const shot = r && SHOTS[r.id], cid = 'dc' + d.id;
-  const heads = shot ? `<clipPath id="${cid}w"><circle cx="46" cy="46" r="17"/></clipPath><image href="${shot}" x="-20" y="-58" width="132" height="246" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid}w)"/><path d="M33 38a17 17 0 0 1 16-9" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/>`
-    : Array.from({ length: Math.min(3, n) }, (_, k) => `<circle cx="${40 + k * 6}" cy="${48 + (k % 2) * 2}" r="3.4" fill="#ffd23d"/><circle cx="${41 + k * 6}" cy="${47 + (k % 2) * 2}" r=".8" fill="#2a2a2a"/>`).join('');
-  const inside = shot ? `<clipPath id="${cid}f"><path d="M14 190V64a46 46 0 0 1 92 0v126z"/></clipPath><image href="${shot}" x="14" y="18" width="92" height="172" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid}f)"/><path d="M14 190V64a46 46 0 0 1 92 0v126z" fill="url(#dgl)" opacity=".18"/>` : '<path d="M14 190V64a46 46 0 0 1 92 0v126z" fill="url(#dgl)"/>';
-  return `<svg class="fr" viewBox="0 0 120 190" preserveAspectRatio="none"><defs><radialGradient id="dgl" cx="50%" cy="72%" r="72%"><stop offset="0" stop-color="#ffe6b5"/><stop offset=".55" stop-color="#e7a861"/><stop offset="1" stop-color="#6b4424"/></radialGradient></defs><path d="M6 190V62a54 54 0 0 1 108 0v128z" fill="#5b3a22"/>${inside}<rect x="0" y="184" width="120" height="6" rx="2" fill="#43291a"/></svg>
-<div class="leaf"><svg viewBox="0 0 92 176" preserveAspectRatio="none"><defs><linearGradient id="dlf" x1="0" x2="1"><stop offset="0" stop-color="#bf7c43"/><stop offset="1" stop-color="#985c2e"/></linearGradient></defs><path d="M0 176V46a46 46 0 0 1 92 0v130z" fill="url(#dlf)" stroke="#6e4322" stroke-width="2"/><circle cx="46" cy="46" r="17" fill="#ffe7b3"/>${heads}<circle cx="46" cy="46" r="17" fill="none" stroke="#6e4322" stroke-width="3.2"/><path d="M46 29v34M29 46h34" stroke="#6e4322" stroke-width="2.2"/><rect x="13" y="96" width="66" height="30" rx="5" fill="rgba(0,0,0,.08)" stroke="#7d4c26" stroke-width="2.2"/><rect x="13" y="134" width="66" height="32" rx="5" fill="none" stroke="#7d4c26" stroke-width="2.2"/><circle cx="78" cy="118" r="4.8" fill="#f1c24a" stroke="#a87a17" stroke-width="1.4"/></svg><span class="dn">${esc(name)}</span></div>`;
+function doorHTML(d) {                                   // schlichte Tuer mit Tiefe: Oeffnung mit Laibung, Tuerblatt mit Kante, Blick in den Raum
+  const r = roomById(d.room), shot = r && SHOTS[r.id], name = r ? r.name : 'Raum wählen';
+  return `<i class="dsh"></i><div class="dw"${shot ? ` style="background:url('${shot}') center 62%/cover"` : ''}></div><div class="dl"><i class="e"></i><i class="f"></i></div><span class="dn">${esc(name)}</span>`;
 }
 const doorEl = id => document.querySelector(`.door[data-id="${id}"]`);
 function doorAt(x, y) { for (const e of document.elementsFromPoint(x, y)) { if (e.id === 'doorGhost') continue; const d = e.closest && e.closest('.pg .door'); if (d) return d; } return null; }
-function doorRect(el) { const q = el.querySelector('.fr').getBoundingClientRect(); return { left: q.left + q.width * 0.117, top: q.top + q.height * 0.1, right: q.right - q.width * 0.117, bottom: q.bottom - q.height * 0.03 }; }
+function doorRect(el) { const q = el.querySelector('.dw').getBoundingClientRect(); return { left: q.left, top: q.top, right: q.right, bottom: q.bottom }; }
 function refreshDoors() { if (!note) return; document.querySelectorAll('.pg .door').forEach(e => { const p = note.pages[+e.dataset.pg], d = p && (p.doors || []).find(x => x.id === e.dataset.id); if (d) e.innerHTML = doorHTML(d); }); }
 const ckSound = p => chirp({ d: { mass: 1 }, chirpT: 0 }, p);
 // Tuer aus der Werkzeugleiste ziehen
