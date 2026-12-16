@@ -1578,7 +1578,7 @@ function finishCur(e) {                 // laufenden Strich / Auswahl abschliess
   if (c.kind === 'stroke') {
     if (e && e.type === 'pointerup' && !c.frozen && !c.straight) tailPoint(c, e);
     c.st.pts = new Float32Array(c.pts); delete c.st.live; delete c.st.bb; if (rec) { c.st.rt = Date.now() - recT0; c.st.ra = recId; }
-    note.pages[c.i].strokes.push(c.st); commitStroke(c.i, c.st); markDirty(c.i); maybeAddPage(c.i); flowAfter(c.i, c.st);
+    note.pages[c.i].strokes.push(c.st); commitStroke(c.i, c.st); if (c.st.tool !== 'hl') ckLastInk = { i: c.i, st: c.st, t: performance.now() }; markDirty(c.i); maybeAddPage(c.i); flowAfter(c.i, c.st);
     { const P = c.st.pts, n = P.length; if (n) { const [sx, sy] = pageToScreen(c.i, P[n - 3], P[n - 2]); ckInk(sx, sy); } }
   } else if (c.kind === 'erase') { if (c.removed) markDirty(c.i); else hist.pop(); }
   else if (c.kind === 'lasso') { makeSel(c.i, c.poly); if (sel && SET.bubble !== false) bubbleOpen(); }
@@ -1748,7 +1748,10 @@ function startGesture() {
   const prev = gesture;
   if (prev && prev.sel) { if (t.length === 2) selGestureStart(t); return; }      // Auswahl-Geste laeuft weiter, bis alle Finger weg sind
   // zwei Finger auf der Auswahl: drehen, groesser/kleiner, verschieben
-  if (sel && t.length === 2 && !penBusy(350) && t.every(q => selContains(q.x, q.y, 36))) { selGestureStart(t); return; }
+  if (sel && t.length === 2 && !penDown && !(cur && cur.kind === 'stroke')) {          // zwei Finger auf/an der Auswahl: drehen, skalieren, verschieben
+    const c2 = center(t), on = t.filter(q => selContains(q.x, q.y, 70)).length;
+    if (on >= 1 || selContains(c2.x, c2.y, 110)) { selGestureStart(t); return; }
+  }
   const c = center(t), pen0 = prev ? prev.pen0 : (penSeen ? (penDown ? 0 : performance.now() - penUpT) : 1e9);                  // Neustart (Finger kommt/geht) behaelt Bewegung, Startzeit und Fingerzahl
   const hovering = performance.now() - penHoverT < 400;            // Stift schwebt gerade: Beruehrung ist fast sicher der Handballen
   gesture = { n: t.length, cx: c.x, cy: c.y, d: dist(t), z0: z, tx0: rawX(tx), ty0: ty, moved: prev ? prev.moved : false, t0: prev ? prev.t0 : performance.now(), tn: (!prev || t.length > prev.n) ? performance.now() : prev.tn, lastY: c.y, lastX: c.x, vy: 0, vx: 0, lt: performance.now(), maxN: Math.max(prev ? prev.maxN : 0, t.length), pen0, palm: prev ? prev.palm : (pen0 < 1500 || hovering) };
@@ -1902,12 +1905,15 @@ function moveSel(e) {
 }
 function selGestureStart(t) {                            // zwei Finger auf der Auswahl
   const c = center(t);
-  gesture = { sel: true, n: 2, t0: { ...sel.t }, c0: toPageIn(sel.page, c.x, c.y), d0: dist(t) || 1, a0: angOf(t) };
-  hideSelMenu();
+  gesture = { sel: true, n: 2, t0: { ...sel.t }, c0: toPageIn(sel.page, c.x, c.y), d0: dist(t) || 1, a0: angOf(t), snapA: null };
+  hideSelMenu(); if (navigator.vibrate) navigator.vibrate(6);
 }
 function selGestureMove(t) {
-  const g = gesture, c = center(t), c1 = toPageIn(sel.page, c.x, c.y), T0 = g.t0, k = Math.max(0.08 / T0.s, Math.min(12 / T0.s, dist(t) / g.d0));
-  const r = snapAng(normAng(T0.r + angOf(t) - g.a0), Math.PI / 2, 0.06), dr = r - T0.r, co = Math.cos(dr) * k, si = Math.sin(dr) * k;
+  const g = gesture, c = center(t), c1 = toPageIn(sel.page, c.x, c.y), T0 = g.t0;
+  let k = Math.max(0.08 / T0.s, Math.min(12 / T0.s, dist(t) / g.d0)); if (Math.abs(T0.s * k - 1) < 0.04) k = 1 / T0.s;      // 100 % rastet leicht ein
+  const r = snapAng(normAng(T0.r + angOf(t) - g.a0), Math.PI / 4, 0.07), dr = r - T0.r;
+  const sn = Math.abs(normAng(r - Math.round(r / (Math.PI / 4)) * Math.PI / 4)) < 1e-6; if (sn && g.snapA !== r && navigator.vibrate) navigator.vibrate(5); g.snapA = sn ? r : null;
+  const co = Math.cos(dr) * k, si = Math.sin(dr) * k;
   const [x0, y0, x1, y1] = sel.box, Cx = (x0 + x1) / 2, Cy = (y0 + y1) / 2, vx = Cx + T0.dx - g.c0.x, vy = Cy + T0.dy - g.c0.y;
   sel.t = { s: T0.s * k, r, dx: co * vx - si * vy + c1.x - Cx, dy: si * vx + co * vy + c1.y - Cy };
   meas(Math.round(r * 180 / Math.PI) + '° · ' + Math.round(sel.t.s * 100) + ' %', { clientX: c.x, clientY: c.y - 40 });
@@ -2778,7 +2784,7 @@ document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'c' && sel) { e.preventDefault(); applySel(); const p = note.pages[sel.page]; clip = { strokes: p.strokes.filter(st => sel.ids.has(st.id)), texts: p.texts.filter(t => sel.texts.includes(t.id)), images: p.images.filter(m => sel.imgs.includes(m.id)) }; toast('Kopiert.'); }
   if ((e.metaKey || e.ctrlKey) && e.key === 'v' && clip) { e.preventDefault(); pasteClip(curPageIndex(), 30); }
 });
-document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('gesturechange', e => e.preventDefault()); document.addEventListener('gestureend', e => e.preventDefault());
 
 // ================= KI-Chat (Haiku, direkt aus der App) =================
 const AI_MODEL = 'claude-haiku-5-5';
@@ -3285,6 +3291,7 @@ function ckLoop(now) {
       for (const c of chicks) if (c.st !== 'held') { const V = tdVis(c) || tdScreen(c); c.x = V.l + Math.random() * (V.r - V.l); c.y = V.t + (V.b - V.t) * (0.4 + Math.random() * 0.5); c.h = Math.min(c.y - c.r, VH() * 0.7); c.vh = 0; c.vx = c.vy = 0; c.st = 'air'; c.tgt = null; }
     }
   } else { tdV = null; tdEd = null; }
+  if (VV && (vvS() !== 1 || VV.offsetLeft || VV.offsetTop)) ckLayer();   // Browser-Zoom: Ebene laufend gegenrechnen, Kueken bleiben gleich gross
   if (now - ckBoxT > 400) refreshBoxes();
   if (!ckInkOn()) { tDirty = false; lastV = null; }
   else if (tDirty && now - viewMoveT > 160 && now - tBuilt > 110 && !gesture && !mom && !cur && !penBusy(220)) buildTerrain();
@@ -3386,6 +3393,7 @@ function collideChicks() {
 }
 // ---- Festhalten: haengt wie ein Pendel am Finger ----
 function grab(c, fx, fy) {
+  c.trail = c.trailNext = c.pendTrail = null;
   if (c.h) { c.y -= c.h; c.h = 0; } c.tgt = null; c.dance = 0;
   const dx = c.x - fx, dy = c.y - fy, L = Math.max(14, Math.min(c.r * 1.1, Math.hypot(dx, dy))), th = Math.atan2(dx, dy);
   c.st = 'held'; c.ride = false; c.hold = { fx, fy, vx: 0, vy: 0, pvx: 0, pvy: 0, L, th, th0: th, a0: c.a, om: 0, lt: performance.now() };
@@ -3470,7 +3478,7 @@ function hop(c, dx, dy) {
 }
 function joyHop(c, k = 1) { const h = (24 + Math.random() * 30) * c.d.hop * k; c.vy = -Math.sqrt(2 * ckPhys().g * h); c.vx = 0; c.st = 'air'; c.ride = false; c.sqA = -Math.PI / 2; c.sqv -= 2; if (c.d.flip && Math.random() < .5) { c.flip = true; c.av = c.face * 2 * Math.PI / (2 * -c.vy / ckPhys().g); } }
 // ---- Frei (Draufsicht): ueberall herumlaufen, neugierig, verspielt ----
-let ckPen = null, tdV = null, tdEd = null;
+let ckPen = null, tdV = null, tdEd = null, ckLastInk = null;
 function tdScreen(c) { return { l: c.r + 4, r: VW() - c.r - 4, t: c.r + 64, b: VH() - 6 - c.r }; }
 function tdArea(c) {                                       // in einer Notiz: die ganze Notiz (auch was gerade nicht zu sehen ist), sonst der Bildschirm
   if (!edOpen() || !pageEls.length) return tdScreen(c);
@@ -3488,7 +3496,7 @@ function tdFree(x, y, r) {                                 // Platz frei? nicht 
 function wonder(c, ch) { c.bub.textContent = ch; c.wonderTo = performance.now() + 1100; c.cls = ''; }
 function tdJump(c, dx, dy, H = 50, spin = 0) {
   const G = ckPhys().g * 0.9, vh = Math.sqrt(2 * G * Math.max(8, H)), T = 2 * vh / G;
-  c.st = 'air'; c.vh = vh; c.vx = dx / T; c.vy = dy / T; c.h = c.h || 0; c.tgt = null;
+  c.st = 'air'; c.vh = vh; c.vx = dx / T; c.vy = dy / T; c.h = c.h || 0; c.tgt = null; c.trail = null;
   if (Math.abs(dx) > 2) c.face = dx > 0 ? 1 : -1;
   c.sqA = -Math.PI / 2; c.sqv -= 2.2; c.flip = !!spin; c.av = spin ? spin * 2 * Math.PI / T : 0; chirp(c, 1.15);
 }
@@ -3511,6 +3519,7 @@ function tdSpot(c, near, far) {                           // freier Platz: meist
 }
 function tdStep(c, dt, now) {
   c.h = c.h || 0;
+  if (c.st === 'trail') return tdTrailStep(c, dt, now);
   if (c.st === 'air') return tdAir(c, dt, now);
   if (c.st === 'slide') return tdSlide(c, dt, now);
   if (c.st === 'rest') { c.st = 'stand'; c.next = now + 400; }
@@ -3540,6 +3549,7 @@ function tdSlide(c, dt, now) {
   if (Math.hypot(c.vx, c.vy) < 30) {
     c.vx = c.vy = 0; c.av = 0; c.st = 'stand'; c.next = now + 350 + Math.random() * 900;
     if (c.dance > 0) { c.dance--; if (c.stomp) { tdJump(c, 0, 0, 14); impact(c, 300, 0, -1); if (!c.dance) c.stomp = 0; return; } c.face *= -1; tdJump(c, 0, 0, 26 + Math.random() * 16, c.dance === 0 && c.d.flip ? c.face : 0); return; }
+    if (c.trailNext) { const t = c.trailNext; c.trailNext = null; tdTrailStart(c, t.i, t.st, t.dir); return; }
     if (c === chicks[0]) ckSave();
   }
 }
@@ -3551,7 +3561,9 @@ function tdThink(c, dt, now) {
     const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy), sp = c.d.walk * (t.run ? 2.3 : 1) * (t.moon ? 0.6 : 1) * moodOf(c).sp;
     if (d < 3 || now > c.next) {
       c.st = 'stand'; c.tgt = null; c.next = now + 400 + Math.random() * 1200;
+      if (t.trail) { tdTrailStart(c, t.trail.i, t.trail.st, t.trail.dir); return; }
       if (c.hideSit) { c.hideSit = 0; c.st = 'sit'; c.next = now + 3000 + Math.random() * 4000; c.face = c.x < VW() / 2 ? 1 : -1; return; }
+      if (t.look && ckLastInk && performance.now() - ckLastInk.t < 12000 && Math.random() < 0.5) c.pendTrail = ckLastInk;
       if (t.look) { c.face = t.look.x >= c.x ? 1 : -1; c.tilt = c.face * 0.2; wonder(c, '?'); c.pecks = 1 + (Math.random() * 3 | 0); c.peckTo = now + 700; c.next = now + 2200 + Math.random() * 1500; }
       return;
     }
@@ -3568,24 +3580,99 @@ function tdThink(c, dt, now) {
     let x = g.x - (c.r + 70), y = g.y + 8; if (x < tdArea(c).l || !tdFree(x, y, 0)) x = g.x + c.r + 120;
     if (tdGo(c, x, y, { look: g, run: Math.hypot(x - c.x, y - c.y) > 280 })) { wonder(c, '?'); return; }
   }
+  if (c.pendTrail) { const t = c.pendTrail; c.pendTrail = null; if (tdTrailTo(c, t.i, t.st)) return; }
   if (now > (c.moodUntil || 0)) setMood(c, pickMood(), true);
   const M = moodOf(c);
   if (now - ckIdleT > (M.sleepAfter || 45000) && Math.random() < 0.5) { c.st = 'sleep'; return; }
   tdAct(c, now, wpick(M.w));
 }
+// ---- Auf deinen Strichen laufen (Draufsicht): Fuesse auf der Linie, folgt ihr bis zum Ende, huepft zum naechsten Strich ----
+const ckScr = (i, x, y) => { const [sx, sy] = pageToScreen(i, x, y); return toCk(sx, sy); };
+function trailOk(st) { return st && st.tool !== 'hl' && !st.box && st.pts && st.pts.length >= 12; }
+function tdTrailFind(c) {                                  // naechstgelegenen Strich in der Notiz suchen (auch ausserhalb des Bildschirms)
+  if (!edOpen() || !note) return false;
+  let best = null;
+  note.pages.forEach((p, i) => {
+    const [, top] = ckScr(i, 0, 0), [, bot] = ckScr(i, 0, phOf(i)); if (bot < c.y - 1600 || top > c.y + 1600) return;
+    for (const st of p.strokes) {
+      if (!trailOk(st)) continue; const P = st.pts, n = P.length / 3;
+      for (const [k, dir] of [[0, 1], [n - 1, -1]]) {
+        const [x, y] = ckScr(i, P[k * 3], P[k * 3 + 1]), d = Math.hypot(x - c.x, y - c.r * 0 - (c.y + c.r));
+        const sc = 1 / (1 + d / 260) * (0.6 + Math.random() * 0.8);
+        if (!best || sc > best.sc) best = { sc, i, st, dir, x, y };
+      }
+    }
+  });
+  if (!best) return false;
+  return tdTrailTo(c, best.i, best.st, best.dir);
+}
+function tdTrailTo(c, i, st, dir) {                       // hinlaufen (oder hinhuepfen) und aufsteigen
+  const p = note && note.pages[i]; if (!p || !p.strokes.includes(st) || !trailOk(st)) return false;
+  const P = st.pts, n = P.length / 3;
+  if (!dir) { const [ax, ay] = ckScr(i, P[0], P[1]), [bx, by] = ckScr(i, P[n * 3 - 3], P[n * 3 - 2]); dir = Math.hypot(ax - c.x, ay - c.y) <= Math.hypot(bx - c.x, by - c.y) ? 1 : -1; }
+  const k = dir > 0 ? 0 : n - 1, [x, y] = ckScr(i, P[k * 3], P[k * 3 + 1]), d = Math.hypot(x - c.x, y - c.r - c.y);
+  if (d < 18) { tdTrailStart(c, i, st, dir); return true; }
+  if (d < 220 && Math.random() < 0.55) { c.trailNext = { i, st, dir }; const nt = c.trailNext; tdJump(c, x - c.x, y - c.r - c.y, 40 + d * 0.15); c.trailNext = nt; return true; }   // draufhuepfen
+  return tdGo(c, x, y - c.r, { trail: { i, st, dir }, run: d > 500 });
+}
+function tdTrailStart(c, i, st, dir) {
+  const p = note && note.pages[i]; if (!p || !p.strokes.includes(st) || !trailOk(st)) { c.st = 'stand'; return; }
+  const P = st.pts, n = P.length / 3, L = new Float32Array(n);
+  for (let k = 1; k < n; k++) L[k] = L[k - 1] + Math.hypot(P[k * 3] - P[k * 3 - 3], P[k * 3 + 1] - P[k * 3 - 2]);
+  c.trail = { i, st, P, L, len: L[n - 1], u: dir > 0 ? 0 : L[n - 1], dir, k: dir > 0 ? 0 : Math.max(0, n - 2), pauseTo: 0, hops: c.trailHops || 0 }; c.trailHops = 0;
+  c.st = 'trail'; c.tgt = null; c.h = 0; tdTrailPlace(c);
+}
+function tdTrailPlace(c) {
+  const t = c.trail, P = t.P, L = t.L, n = L.length; let k = t.k;
+  while (k < n - 2 && L[k + 1] < t.u) k++; while (k > 0 && L[k] > t.u) k--; t.k = k;
+  const seg = L[k + 1] - L[k] || 1, f = Math.max(0, Math.min(1, (t.u - L[k]) / seg)), x = P[k * 3] + (P[k * 3 + 3] - P[k * 3]) * f, y = P[k * 3 + 1] + (P[k * 3 + 4] - P[k * 3 + 1]) * f;
+  const [sx, sy] = ckScr(t.i, x, y), ox = c.x; c.x = sx; c.y = sy - c.r;
+  if (Math.abs(sx - ox) > 0.4) c.face = sx > ox ? 1 : -1;
+}
+function tdTrailStep(c, dt, now) {
+  const t = c.trail, p = note && note.pages[t ? t.i : -1];
+  if (!t || !edOpen() || !p || !p.strokes.includes(t.st) || t.st.pts !== t.P) { c.trail = null; c.st = 'stand'; c.next = now + 300; return; }
+  c.a += -normAng(c.a) * Math.min(1, 9 * dt);
+  if (now < t.pauseTo) { tdTrailPlace(c); return; }
+  const sp = c.d.walk * moodOf(c).sp * 0.85 / ((W / PW) * z * vvS());     // Bildschirm-Tempo in Seiten-Einheiten
+  t.u += t.dir * sp * dt;
+  if (t.u <= 0 || t.u >= t.len) { t.u = Math.max(0, Math.min(t.len, t.u)); tdTrailPlace(c); return tdTrailEnd(c, now); }
+  tdTrailPlace(c);
+  if (Math.random() < dt * (c.mood === 'hungry' ? 0.9 : 0.22)) { t.pauseTo = now + 620; c.peckTo = now + 560; }      // an der Schrift picken
+  else if (Math.random() < dt * 0.03) { t.pauseTo = now + 900; c.tilt = c.face * 0.2; wonder(c, Math.random() < .5 ? '?' : '♪'); }
+}
+function tdTrailEnd(c, now) {                             // Strich zu Ende: zum naechsten Strich in der Naehe huepfen (wie von Buchstabe zu Buchstabe)
+  const t = c.trail, P = t.P, k = t.dir > 0 ? P.length / 3 - 1 : 0, ex = P[k * 3], ey = P[k * 3 + 1], p = note.pages[t.i];
+  c.trail = null; c.st = 'stand'; c.next = now + 400 + Math.random() * 800;
+  if ((t.hops || 0) > 14 || Math.random() < 0.12) { if (Math.random() < .5) tdJump(c, 0, 0, 34); return; }
+  let best = null;
+  for (const st of p.strokes) {
+    if (st === t.st || !trailOk(st)) continue; const Q = st.pts, n = Q.length / 3;
+    for (const [j, dir] of [[0, 1], [n - 1, -1]]) {
+      const d = Math.hypot(Q[j * 3] - ex, Q[j * 3 + 1] - ey); if (d > 140) continue;
+      const fw = (Q[j * 3] - ex) * (t.dir > 0 ? 1 : 1) >= -10 ? 0 : 40;        // lieber vorwaerts (nach rechts, wie beim Lesen)
+      if (!best || d + fw < best.d) best = { d: d + fw, st, dir, j };
+    }
+  }
+  if (!best) { if (Math.random() < .6) { c.pecks = 2; c.peckTo = now; } return; }
+  const Q = best.st.pts, [x, y] = ckScr(t.i, Q[best.j * 3], Q[best.j * 3 + 1]);
+  c.trailNext = { i: t.i, st: best.st, dir: best.dir }; const nt = c.trailNext;
+  tdJump(c, x - c.x, y - c.r - c.y, 22 + Math.random() * 20, c.mood === 'hyper' && Math.random() < .4 ? c.face : 0); c.trailNext = nt;
+  c.trailHops = (t.hops || 0) + 1;
+}
 // ---- Launen ----
 const MOODS = {
-  happy: { n: 'Fröhlich', e: '😊', sp: 1.1, f: 3, w: { wander: 4, joy: 3, dance: 1.5, peck: 1, look: 1, sit: .5, sing: 1, hopto: 1.3, chase: 1, sneeze: .3 } },
-  curious: { n: 'Neugierig', e: '❓', sp: 1.05, f: 3, w: { wander: 3, explore: 3, look: 2.5, peck: 1.5, follow: 1.5, hopto: 1 } },
-  sleepy: { n: 'Müde', e: '🥱', sp: .55, f: 1.5, sleepAfter: 12000, w: { sit: 4, yawn: 2.5, wander: 1.2, look: .5 } },
-  hungry: { n: 'Hungrig', e: '🌽', sp: 1, f: 1.5, w: { peck: 5, wander: 2.5, follow: 1, look: .6 } },
-  hyper: { n: 'Aufgedreht', e: '⚡', sp: 1.9, f: 1.2, w: { zoom: 4, hopto: 3, dance: 1.5, joy: 2, chase: 1.5, wander: 2, explore: 1 } },
+  happy: { n: 'Fröhlich', e: '😊', sp: 1.1, f: 3, w: { trail: 1.5, trail: 2.5, wander: 4, joy: 3, dance: 1.5, peck: 1, look: 1, sit: .5, sing: 1, hopto: 1.3, chase: 1, sneeze: .3 } },
+  curious: { n: 'Neugierig', e: '❓', sp: 1.05, f: 3, w: { trail: 3, wander: 3, explore: 3, look: 2.5, peck: 1.5, follow: 1.5, hopto: 1 } },
+  sleepy: { n: 'Müde', e: '🥱', sp: .55, f: 1.5, sleepAfter: 12000, w: { trail: .5, sit: 4, yawn: 2.5, wander: 1.2, look: .5 } },
+  hungry: { n: 'Hungrig', e: '🌽', sp: 1, f: 1.5, w: { trail: 2.5, peck: 5, wander: 2.5, follow: 1, look: .6 } },
+  hyper: { n: 'Aufgedreht', e: '⚡', sp: 1.9, f: 1.2, w: { trail: 2, zoom: 4, hopto: 3, dance: 1.5, joy: 2, chase: 1.5, wander: 2, explore: 1 } },
   cool: { n: 'Cool', e: '😎', sp: .8, f: 1.2, w: { moon: 3, wander: 2, look: 1.5, sit: .8, dance: .6 } },
-  grumpy: { n: 'Grummelig', e: '💢', sp: .9, f: .8, w: { stomp: 3, wander: 2, sit: 1.2, look: 1 } },
-  love: { n: 'Verliebt', e: '💕', sp: 1, f: .6, w: { follow: 4, joy: 2, sing: 1, wander: 1.5, look: 1 } },
+  grumpy: { n: 'Grummelig', e: '💢', sp: .9, f: .8, w: { trail: 1, stomp: 3, wander: 2, sit: 1.2, look: 1 } },
+  love: { n: 'Verliebt', e: '💕', sp: 1, f: .6, w: { trail: 1, follow: 4, joy: 2, sing: 1, wander: 1.5, look: 1 } },
   scared: { n: 'Ängstlich', e: '💦', sp: 1.3, f: .3, w: { hide: 4, look: 2, wander: 1, sit: .6 } },
-  singing: { n: 'Singt', e: '🎵', sp: 1, f: 1.2, w: { sing: 4, dance: 2, wander: 2, joy: 1 } },
-  bored: { n: 'Gelangweilt', e: '😐', sp: .75, f: 1.2, w: { sigh: 3, sit: 2.5, wander: 1.5, look: 1.5, tap: 2 } },
+  singing: { n: 'Singt', e: '🎵', sp: 1, f: 1.2, w: { trail: 1.5, sing: 4, dance: 2, wander: 2, joy: 1 } },
+  bored: { n: 'Gelangweilt', e: '😐', sp: .75, f: 1.2, w: { trail: 1.2, sigh: 3, sit: 2.5, wander: 1.5, look: 1.5, tap: 2 } },
 };
 const moodOf = c => MOODS[c.mood] || MOODS.happy;
 function wpick(w) { let s = 0; for (const k in w) s += w[k]; let r = Math.random() * s; for (const k in w) if ((r -= w[k]) <= 0) return k; return 'wander'; }
@@ -3605,6 +3692,7 @@ function tdAct(c, now, a) {                                // eine Handlung, pas
   const others = chicks.filter(o => o !== c && o.st !== 'held'), spot = (n, f) => tdSpot(c, n, f);
   let p;
   switch (a) {
+    case 'trail': if (!tdTrailFind(c)) tdAct(c, now, 'wander'); else if (Math.random() < .3) wonder(c, '✏️'); break;
     case 'wander': if ((p = spot(Math.random() < 0.55 ? 320 : 0))) tdGo(c, p[0], p[1]); break;
     case 'explore': if ((p = spot(0, true))) { tdGo(c, p[0], p[1]); if (Math.random() < .5) wonder(c, '🗺️'); } break;      // Ausflug durch die Notiz, auch ausserhalb des Bildschirms
     case 'peck': c.pecks = 2 + (Math.random() * (c.mood === 'hungry' ? 5 : 3) | 0); c.peckTo = now; c.next = now + 1800; if (c.mood === 'hungry' && Math.random() < .3) wonder(c, '🌽'); break;
@@ -3650,7 +3738,7 @@ function drawChick(c, now) {
   if (c.sq) { const A = c.sqA * 180 / Math.PI; q = `translate(${-Math.cos(c.sqA) * c.r * c.sq * 0.9}px,${-Math.sin(c.sqA) * c.r * c.sq * 0.9}px) rotate(${A}deg) scale(${1 - c.sq},${1 + c.sq * 0.6}) rotate(${-A}deg)`; }
   else if (c.st === 'air') { const sp = Math.hypot(c.vx, c.vy); if (sp > 500) { const k = Math.min(0.24, (sp - 500) / 9000), A = Math.atan2(c.vy, c.vx) * 180 / Math.PI; q = `rotate(${A}deg) scale(${1 + k},${1 - k * 0.7}) rotate(${-A}deg)`; } }
   c.q.style.transform = q; c.rot.style.transform = c.a ? `rotate(${c.a}rad)` : '';
-  const cls = 'chk' + (c.d.waddle ? ' waddle' : '') + (c.st === 'walk' ? ' walk' : '') + (c.st === 'air' || c.st === 'held' ? ' air' : '') + (c.st === 'held' ? ' held' : '') + (c.st === 'sleep' ? ' sleep' : '') + (c.dizzyT ? ' dizzy' : '') + (now < c.blinkTo ? ' blink' : '') + (now < c.peckTo ? ' peck' : '') + (c.face < 0 ? ' left' : '') + (ckTD() ? ' td m-' + (c.mood || 'happy') : '') + (c.st === 'sit' ? ' sit' : '') + (c.tgt && c.tgt.moon && c.st === 'walk' ? ' moon' : '') + (now < (c.tapTo || 0) ? ' tap' : '') + (now < (c.wonderTo || 0) ? ' wonder' : '');
+  const cls = 'chk' + (c.d.waddle ? ' waddle' : '') + (c.st === 'walk' || (c.st === 'trail' && c.trail && now > c.trail.pauseTo) ? ' walk' : '') + (c.st === 'air' || c.st === 'held' ? ' air' : '') + (c.st === 'held' ? ' held' : '') + (c.st === 'sleep' ? ' sleep' : '') + (c.dizzyT ? ' dizzy' : '') + (now < c.blinkTo ? ' blink' : '') + (now < c.peckTo ? ' peck' : '') + (c.face < 0 ? ' left' : '') + (ckTD() ? ' td m-' + (c.mood || 'happy') : '') + (c.st === 'sit' ? ' sit' : '') + (c.tgt && c.tgt.moon && c.st === 'walk' ? ' moon' : '') + (now < (c.tapTo || 0) ? ' tap' : '') + (now < (c.wonderTo || 0) ? ' wonder' : '');
   if (cls !== c.cls) { c.el.className = cls; c.cls = cls; }
 }
 function ckIndicator(c) {                                 // Kueken ausserhalb des Bildschirms: kleiner Knopf am Rand, Antippen ruft es
@@ -3732,6 +3820,7 @@ function bindChick(c) {
 // Stift oder Finger kommt nah: Platz machen bzw. aufwachen
 function ckNotice(x, y) {
   ckIdleT = performance.now(); [x, y] = toCk(x, y); ckPen = { x, y, t: ckIdleT };
+  for (const c of chicks) c.trailNext = null;
   if (ckTD()) {
     for (const c of chicks) {
       if (c.st === 'air' || c.st === 'held') continue;
@@ -3764,7 +3853,7 @@ function chickSheet() {
   <h3>Anzahl</h3><div class="seg">${[1, 2, 3].map(v => `<button data-a="ckn:${v}" class="${on(CK.count || 1, v)}">${v}</button>`).join('')}</div>
   <label class="mi">Piepsen<input type="checkbox" id="ckSnd" ${CK.sound ? 'checked' : ''}></label>
   <button class="mi" data-a="ckh:1">${CK.hidden ? 'Küken zeigen' : 'Küken verstecken'}</button>
-  <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben, fährt beim Scrollen mit und macht Platz, wenn du daneben schreibst. Frei: wuselt durch die ganze Notiz, auch dort, wo nichts steht und wo du gerade nicht hinschaust (ein Knopf am Rand ruft es zurück), hat wechselnde Launen, schaut neugierig zu, wenn du schreibst, stolpert, tanzt und schläft irgendwann ein. Scrollen und Zoomen sind ihm egal. Nur werfen: bleibt liegen, wo es landet, auch beim Scrollen. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
+  <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben, fährt beim Scrollen mit und macht Platz, wenn du daneben schreibst. Frei: wuselt durch die ganze Notiz, läuft auf deinen Strichen entlang und hüpft von Wort zu Wort, auch dort, wo nichts steht und wo du gerade nicht hinschaust (ein Knopf am Rand ruft es zurück), hat wechselnde Launen, schaut neugierig zu, wenn du schreibst, stolpert, tanzt und schläft irgendwann ein. Scrollen und Zoomen sind ihm egal. Nur werfen: bleibt liegen, wo es landet, auch beim Scrollen. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
     if (!a) return; const [k, v] = a.split(':');
     if (k === 'ckd') { CK.design = v; ckBuild(true); }
     if (k === 'ckm') { CK.mode = v; tDirty = true; for (const c of chicks) { c.ride = false; c.tgt = null; c.dance = 0; if (c.h) { c.y -= c.h; c.h = 0; } c.a = 0; c.av = 0; if (c.st !== 'held') { c.st = ckTD() ? 'stand' : 'air'; c.next = 0; } } }
