@@ -276,6 +276,22 @@ html{touch-action:pan-x pan-y}
 .chk.sit svg{transform:translateY(5%) scale(1.07,.86)}.chk.sit .ck-leg{opacity:0}
 .ckbub{position:absolute;left:62%;top:-22%;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#fff;color:#333;font:800 14px/22px ui-rounded,-apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.18);display:none;transform-origin:20% 100%}
 .chk.left .ckbub{left:auto;right:62%;transform-origin:80% 100%}
+.ckm{position:absolute;inset:0;pointer-events:none}.ckm i{position:absolute;display:none;font-style:normal;line-height:1}
+.m-sh{left:21%;top:41%;width:58%;height:16%}.m-sh svg{width:100%;height:100%;display:block}.chk.m-cool .m-sh{display:block}.chk.m-cool .ck-glass{opacity:0}
+.m-vein{right:6%;top:6%;font-size:15px}.chk.m-grumpy .m-vein{display:block;animation:ckvein .9s ease-in-out infinite}@keyframes ckvein{50%{transform:scale(1.25)}}
+.m-sweat{left:14%;top:28%;width:8px;height:11px;background:linear-gradient(#bfe6ff,#5fb4ff);border-radius:0 50% 50% 50%;transform:rotate(45deg)}.chk.m-scared .m-sweat{display:block;animation:cksweat 1.3s ease-in infinite}@keyframes cksweat{0%{opacity:0;transform:translateY(-4px) rotate(45deg)}20%{opacity:1}100%{opacity:0;transform:translateY(16px) rotate(45deg)}}
+.m-heye{left:30%;top:43%;color:#ff4f7b;font-size:15px;margin-left:-7px}.m-heye.r{left:66%}.chk.m-love .m-heye{display:block;animation:ckheye .6s ease-in-out infinite alternate}.chk.m-love .ck-eyes{opacity:0}@keyframes ckheye{to{transform:scale(1.25)}}
+.chk.left .m-heye{margin-left:-11px}
+.chk.m-sleepy .ck-eyes,.chk.m-bored .ck-eyes{transform:scaleY(.42)}.chk.m-grumpy .ck-eyes{transform:scaleY(.62)}.chk.m-hyper .ck-eyes{transform:scale(1.22)}
+.chk.m-scared:not(.walk):not(.air):not(.sleep) svg{animation:cktremble .08s linear infinite alternate}@keyframes cktremble{from{transform:translateX(-1px)}to{transform:translateX(1px)}}
+.chk.m-happy.walk svg{animation:ckhop .26s ease-in-out infinite alternate}@keyframes ckhop{to{transform:translateY(-6px)}}
+.chk.m-cool.walk svg{animation:ckwad .5s ease-in-out infinite alternate}.chk.m-grumpy.walk svg{animation:ckstomp .24s ease-in infinite alternate}@keyframes ckstomp{to{transform:translateY(2px) scale(1.03,.97)}}
+.chk.m-hyper.walk svg{animation:ckbob .08s ease-in-out infinite alternate}
+.chk.moon .ck-legL{animation-direction:alternate-reverse}.chk.moon .ck-legR{animation-direction:alternate}
+.chk.tap .ck-legR{animation:cktap .22s ease-in-out infinite alternate}@keyframes cktap{to{transform:rotate(-30deg) translateY(-2px)}}
+.cknote{color:#8b5cf6;text-shadow:0 2px 6px rgba(139,92,246,.35)}
+.ckind{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(0,0,0,.2);pointer-events:auto;display:none;padding:0;font-size:24px;line-height:46px;text-align:center;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ckind span{display:block;animation:ckwad .6s ease-in-out infinite alternate}.ckind i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-6px 0 0 -5px;border:6px solid transparent;border-left:9px solid var(--acc);transform-origin:5px 6px}
 .chk.wonder .ckbub{display:block;animation:ckbub .35s var(--spring)}@keyframes ckbub{from{transform:scale(.2);opacity:0}}
 .ck-leg{transform-box:fill-box;transform-origin:50% 0}
 .ck-wing{transform-box:fill-box}.ck-wingL{transform-origin:100% 20%}.ck-wingR{transform-origin:0 20%}
@@ -3131,14 +3147,14 @@ function groundUnder(x, fy, up, down, wide) {
 function mkChick(x, y) {
   const d = CKD[CK.design] || CKD.klassisch, S = d.S, el = document.createElement('div');
   el.style.width = el.style.height = S + 'px';
-  el.innerHTML = `<div class="cq"><div class="cr">${ckSVG(CK.design in CKD ? CK.design : 'klassisch')}</div></div><div class="cfx"><div class="ckstars"><div class="ckorb"><i>★</i><i>★</i><i>★</i></div></div><div class="ckz">z<span>z</span></div><div class="ckbub"></div></div><div class="cksh"></div>`;
+  el.innerHTML = `<div class="cq"><div class="cr">${ckSVG(CK.design in CKD ? CK.design : 'klassisch')}<div class="ckm"><i class="m-sh"><svg viewBox="0 0 58 16"><rect x="1" y="1" width="23" height="14" rx="6" fill="#16161a"/><rect x="34" y="1" width="23" height="14" rx="6" fill="#16161a"/><path d="M23 6h12" stroke="#16161a" stroke-width="3"/><path d="M6 5l7-2M39 5l7-2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/></svg></i><i class="m-vein">💢</i><i class="m-sweat"></i><i class="m-heye">♥</i><i class="m-heye r">♥</i></div></div></div><div class="cfx"><div class="ckstars"><div class="ckorb"><i>★</i><i>★</i><i>★</i></div></div><div class="ckz">z<span>z</span></div><div class="ckbub"></div></div><div class="cksh"></div>`;
   $('#chicks').appendChild(el);
   const c = { el, d, S, r: S * 0.46, x, y, vx: (Math.random() - .5) * 120, vy: 0, a: 0, av: 0, sq: 0, sqv: 0, sqA: -Math.PI / 2, st: 'air', face: Math.random() < .5 ? 1 : -1, next: 0, gt: '', ride: false, cls: '', blinkAt: performance.now() + 1500 + Math.random() * 3000, blinkTo: 0, peckTo: 0, dizzyT: 0, chirpT: 0, taps: [] };
-  c.q = el.querySelector('.cq'); c.rot = el.querySelector('.cr'); c.sh = el.querySelector('.cksh'); c.bub = el.querySelector('.ckbub'); c.h = 0; if (ckTD()) { c.st = 'stand'; c.next = performance.now() + 600; }
+  c.q = el.querySelector('.cq'); c.rot = el.querySelector('.cr'); c.sh = el.querySelector('.cksh'); c.bub = el.querySelector('.ckbub'); c.h = 0; c.mood = pickMood(); c.moodUntil = performance.now() + 30000 + Math.random() * 30000; if (ckTD()) { c.st = 'stand'; c.next = performance.now() + 600; }
   bindChick(c); return c;
 }
 function ckBuild(keep) {
-  const old = chicks; $('#chicks').innerHTML = ''; chicks = [];
+  const old = chicks; $('#chicks').innerHTML = ''; tdEd = null; chicks = [];
   if (CK.hidden) { ckSave(); return; }
   const n = Math.max(1, Math.min(3, CK.count || 1));
   for (let i = 0; i < n; i++) {
@@ -3162,6 +3178,18 @@ function ckLoop(now) {
     lastV = null; const g = $('#grid'), gt = g ? g.scrollTop : 0;
     if (gt !== ckGridTop) { for (const c of chicks) if (c.gt === 'card' && c.st !== 'air' && c.st !== 'held') c.y -= gt - ckGridTop; ckGridTop = gt; ckBoxT = 0; }
   }
+  if (ckTD()) {                                           // Frei: Kueken wohnt in der Notiz, faehrt beim Scrollen mit, bleibt gleich gross
+    const ed = edOpen();
+    if (ed && tdV && (tdV.tx !== tx || tdV.ty !== ty || tdV.z !== z)) {
+      const [ax, ay] = toCk(tdV.tx, tdV.ty), [bx, by] = toCk(tx, ty), k = z / tdV.z, mv = (X, Y) => [(X - ax) * k + bx, (Y - ay) * k + by];
+      for (const c of chicks) { if (c.st === 'held') continue; const g = mv(c.x, c.y + c.r); c.x = g[0]; c.y = g[1] - c.r; if (c.tgt) { const t = mv(c.tgt.x, c.tgt.y); c.tgt.x = t[0]; c.tgt.y = t[1]; } }
+    }
+    tdV = ed ? { tx, ty, z } : null;
+    if (ed !== tdEd) {                                    // Notiz auf/zu: von oben hereinplumpsen
+      tdEd = ed; ckBoxT = 0; refreshBoxes();
+      for (const c of chicks) if (c.st !== 'held') { const V = tdVis(c) || tdScreen(c); c.x = V.l + Math.random() * (V.r - V.l); c.y = V.t + (V.b - V.t) * (0.4 + Math.random() * 0.5); c.h = Math.min(c.y - c.r, VH() * 0.7); c.vh = 0; c.vx = c.vy = 0; c.st = 'air'; c.tgt = null; }
+    }
+  } else { tdV = null; tdEd = null; }
   if (now - ckBoxT > 400) refreshBoxes();
   if (!ckInkOn()) { tDirty = false; lastV = null; }
   else if (tDirty && now - viewMoveT > 160 && now - tBuilt > 110 && !gesture && !mom && !cur && !penBusy(220)) buildTerrain();
@@ -3184,7 +3212,7 @@ function stepChick(c, dt, now, settled) {
   if (Math.abs(c.sq) < 0.003 && Math.abs(c.sqv) < 0.05) { c.sq = 0; c.sqv = 0; }
   if (c.dizzyT && now > c.dizzyT) c.dizzyT = 0;
   if (now > c.blinkAt) { c.blinkTo = now + 130; c.blinkAt = now + 2200 + Math.random() * 4000; }
-  if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isFinite(c.h || 0) || c.y > VH() + 300) { c.x = VW() / 2; c.y = ckTD() ? VH() / 2 : -c.r; c.h = 0; c.vx = 0; c.vy = 0; c.st = ckTD() ? 'stand' : 'air'; }
+  if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isFinite(c.h || 0) || c.y > (ckTD() ? tdArea(c).b + 300 : VH() + 300)) { c.x = VW() / 2; c.y = ckTD() ? VH() / 2 : -c.r; c.h = 0; c.vx = 0; c.vy = 0; c.st = ckTD() ? 'stand' : 'air'; }
   if (c.st === 'held') holdStep(c, dt, now);
   else if (ckTD()) tdStep(c, dt, now);
   else if (c.st === 'air') airStep(c, dt);
@@ -3347,8 +3375,15 @@ function hop(c, dx, dy) {
 }
 function joyHop(c, k = 1) { const h = (24 + Math.random() * 30) * c.d.hop * k; c.vy = -Math.sqrt(2 * ckPhys().g * h); c.vx = 0; c.st = 'air'; c.ride = false; c.sqA = -Math.PI / 2; c.sqv -= 2; if (c.d.flip && Math.random() < .5) { c.flip = true; c.av = c.face * 2 * Math.PI / (2 * -c.vy / ckPhys().g); } }
 // ---- Frei (Draufsicht): ueberall herumlaufen, neugierig, verspielt ----
-let ckPen = null;
-function tdArea(c) { return { l: c.r + 4, r: VW() - c.r - 4, t: c.r + 64, b: VH() - 6 - c.r }; }
+let ckPen = null, tdV = null, tdEd = null;
+function tdScreen(c) { return { l: c.r + 4, r: VW() - c.r - 4, t: c.r + 64, b: VH() - 6 - c.r }; }
+function tdArea(c) {                                       // in einer Notiz: die ganze Notiz (auch was gerade nicht zu sehen ist), sonst der Bildschirm
+  if (!edOpen() || !pageEls.length) return tdScreen(c);
+  const [L, T] = toCk(tx, ty + pageTop(0) * z), [Rr, B] = toCk(tx + W * z, ty + (pageTop(pageEls.length) - GAP) * z);
+  const A = { l: L + c.r + 4, r: Rr - c.r - 4, t: T + c.r * 0.6, b: B - 6 - c.r };
+  if (A.l > A.r) A.l = A.r = (A.l + A.r) / 2; if (A.t > A.b) A.t = A.b = (A.t + A.b) / 2; return A;
+}
+function tdVis(c) { const A = tdArea(c), S = tdScreen(c), V = { l: Math.max(A.l, S.l), r: Math.min(A.r, S.r), t: Math.max(A.t, S.t), b: Math.min(A.b, S.b) }; return V.l < V.r && V.t < V.b ? V : null; }
 function tdClamp(c) { const A = tdArea(c); c.x = Math.max(A.l, Math.min(A.r, c.x)); c.y = Math.max(A.t, Math.min(A.b, c.y)); if (c.h < 0) c.h = 0; }
 function tdFree(x, y, r) {                                 // Platz frei? nicht unter Leisten, nicht direkt am Stift
   for (const b of ckBoxes) if (x > b.l - r && x < b.r + r && y > b.t - r * 1.6 && y < b.b + r) return false;
@@ -3365,12 +3400,15 @@ function tdJump(c, dx, dy, H = 50, spin = 0) {
 function tdGo(c, x, y, o = {}) {
   const A = tdArea(c); x = Math.max(A.l, Math.min(A.r, x)); y = Math.max(A.t, Math.min(A.b, y));
   const d = Math.hypot(x - c.x, y - c.y); if (d < 6) return false;
-  c.tgt = { x, y, ...o }; c.st = 'walk'; c.next = performance.now() + d / (c.d.walk * (o.run ? 2.3 : 1)) * 1000 + 1500; return true;
+  c.tgt = { x, y, ...o }; c.st = 'walk'; c.next = performance.now() + d / (c.d.walk * (o.run ? 2.3 : 1) * (o.moon ? 0.6 : 1) * moodOf(c).sp) * 1000 + 1500; return true;
 }
-function tdSpot(c, near) {                                 // irgendein freier Platz, auch dort, wo nichts geschrieben steht
-  const A = tdArea(c);
+function tdSpot(c, near, far) {                           // freier Platz: meist im sichtbaren Teil, manchmal ein Ausflug durch die Notiz
+  const A = tdArea(c), V = tdVis(c) || A;
   for (let k = 0; k < 24; k++) {
-    const x = near ? c.x + (Math.random() - .5) * 2 * near : A.l + Math.random() * (A.r - A.l), y = near ? c.y + (Math.random() - .5) * 1.4 * near : A.t + Math.random() * (A.b - A.t);
+    let x, y;
+    if (far) { x = A.l + Math.random() * (A.r - A.l); y = c.y + (Math.random() - .5) * VH() * 3; }
+    else if (near) { x = c.x + (Math.random() - .5) * 2 * near; y = c.y + (Math.random() - .5) * 1.4 * near; }
+    else { x = V.l + Math.random() * (V.r - V.l); y = V.t + Math.random() * (V.b - V.t); }
     if (x < A.l || x > A.r || y < A.t || y > A.b || Math.hypot(x - c.x, y - c.y) < 50) continue;
     if (tdFree(x, y, c.r)) return [x, y];
   }
@@ -3388,17 +3426,17 @@ function tdStep(c, dt, now) {
 function tdAir(c, dt, now) {
   const P = ckPhys(), G = P.g * 0.9, A = tdArea(c), e = Math.min(0.9, c.d.bounce * P.b), dr = 1 - P.drag * dt;
   c.vh -= G * dt; c.h += c.vh * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= dr; c.vy *= dr;
-  const wall = (v, nx, ny) => { const im = Math.abs(v); if (im > 260) impact(c, im, nx, ny); return im * e; };
+  const wall = (v, nx, ny) => { const im = Math.abs(v); if (im > 260) impact(c, im, nx, ny); if (im > 1500 && c.mood !== 'scared') setMood(c, 'scared'); return im * e; };
   if (c.x < A.l) { c.x = A.l; if (c.vx < 0) { c.vx = wall(c.vx, 1, 0); c.av += c.vy / c.r * .3; } }
   else if (c.x > A.r) { c.x = A.r; if (c.vx > 0) { c.vx = -wall(c.vx, -1, 0); c.av -= c.vy / c.r * .3; } }
   if (c.y < A.t) { c.y = A.t; if (c.vy < 0) c.vy = wall(c.vy, 0, 1); }
   else if (c.y > A.b) { c.y = A.b; if (c.vy > 0) c.vy = -wall(c.vy, 0, -1); }
-  if (c.y - c.h < c.r) { c.h = c.y - c.r; if (c.vh > 0) { impact(c, c.vh, 0, 1); c.vh = -c.vh * e; } }       // Bildschirmoberkante
+  if (!edOpen() && c.y - c.h < c.r) { c.h = c.y - c.r; if (c.vh > 0) { impact(c, c.vh, 0, 1); c.vh = -c.vh * e; } }       // Bildschirmoberkante
   c.a += c.av * dt; if (!c.flip) c.av *= 1 - 1.5 * dt;
   if (c.h <= 0) {
     c.h = 0; const im = -c.vh;
-    if (im > 240) { impact(c, im, 0, -1); c.vh = im * e * 0.75; c.vx *= 0.72; c.vy *= 0.72; c.flip = false; c.av = c.vx / c.r * 0.8; }
-    else { c.vh = 0; c.flip = false; c.a = normAng(c.a); c.st = 'slide'; }
+    if (im > 240) { impact(c, im, 0, -1); if (im > 1150 && !c.landHard) { c.landHard = 1; setMood(c, Math.random() < 0.6 ? 'scared' : 'grumpy'); } c.vh = im * e * 0.75; c.vx *= 0.72; c.vy *= 0.72; c.flip = false; c.av = c.vx / c.r * 0.8; }
+    else { c.vh = 0; c.flip = false; c.a = normAng(c.a); c.st = 'slide'; c.landHard = 0; }
   }
 }
 function tdSlide(c, dt, now) {
@@ -3406,26 +3444,28 @@ function tdSlide(c, dt, now) {
   c.a += (c.vx / c.r) * dt * 0.7; c.a = normAng(c.a); c.a += -c.a * Math.min(1, 6 * dt);
   if (Math.hypot(c.vx, c.vy) < 30) {
     c.vx = c.vy = 0; c.av = 0; c.st = 'stand'; c.next = now + 350 + Math.random() * 900;
-    if (c.dance > 0) { c.dance--; c.face *= -1; tdJump(c, 0, 0, 26 + Math.random() * 16, c.dance === 0 && c.d.flip ? c.face : 0); return; }
+    if (c.dance > 0) { c.dance--; if (c.stomp) { tdJump(c, 0, 0, 14); impact(c, 300, 0, -1); if (!c.dance) c.stomp = 0; return; } c.face *= -1; tdJump(c, 0, 0, 26 + Math.random() * 16, c.dance === 0 && c.d.flip ? c.face : 0); return; }
     if (c === chicks[0]) ckSave();
   }
 }
 function tdThink(c, dt, now) {
-  if (c.st === 'sleep') { if (now - ckIdleT < 1200) { c.st = 'stand'; c.next = now + 500; wonder(c, '!'); tdJump(c, 0, 0, 40); } return; }
+  if (c.st === 'sleep') { if (now - ckIdleT < 1200) { c.st = 'stand'; c.next = now + 500; wonder(c, '!'); tdJump(c, 0, 0, 40); if (Math.random() < 0.35) setMood(c, 'grumpy'); else if (c.mood === 'sleepy') setMood(c, pickMood(), true); } return; }
   if (c.st === 'sit') { if (now > c.next || now - ckIdleT < 300 && c.goal) { c.st = 'stand'; c.next = now + 200; } return; }
   if (c.st === 'walk') {
     const t = c.tgt; if (!t) { c.st = 'stand'; return; }
-    const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy), sp = c.d.walk * (t.run ? 2.3 : 1);
+    const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy), sp = c.d.walk * (t.run ? 2.3 : 1) * (t.moon ? 0.6 : 1) * moodOf(c).sp;
     if (d < 3 || now > c.next) {
       c.st = 'stand'; c.tgt = null; c.next = now + 400 + Math.random() * 1200;
+      if (c.hideSit) { c.hideSit = 0; c.st = 'sit'; c.next = now + 3000 + Math.random() * 4000; c.face = c.x < VW() / 2 ? 1 : -1; return; }
       if (t.look) { c.face = t.look.x >= c.x ? 1 : -1; c.tilt = c.face * 0.2; wonder(c, '?'); c.pecks = 1 + (Math.random() * 3 | 0); c.peckTo = now + 700; c.next = now + 2200 + Math.random() * 1500; }
       return;
     }
-    const s = Math.min(d, sp * dt); c.x += dx / d * s; c.y += dy / d * s; if (Math.abs(dx) > 2) c.face = dx > 0 ? 1 : -1;
-    if (!t.run && !t.look && Math.random() < dt * 0.03) { c.dizzyT = now + 1300; chirp(c, 0.8); tdJump(c, c.face * 46, 0, 16, c.face); }   // stolpert und macht eine Rolle
+    const s = Math.min(d, sp * dt); c.x += dx / d * s; c.y += dy / d * s; if (Math.abs(dx) > 2) c.face = (dx > 0 ? 1 : -1) * (t.moon ? -1 : 1);
+    if (!t.run && !t.look && !t.moon && Math.random() < dt * (c.mood === 'sleepy' ? 0.06 : 0.025)) { c.dizzyT = now + 1300; chirp(c, 0.8); tdJump(c, c.face * 46, 0, 16, c.face); }   // stolpert und macht eine Rolle
     return;
   }
   if (c.pecks > 0 && now > c.peckTo) { c.pecks--; c.peckTo = now + 560; c.next = Math.max(c.next, now + 700); }
+  if (c.singTo > now && now > (c.noteT || 0)) { c.noteT = now + 380; notes(c); }
   if (now < c.next) return;
   c.tilt = 0;
   if (c.goal && now - c.goal.t < 5000) {                  // neugierig zum Geschriebenen, aber nicht unter die Hand
@@ -3433,29 +3473,97 @@ function tdThink(c, dt, now) {
     let x = g.x - (c.r + 70), y = g.y + 8; if (x < tdArea(c).l || !tdFree(x, y, 0)) x = g.x + c.r + 120;
     if (tdGo(c, x, y, { look: g, run: Math.hypot(x - c.x, y - c.y) > 280 })) { wonder(c, '?'); return; }
   }
-  const r = Math.random(), others = chicks.filter(o => o !== c && o.st !== 'held');
-  if (now - ckIdleT > 45000 && r < 0.5) { c.st = 'sleep'; return; }
-  if (r < 0.42) { const p = tdSpot(c, Math.random() < 0.6 ? 320 : 0); if (p) tdGo(c, p[0], p[1]); }
-  else if (r < 0.52) { c.pecks = 2 + (Math.random() * 3 | 0); c.peckTo = now; c.next = now + 1800; }
-  else if (r < 0.61) { c.face *= -1; c.tilt = (Math.random() - .5) * 0.5; c.next = now + 600 + Math.random() * 900; if (Math.random() < 0.3) wonder(c, '?'); }
-  else if (r < 0.68) tdJump(c, 0, 0, (28 + Math.random() * 30) * c.d.hop);
-  else if (r < 0.74) { c.st = 'sit'; c.next = now + 2500 + Math.random() * 5000; }
-  else if (r < 0.78) { c.dance = 3 + (Math.random() * 3 | 0); tdJump(c, 0, 0, 30); wonder(c, '♪'); }
-  else if (r < 0.82) { c.sqA = -Math.PI / 2; c.sqv += 5; feathers(c, 1); chirp(c, 1.7); c.next = now + 900; }                  // niesen
-  else if (r < 0.87 && others.length) { const o = others[Math.random() * others.length | 0]; tdGo(c, o.x - c.face * (o.r + c.r), o.y, { run: true }); }   // fangen spielen
-  else if (r < 0.92) { const p = tdSpot(c, 0); if (p) { tdGo(c, p[0], p[1], { run: true }); wonder(c, '!'); } }     // Flitzen
-  else { const p = tdSpot(c, 200); if (p) tdJump(c, p[0] - c.x, p[1] - c.y, 40 + Math.random() * 30, c.d.flip && Math.random() < .5 ? (p[0] > c.x ? 1 : -1) : 0); }
+  if (now > (c.moodUntil || 0)) setMood(c, pickMood(), true);
+  const M = moodOf(c);
+  if (now - ckIdleT > (M.sleepAfter || 45000) && Math.random() < 0.5) { c.st = 'sleep'; return; }
+  tdAct(c, now, wpick(M.w));
+}
+// ---- Launen ----
+const MOODS = {
+  happy: { n: 'Fröhlich', e: '😊', sp: 1.1, f: 3, w: { wander: 4, joy: 3, dance: 1.5, peck: 1, look: 1, sit: .5, sing: 1, hopto: 1.3, chase: 1, sneeze: .3 } },
+  curious: { n: 'Neugierig', e: '❓', sp: 1.05, f: 3, w: { wander: 3, explore: 3, look: 2.5, peck: 1.5, follow: 1.5, hopto: 1 } },
+  sleepy: { n: 'Müde', e: '🥱', sp: .55, f: 1.5, sleepAfter: 12000, w: { sit: 4, yawn: 2.5, wander: 1.2, look: .5 } },
+  hungry: { n: 'Hungrig', e: '🌽', sp: 1, f: 1.5, w: { peck: 5, wander: 2.5, follow: 1, look: .6 } },
+  hyper: { n: 'Aufgedreht', e: '⚡', sp: 1.9, f: 1.2, w: { zoom: 4, hopto: 3, dance: 1.5, joy: 2, chase: 1.5, wander: 2, explore: 1 } },
+  cool: { n: 'Cool', e: '😎', sp: .8, f: 1.2, w: { moon: 3, wander: 2, look: 1.5, sit: .8, dance: .6 } },
+  grumpy: { n: 'Grummelig', e: '💢', sp: .9, f: .8, w: { stomp: 3, wander: 2, sit: 1.2, look: 1 } },
+  love: { n: 'Verliebt', e: '💕', sp: 1, f: .6, w: { follow: 4, joy: 2, sing: 1, wander: 1.5, look: 1 } },
+  scared: { n: 'Ängstlich', e: '💦', sp: 1.3, f: .3, w: { hide: 4, look: 2, wander: 1, sit: .6 } },
+  singing: { n: 'Singt', e: '🎵', sp: 1, f: 1.2, w: { sing: 4, dance: 2, wander: 2, joy: 1 } },
+  bored: { n: 'Gelangweilt', e: '😐', sp: .75, f: 1.2, w: { sigh: 3, sit: 2.5, wander: 1.5, look: 1.5, tap: 2 } },
+};
+const moodOf = c => MOODS[c.mood] || MOODS.happy;
+function wpick(w) { let s = 0; for (const k in w) s += w[k]; let r = Math.random() * s; for (const k in w) if ((r -= w[k]) <= 0) return k; return 'wander'; }
+function pickMood() { const hr = new Date().getHours(), night = hr >= 21 || hr < 6, w = {}; for (const k in MOODS) w[k] = MOODS[k].f * (k === 'sleepy' && night ? 3 : 1); return wpick(w); }
+function setMood(c, m, quiet) {
+  if (!MOODS[m]) return; const now = performance.now();
+  c.mood = m; c.moodUntil = now + 30000 + Math.random() * 40000; c.cls = '';
+  if (!quiet) wonder(c, MOODS[m].e); else if (Math.random() < 0.5) setTimeout(() => wonder(c, MOODS[m].e), 300);
+}
+function notes(c) {
+  if (reduced()) return; const n = document.createElement('i'); n.className = 'ckheart cknote'; n.textContent = Math.random() < .5 ? '♪' : '♫';
+  n.style.left = c.x + c.face * c.r * 0.5 + 'px'; n.style.top = c.y - (c.h || 0) - c.r + 'px'; $('#chicks').appendChild(n);
+  const dx = c.face * (10 + Math.random() * 25);
+  n.animate([{ transform: 'translate(-50%,0) scale(.5)', opacity: 0 }, { transform: `translate(calc(-50% + ${dx * .4}px),-20px) scale(1.1) rotate(-10deg)`, opacity: 1, offset: .3 }, { transform: `translate(calc(-50% + ${dx}px),-62px) scale(.9) rotate(12deg)`, opacity: 0 }], { duration: 1200, easing: 'ease-out' }).onfinish = () => n.remove();
+}
+function tdAct(c, now, a) {                                // eine Handlung, passend zur Laune
+  const others = chicks.filter(o => o !== c && o.st !== 'held'), spot = (n, f) => tdSpot(c, n, f);
+  let p;
+  switch (a) {
+    case 'wander': if ((p = spot(Math.random() < 0.55 ? 320 : 0))) tdGo(c, p[0], p[1]); break;
+    case 'explore': if ((p = spot(0, true))) { tdGo(c, p[0], p[1]); if (Math.random() < .5) wonder(c, '🗺️'); } break;      // Ausflug durch die Notiz, auch ausserhalb des Bildschirms
+    case 'peck': c.pecks = 2 + (Math.random() * (c.mood === 'hungry' ? 5 : 3) | 0); c.peckTo = now; c.next = now + 1800; if (c.mood === 'hungry' && Math.random() < .3) wonder(c, '🌽'); break;
+    case 'look': c.face *= -1; c.tilt = (Math.random() - .5) * 0.5; c.next = now + 600 + Math.random() * 900; if (Math.random() < 0.3) wonder(c, '?'); break;
+    case 'joy': tdJump(c, 0, 0, (28 + Math.random() * 30) * c.d.hop * (c.mood === 'hyper' ? 1.8 : 1), c.mood === 'hyper' && Math.random() < .4 ? c.face : 0); if (c.mood === 'love' || c.mood === 'happy' && Math.random() < .3) hearts(c); break;
+    case 'sit': c.st = 'sit'; c.next = now + 2500 + Math.random() * 5000; break;
+    case 'dance': c.dance = 3 + (Math.random() * 3 | 0); tdJump(c, 0, 0, 30); wonder(c, '♪'); break;
+    case 'sneeze': c.sqA = -Math.PI / 2; c.sqv += 5; feathers(c, 1); chirp(c, 1.7); c.next = now + 900; break;
+    case 'chase': if (others.length) { const o = others[Math.random() * others.length | 0]; tdGo(c, o.x - c.face * (o.r + c.r), o.y, { run: true }); } else tdAct(c, now, 'wander'); break;
+    case 'zoom': if ((p = spot(0, Math.random() < .3))) { tdGo(c, p[0], p[1], { run: true }); wonder(c, '!'); } break;
+    case 'hopto': if ((p = spot(200))) tdJump(c, p[0] - c.x, p[1] - c.y, 40 + Math.random() * 30, (c.d.flip || c.mood === 'hyper') && Math.random() < .5 ? (p[0] > c.x ? 1 : -1) : 0); break;
+    case 'moon': if ((p = spot(260))) { tdGo(c, p[0], p[1], { moon: true }); if (Math.random() < .4) wonder(c, '😎'); } break;   // Moonwalk: laeuft rueckwaerts
+    case 'sing': c.singTo = now + 2600 + Math.random() * 2000; c.next = c.singTo; c.tilt = c.face * 0.15; chirp(c, 1.4); break;
+    case 'yawn': wonder(c, '🥱'); c.sqA = -Math.PI / 2; c.sqv -= 3; c.next = now + 1800; break;
+    case 'sigh': wonder(c, '…'); c.sqA = Math.PI / 2; c.sqv += 3; c.next = now + 1800; break;
+    case 'tap': c.tapTo = now + 1800; c.next = now + 1900; break;
+    case 'stomp': c.dance = 2; c.stomp = 1; tdJump(c, 0, 0, 14); wonder(c, '💢'); break;
+    case 'follow': {
+      const P = ckPen && now - ckPen.t < 20000 ? ckPen : null;
+      if (P && tdGo(c, P.x - (c.r + 90), P.y + 10, { look: P })) { if (c.mood === 'love') hearts(c); }
+      else tdAct(c, now, 'wander');
+      break;
+    }
+    case 'hide': {                                           // an den Seitenrand verkriechen und zittern
+      const A = tdArea(c), V = tdVis(c) || A, x = c.x - V.l < V.r - c.x ? V.l + 4 : V.r - 4, y = Math.max(V.t, Math.min(V.b, c.y + (Math.random() - .5) * 200));
+      if (tdGo(c, x, y, { run: Math.random() < .5 })) c.hideSit = 1; break;
+    }
+  }
+  if (c.st === 'stand' && a !== 'sing' && a !== 'tap' && c.next <= now) c.next = now + 400 + Math.random() * 900;
+}
+function ckCallBack(c) {                                   // Kueken war ausserhalb: kommt angehuepft
+  const V = tdVis(c); if (!V) return;
+  const tx2 = V.l + (V.r - V.l) * (0.3 + Math.random() * 0.4), ty2 = V.t + (V.b - V.t) * (0.3 + Math.random() * 0.4);
+  c.x = Math.max(V.l - 40, Math.min(V.r + 40, c.x)); c.y = Math.max(V.t - 60, Math.min(V.b + 40, c.y));
+  tdJump(c, tx2 - c.x, ty2 - c.y, 110, c.d.flip ? c.face : 0); wonder(c, '👋'); chirp(c, 1.5); ckIdleT = performance.now(); ckWake();
 }
 // ---- Darstellung ----
 function drawChick(c, now) {
   const S = c.S, hh = c.h || 0; c.el.style.transform = `translate3d(${c.x - S / 2}px,${c.y - hh - S * 0.52}px,0)`;
+  if (ckTD()) ckIndicator(c);
   if (ckTD()) { const k = Math.max(0.45, 1 - hh / 260); c.sh.style.transform = `translateY(${hh}px) scale(${k})`; c.sh.style.opacity = k; const zi = String(Math.round(c.y)); if (c.el.style.zIndex !== zi) c.el.style.zIndex = zi; }
   let q = '';
   if (c.sq) { const A = c.sqA * 180 / Math.PI; q = `translate(${-Math.cos(c.sqA) * c.r * c.sq * 0.9}px,${-Math.sin(c.sqA) * c.r * c.sq * 0.9}px) rotate(${A}deg) scale(${1 - c.sq},${1 + c.sq * 0.6}) rotate(${-A}deg)`; }
   else if (c.st === 'air') { const sp = Math.hypot(c.vx, c.vy); if (sp > 500) { const k = Math.min(0.24, (sp - 500) / 9000), A = Math.atan2(c.vy, c.vx) * 180 / Math.PI; q = `rotate(${A}deg) scale(${1 + k},${1 - k * 0.7}) rotate(${-A}deg)`; } }
   c.q.style.transform = q; c.rot.style.transform = c.a ? `rotate(${c.a}rad)` : '';
-  const cls = 'chk' + (c.d.waddle ? ' waddle' : '') + (c.st === 'walk' ? ' walk' : '') + (c.st === 'air' || c.st === 'held' ? ' air' : '') + (c.st === 'held' ? ' held' : '') + (c.st === 'sleep' ? ' sleep' : '') + (c.dizzyT ? ' dizzy' : '') + (now < c.blinkTo ? ' blink' : '') + (now < c.peckTo ? ' peck' : '') + (c.face < 0 ? ' left' : '') + (ckTD() ? ' td' : '') + (c.st === 'sit' ? ' sit' : '') + (now < (c.wonderTo || 0) ? ' wonder' : '');
+  const cls = 'chk' + (c.d.waddle ? ' waddle' : '') + (c.st === 'walk' ? ' walk' : '') + (c.st === 'air' || c.st === 'held' ? ' air' : '') + (c.st === 'held' ? ' held' : '') + (c.st === 'sleep' ? ' sleep' : '') + (c.dizzyT ? ' dizzy' : '') + (now < c.blinkTo ? ' blink' : '') + (now < c.peckTo ? ' peck' : '') + (c.face < 0 ? ' left' : '') + (ckTD() ? ' td m-' + (c.mood || 'happy') : '') + (c.st === 'sit' ? ' sit' : '') + (c.tgt && c.tgt.moon && c.st === 'walk' ? ' moon' : '') + (now < (c.tapTo || 0) ? ' tap' : '') + (now < (c.wonderTo || 0) ? ' wonder' : '');
   if (cls !== c.cls) { c.el.className = cls; c.cls = cls; }
+}
+function ckIndicator(c) {                                 // Kueken ausserhalb des Bildschirms: kleiner Knopf am Rand, Antippen ruft es
+  const vx = c.x, vy = c.y - (c.h || 0), W2 = VW(), H2 = VH(), out = edOpen() && (vx < -c.r * 0.6 || vx > W2 + c.r * 0.6 || vy < 40 || vy > H2 + c.r * 0.6);
+  if (!out) { if (c.ind) c.ind.style.display = 'none'; return; }
+  if (!c.ind) { const b = document.createElement('button'); b.className = 'ckind'; b.setAttribute('aria-label', 'Küken rufen'); b.innerHTML = '<span>🐥</span><i></i>'; b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); ckCallBack(c); }); $('#chicks').appendChild(b); c.ind = b; }
+  const px = Math.max(30, Math.min(W2 - 30, vx)), py = Math.max(96, Math.min(H2 - 30, vy)), an = Math.atan2(vy - py, vx - px);
+  c.ind.style.display = 'block'; c.ind.style.transform = `translate(${px}px,${py}px)`; c.ind.lastChild.style.transform = `rotate(${an}rad) translateX(26px)`;
 }
 function feathers(c, n) {
   if (reduced()) return;
@@ -3493,8 +3601,9 @@ function tapChick(c) {
   c.taps = c.taps.filter(t => now - t < 900); c.taps.push(now);
   if (ckTD()) {
     if (c.st === 'air') { c.vh += 380; c.av += c.face * 6; ckWake(); return; }
-    if (c.taps.length >= 3) { c.taps = []; tdJump(c, 0, 0, 140 * c.d.hop, c.face); chirp(c, 1.8); hearts(c); }
-    else { tdJump(c, 0, 0, 48 * c.d.hop); hearts(c); chirp(c, 1.3); }
+    if (c.taps.length >= 3) { c.taps = []; tdJump(c, 0, 0, 140 * c.d.hop, c.face); chirp(c, 1.8); hearts(c); setMood(c, 'love'); }
+    else if (c.mood === 'grumpy' && Math.random() < 0.6) { wonder(c, '💢'); c.face = -c.face; c.sqA = -Math.PI / 2; c.sqv += 3; chirp(c, 0.8); }
+    else { tdJump(c, 0, 0, 48 * c.d.hop); hearts(c); chirp(c, 1.3); if (c.mood === 'grumpy' || c.mood === 'bored' || c.mood === 'scared' || Math.random() < 0.15) setMood(c, 'happy'); }
     c.tgt = null; ckWake(); return;
   }
   if (c.st === 'air') { c.vy -= 500; c.av += c.face * 6; return; }            // in der Luft nochmal anstupsen
@@ -3532,7 +3641,8 @@ function ckNotice(x, y) {
     for (const c of chicks) {
       if (c.st === 'air' || c.st === 'held') continue;
       const dx = c.x - x, dy = c.y - y, d = Math.hypot(dx, dy) || 1;
-      if (d < c.r + 95) { wonder(c, '!'); tdJump(c, dx / d * 150, dy / d * 110, 46); }                    // erschrickt und huepft weg
+      const fr = c.mood === 'scared' ? 1.8 : c.mood === 'cool' ? 0.6 : 1;
+      if (d < (c.r + 95) * Math.min(1.4, fr)) { wonder(c, c.mood === 'scared' ? '😱' : c.mood === 'grumpy' ? '💢' : '!'); tdJump(c, dx / d * 150 * fr, dy / d * 110 * fr, 46); }                    // erschrickt und huepft weg
       else if (c.st === 'sleep' && d < 260) { c.st = 'stand'; c.next = ckIdleT + 400; wonder(c, '?'); }
     }
     ckWake(); return;
@@ -3546,7 +3656,7 @@ function ckNotice(x, y) {
 }
 function ckInk(x, y) {                                    // neue Linie in der Naehe: neugierig hinhuepfen
   terrainDirty(); [x, y] = toCk(x, y);
-  if (ckTD()) { const now = performance.now(); for (const c of chicks) if ((c.st === 'stand' || c.st === 'walk' || c.st === 'sit') && now - (c.curT ?? -1e9) > 5000 && Math.random() < 0.45) { c.curT = now; c.goal = { x, y, t: now }; if (c.st !== 'walk') c.next = now + 250 + Math.random() * 500; } return; }
+  if (ckTD()) { const now = performance.now(); for (const c of chicks) if ((c.st === 'stand' || c.st === 'walk' || c.st === 'sit') && now - (c.curT ?? -1e9) > 5000 && Math.random() < ({ curious: .85, hungry: .7, love: .8, sleepy: .12, grumpy: .1, scared: .05, cool: .25 }[c.mood] ?? .45)) { c.curT = now; c.goal = { x, y, t: now }; if (c.st !== 'walk') c.next = now + 250 + Math.random() * 500; } return; }
   if (CK.mode !== 'walk') return;
   for (const c of chicks) if ((c.st === 'stand' || c.st === 'walk') && Math.hypot(c.x - x, c.y - y) < 320 && Math.random() < 0.5) { c.goal = { x, t: performance.now() }; c.st = 'stand'; c.next = performance.now() + 700 + Math.random() * 900; }
 }
@@ -3554,15 +3664,17 @@ function chickSheet() {
   const on = (a, b) => a === b ? 'on' : '';
   sheet(`<h3>Küken-Design</h3><div class="ckgrid">${Object.entries(CKD).map(([k, d]) => `<button data-a="ckd:${k}" class="ckd ${on(CK.design, k)}"><span class="ckpv">${ckSVG(k)}</span><span>${d.n}</span></button>`).join('')}</div>
   <h3>Verhalten</h3><div class="seg"><button data-a="ckm:walk" class="${on(CK.mode, 'walk')}">Spazieren</button><button data-a="ckm:frei" class="${on(CK.mode, 'frei')}">Frei</button><button data-a="ckm:still" class="${on(CK.mode, 'still')}">Nur werfen</button></div>
+  ${CK.mode === 'frei' ? `<h3>Laune${chicks[0] ? ': ' + moodOf(chicks[0]).e + ' ' + moodOf(chicks[0]).n : ''}</h3><div class="chips">${Object.entries(MOODS).map(([k, m]) => `<button data-a="ckmo:${k}" class="${chicks[0] && chicks[0].mood === k ? 'on' : ''}">${m.e} ${m.n}</button>`).join('')}</div>` : ''}
   <h3>Physik</h3><div class="seg">${[['normal', 'Normal'], ['krass', 'Krass'], ['mond', 'Mond']].map(([v, n]) => `<button data-a="ckp:${v}" class="${on(CK.phys, v)}">${n}</button>`).join('')}</div>
   <h3>Anzahl</h3><div class="seg">${[1, 2, 3].map(v => `<button data-a="ckn:${v}" class="${on(CK.count || 1, v)}">${v}</button>`).join('')}</div>
   <label class="mi">Piepsen<input type="checkbox" id="ckSnd" ${CK.sound ? 'checked' : ''}></label>
   <button class="mi" data-a="ckh:1">${CK.hidden ? 'Küken zeigen' : 'Küken verstecken'}</button>
-  <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben, fährt beim Scrollen mit und macht Platz, wenn du daneben schreibst. Frei: wuselt überall auf dem Bildschirm herum, auch dort, wo nichts steht, schaut neugierig zu, wenn du schreibst, stolpert, tanzt und schläft irgendwann ein. Scrollen und Zoomen sind ihm egal. Nur werfen: bleibt liegen, wo es landet, auch beim Scrollen. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
+  <p class="note">Spazieren: läuft über deine Linien, hüpft über Buchstaben, fährt beim Scrollen mit und macht Platz, wenn du daneben schreibst. Frei: wuselt durch die ganze Notiz, auch dort, wo nichts steht und wo du gerade nicht hinschaust (ein Knopf am Rand ruft es zurück), hat wechselnde Launen, schaut neugierig zu, wenn du schreibst, stolpert, tanzt und schläft irgendwann ein. Scrollen und Zoomen sind ihm egal. Nur werfen: bleibt liegen, wo es landet, auch beim Scrollen. Anfassen und schleudern, antippen = freut sich, dreimal = Salto, lange drücken = dieses Menü. Der Stift schreibt einfach durch.</p>`, a => {
     if (!a) return; const [k, v] = a.split(':');
     if (k === 'ckd') { CK.design = v; ckBuild(true); }
     if (k === 'ckm') { CK.mode = v; tDirty = true; for (const c of chicks) { c.ride = false; c.tgt = null; c.dance = 0; if (c.h) { c.y -= c.h; c.h = 0; } c.a = 0; c.av = 0; if (c.st !== 'held') { c.st = ckTD() ? 'stand' : 'air'; c.next = 0; } } }
     if (k === 'ckp') CK.phys = v;
+    if (k === 'ckmo') for (const c of chicks) { setMood(c, v); c.moodUntil = performance.now() + 120000; c.next = 0; }
     if (k === 'ckn') { CK.count = +v; ckBuild(true); }
     if (k === 'ckh') { CK.hidden = !CK.hidden; ckBuild(); }
     ckSave(); ckWake(); chickSheet();
